@@ -252,32 +252,39 @@ struct TimelineSection: View {
     }
 
     /// Free time between two blocks. From 15 minutes on it counts as a break (§ 4) unless marked
-    /// "keine Pause"; shorter gaps never count.
+    /// "keine Pause"; shorter gaps never count. A marked gap says what it counts as.
     private func gapRow(_ start: Date, _ end: Date) -> some View {
         let gap = DateInterval(start: start, end: end)
         // In the local time of the blocks around it, like the blocks themselves.
         let times = record.gapText(gap, homeZone: store.homeZone)
         let long = gap.duration >= TimelineRow.minimumBreak
-        return HStack(spacing: 8) {
-            Text("Lücke \(times)")
-            Spacer()
-            if long {
-                ForEach([false, true], id: \.self) { notBreak in
-                    let chosen = record.isNotBreak(gap) == notBreak
-                    Button(notBreak ? String(localized: "keine Pause") : String(localized: "Pause")) {
-                        record.setNotBreak(gap, notBreak)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(chosen ? Theme.accent : .gray)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .accessibilityIdentifier(notBreak ? "gapNotBreak" : "gapIsBreak")
-                    .accessibilityAddTraits(chosen ? .isSelected : [])
-                }
-            } else {
-                Text("keine Pause")
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text("Lücke \(times)").lineLimit(1).fixedSize()
+                Spacer()
+                if !long { Text("keine Pause") }
+                Text(StatementFormat.hours(Int(gap.duration))).monospacedDigit()
             }
-            Text(StatementFormat.hours(Int(gap.duration))).monospacedDigit()
+            if long {
+                HStack(spacing: 8) {
+                    ForEach([false, true], id: \.self) { notBreak in
+                        let chosen = record.isNotBreak(gap) == notBreak
+                        Button(notBreak ? String(localized: "keine Pause") : String(localized: "Pause")) {
+                            record.setNotBreak(gap, notBreak)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(chosen ? Theme.accent : .gray)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .accessibilityIdentifier(notBreak ? "gapNotBreak" : "gapIsBreak")
+                        .accessibilityAddTraits(chosen ? .isSelected : [])
+                    }
+                    if let activity = record.markedGapActivity(gap, homeZone: store.homeZone) {
+                        Text(activity == .travel ? String(localized: "zählt als Reise") : String(localized: "zählt als Arbeitszeit"))
+                            .accessibilityIdentifier("gapCountsAs")
+                    }
+                }
+            }
         }
         .font(.caption)
         .foregroundStyle(Theme.secondaryText)

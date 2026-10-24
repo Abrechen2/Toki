@@ -3091,6 +3091,16 @@
         }
       }
     },
+    "zählt als Arbeitszeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "counts as working time"
+          }
+        }
+      }
+    },
     "Zählt als Arbeitszeit und wird wie Arbeit gutgeschrieben.": {
       "localizations": {
         "en": {
@@ -3107,6 +3117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Counts as half a vacation day; the day has no target."
+          }
+        }
+      }
+    },
+    "zählt als Reise": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "counts as travel"
           }
         }
       }

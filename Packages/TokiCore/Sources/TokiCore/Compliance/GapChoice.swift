@@ -54,6 +54,15 @@ extension DayRecord {
         return copy
     }
 
+    /// What a gap marked "keine Pause" counts as: travel next to passive travel, else work; nil
+    /// when the gap is not marked (it is then a break or too short to be one).
+    public func markedGapActivity(_ gap: DateInterval, homeZone: TimeZone) -> Activity? {
+        guard isNotBreak(gap) else { return nil }
+        return Timeline.countedBlocks(of: self, homeZone: homeZone).first {
+            $0.entryID == Timeline.markedGapEntryID && $0.interval == gap
+        }?.activity
+    }
+
     /// The gaps of the day that are marked "keine Pause".
     public func notBreakGaps(homeZone: TimeZone) -> [DateInterval] {
         guard review?.notBreakGaps.isEmpty == false else { return [] }

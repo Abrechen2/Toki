@@ -71,4 +71,23 @@ final class Walkthrough3Tests: XCTestCase {
         XCTAssertEqual(fatigue(nextStart: t(5)), [Finding(code: .travelFatigue, severity: .hint, date: LocalDate(2027, 6, 7),
                                                           seconds: t(10, 30), relatedDate: LocalDate(2027, 6, 8))])
     }
+
+    // MARK: W3-B6 what a marked gap counts as
+
+    func testMarkedGapNamesWhatItCountsAs() throws {
+        var travelDay = try twelfth(legalTravel: false)
+        let gap = try XCTUnwrap(Timeline.gaps(of: travelDay, homeZone: berlin).last)
+        XCTAssertNil(travelDay.markedGapActivity(gap, homeZone: berlin), "unmarked: a break")
+        travelDay.setNotBreak(gap, true)
+        XCTAssertEqual(travelDay.markedGapActivity(gap, homeZone: berlin), .travel)
+
+        let date = LocalDate(2027, 5, 3)
+        var office = DayRecord(date: date, targetSeconds: t(8, 15), entries: [
+            ReferenceMonth.work(t(8), t(12), place: "Büro"),
+            ReferenceMonth.work(t(12, 30), t(15, 30), place: "Büro"),
+        ])
+        let pause = try XCTUnwrap(Timeline.gaps(of: office, homeZone: berlin).first)
+        office.setNotBreak(pause, true)
+        XCTAssertEqual(office.markedGapActivity(pause, homeZone: berlin), .work)
+    }
 }
