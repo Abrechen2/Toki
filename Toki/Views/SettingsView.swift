@@ -108,6 +108,8 @@ struct ScheduleView: View {
     @Binding var schedule: WeekSchedule
     /// Set when editing a planned change: the day the schedule starts to apply.
     var from: Binding<LocalDate>?
+    /// Earliest date `from` may take (after months with a statement); nil = any.
+    var earliest: LocalDate?
 
     /// Monday first, Apple weekday numbers.
     private let order = [2, 3, 4, 5, 6, 7, 1]
@@ -116,8 +118,15 @@ struct ScheduleView: View {
         Form {
             if let from {
                 Section {
-                    DatePicker("Gilt ab", selection: LocalDate.binding(from), displayedComponents: .date)
-                        .accessibilityIdentifier("scheduleChangeFrom")
+                    Group {
+                        if let earliest {
+                            DatePicker("Gilt ab", selection: LocalDate.binding(from), in: earliest.date()...,
+                                       displayedComponents: .date)
+                        } else {
+                            DatePicker("Gilt ab", selection: LocalDate.binding(from), displayedComponents: .date)
+                        }
+                    }
+                    .accessibilityIdentifier("scheduleChangeFrom")
                 }
             }
             Section {

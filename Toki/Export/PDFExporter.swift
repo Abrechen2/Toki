@@ -18,7 +18,7 @@ enum PDFExporter {
     static func make(title: String, days: [DayRecord], store: AppStore, periodEnd: LocalDate) -> Data {
         let heading = String(localized: "Toki") + " · " + store.settings.jobName
         let account = OvertimeAccount.total(days: store.sortedDays, settings: store.settings, through: periodEnd,
-                                            homeZone: .current)
+                                            homeZone: store.homeZone)
         let vacation = HoursFormat.days(store.vacationBalance(on: periodEnd))
         let accounts = String(localized: "Überstundenkonto: \(HoursFormat.signed(account))   Resturlaub: \(vacation) d")
         let renderer = UIGraphicsPDFRenderer(bounds: page)

@@ -2981,6 +2981,26 @@
         }
       }
     },
+    "Bis %@ gibt es Monatsnachweise: Daten bis dahin sind gesperrt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly statements exist up to %@: dates up to then are locked."
+          }
+        }
+      }
+    },
+    "Vorschlag aus dem Wochenplan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proposal from the weekly schedule"
+          }
+        }
+      }
+    },
     "Geplante Änderung hinzufügen": {
       "localizations": {
         "en": {

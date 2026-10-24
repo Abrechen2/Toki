@@ -44,7 +44,7 @@ enum Reminders {
         return StatementReport.documentedMonths(settings.compliance, through: today).compactMap { month in
             let latest = settings.statements.filter { $0.month == month }.max { $0.revision < $1.revision }
             guard latest?.sentAt == nil else { return nil }
-            let reminderDay = settings.compliance?.version(on: month.lastOfMonth)?.rules.reminderDay
+            let reminderDay = settings.compliance?.rules(forMonth: month)?.reminderDay
                 ?? latest?.rules.reminderDay ?? ComplianceRules().reminderDay
             let due = StatementReport.dueDate(month: month, reminderDay: reminderDay)
             guard let fire = calendar.date(from: DateComponents(year: due.year, month: due.month, day: due.day, hour: hour)),

@@ -10,15 +10,18 @@ struct ComplianceSettingsSections: View {
             Toggle("Nachweis nach ArbZG", isOn: switchBinding)
                 .accessibilityIdentifier("complianceToggle")
             if settings.compliance != nil, isOn {
-                DatePicker("Nachweis ab", selection: LocalDate.binding(documentationFrom), displayedComponents: .date)
-                    .accessibilityIdentifier("documentationFrom")
-                DatePicker("Kontoregeln ab", selection: LocalDate.binding(accountRulesFrom), displayedComponents: .date)
-                    .accessibilityIdentifier("accountRulesFrom")
+                lockableDate("Nachweis ab", documentationFrom, locked: settings.isDocumentationStartLocked,
+                             id: "documentationFrom")
+                lockableDate("Kontoregeln ab", accountRulesFrom, locked: settings.isAccountStartLocked,
+                             id: "accountRulesFrom")
             }
         } header: {
             Text("Arbeitszeitnachweis")
         } footer: {
-            Text("Aus: Toki arbeitet wie bisher. Tage vor dem Startdatum behalten ihre alten Regeln.")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Aus: Toki arbeitet wie bisher. Tage vor dem Startdatum behalten ihre alten Regeln.")
+                lockHint
+            }
         }
         if isOn {
             Section {
@@ -57,12 +60,35 @@ struct ComplianceSettingsSections: View {
 
     private var documentationFrom: Binding<LocalDate> {
         Binding(get: { settings.compliance?.documentationStart ?? LocalDate.today() },
-                set: { settings.compliance?.setDocumentationFrom($0) })
+                set: { settings.setDocumentationStart($0) })
     }
 
     private var accountRulesFrom: Binding<LocalDate> {
         Binding(get: { settings.compliance?.accountStart ?? LocalDate.today() },
-                set: { settings.compliance?.setAccountRulesFrom($0) })
+                set: { settings.setAccountStart($0) })
+    }
+
+    /// A date inside a month that already has a statement is shown, not edited (ruling F5); an
+    /// editable date cannot be moved into such a month.
+    @ViewBuilder private func lockableDate(_ title: LocalizedStringKey, _ date: Binding<LocalDate>, locked: Bool,
+                                           id: String) -> some View {
+        if locked {
+            LabeledContent(title, value: date.wrappedValue.display)
+                .accessibilityIdentifier(id)
+        } else if let first = settings.firstUnlockedDate {
+            DatePicker(title, selection: LocalDate.binding(date), in: first.date()..., displayedComponents: .date)
+                .accessibilityIdentifier(id)
+        } else {
+            DatePicker(title, selection: LocalDate.binding(date), displayedComponents: .date)
+                .accessibilityIdentifier(id)
+        }
+    }
+
+    @ViewBuilder private var lockHint: some View {
+        if let locked = settings.lockedThrough {
+            Text("Bis \(locked.display) gibt es Monatsnachweise: Daten bis dahin sind gesperrt.")
+                .accessibilityIdentifier("lockHint")
+        }
     }
 
     private var scheduleSummary: String {
@@ -77,15 +103,19 @@ struct ComplianceSettingsSections: View {
     @ViewBuilder private var openingBalanceSection: some View {
         Section {
             if let opening = settings.compliance?.openingBalance {
-                DatePicker("Zeitkonto am", selection: LocalDate.binding(openingBinding(\.date, fallback: opening.date)),
-                           displayedComponents: .date)
-                    .accessibilityIdentifier("openingDate")
-                LabeledContent("Stand in Stunden") {
-                    TextField("0", value: hoursBinding(opening), format: .number.precision(.fractionLength(0...2)))
-                        .keyboardType(.numbersAndPunctuation)
-                        .multilineTextAlignment(.trailing)
+                lockableDate("Zeitkonto am", openingDateBinding(fallback: opening.date),
+                             locked: settings.isOpeningBalanceLocked, id: "openingDate")
+                if settings.isOpeningBalanceLocked {
+                    LabeledContent("Stand in Stunden", value: HoursFormat.signed(opening.seconds))
+                        .accessibilityIdentifier("openingHours")
+                } else {
+                    LabeledContent("Stand in Stunden") {
+                        TextField("0", value: hoursBinding(opening), format: .number.precision(.fractionLength(0...2)))
+                            .keyboardType(.numbersAndPunctuation)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    .accessibilityIdentifier("openingHours")
                 }
-                .accessibilityIdentifier("openingHours")
                 if let confirmed = opening.confirmedOn {
                     LabeledContent("bestätigt am", value: confirmed.display)
                 } else {
@@ -97,33 +127,31 @@ struct ComplianceSettingsSections: View {
                 }
             } else {
                 Button("Startsaldo festlegen") {
-                    let start = settings.compliance?.accountStart ?? LocalDate.today()
-                    settings.compliance?.openingBalance = OpeningBalance(date: start.adding(days: -1), seconds: 0)
+                    settings.addOpeningBalance(today: LocalDate.today())
                 }
                 .accessibilityIdentifier("addOpeningBalance")
             }
         } header: {
             Text("Startsaldo")
         } footer: {
-            Text("Stand des Zeitkontos am Tag vor den Kontoregeln. Nach Prüfung bestätigen; eine Änderung nimmt die Bestätigung zurück.")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Stand des Zeitkontos am Tag vor den Kontoregeln. Nach Prüfung bestätigen; eine Änderung nimmt die Bestätigung zurück.")
+                lockHint
+            }
         }
     }
 
     /// Changing the date or value withdraws an earlier confirmation.
-    private func openingBinding(_ path: WritableKeyPath<OpeningBalance, LocalDate>, fallback: LocalDate) -> Binding<LocalDate> {
-        Binding(get: { settings.compliance?.openingBalance?[keyPath: path] ?? fallback },
-                set: {
-                    settings.compliance?.openingBalance?[keyPath: path] = $0
-                    settings.compliance?.openingBalance?.confirmedOn = nil
-                })
+    private func openingDateBinding(fallback: LocalDate) -> Binding<LocalDate> {
+        Binding(get: { settings.compliance?.openingBalance?.date ?? fallback },
+                set: { settings.setOpeningBalanceDate($0) })
     }
 
     private func hoursBinding(_ opening: OpeningBalance) -> Binding<Double> {
         Binding(get: { Double(settings.compliance?.openingBalance?.seconds ?? opening.seconds) / 3600 },
                 set: { hours in
                     guard let seconds = Safe.seconds(hours: hours, limitHours: 100_000, allowNegative: true) else { return }
-                    settings.compliance?.openingBalance?.seconds = seconds
-                    settings.compliance?.openingBalance?.confirmedOn = nil
+                    settings.setOpeningBalanceSeconds(seconds)
                 })
     }
 }

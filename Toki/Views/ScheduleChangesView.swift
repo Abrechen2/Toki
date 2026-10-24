@@ -2,6 +2,7 @@ import SwiftUI
 import TokiCore
 
 /// Planned weekly-schedule changes: each applies from its date on, earlier days keep their schedule.
+/// Changes inside a month that already has a statement are shown, not edited (ruling F5).
 struct ScheduleChangesView: View {
     @Binding var settings: Settings
     @State private var editing: Int?
@@ -11,31 +12,37 @@ struct ScheduleChangesView: View {
             Section {
                 LabeledContent("Aktuell", value: HoursFormat.plain(settings.schedule(on: LocalDate.today()).weeklyTargetSeconds))
                 ForEach(sortedIndices, id: \.self) { index in
-                    Button {
-                        editing = index
-                    } label: {
-                        LabeledContent(String(localized: "Ab \(settings.scheduleChanges[index].from.display)"),
-                                       value: HoursFormat.plain(settings.scheduleChanges[index].schedule.weeklyTargetSeconds))
+                    let change = settings.scheduleChanges[index]
+                    let label = LabeledContent(String(localized: "Ab \(change.from.display)"),
+                                               value: HoursFormat.plain(change.schedule.weeklyTargetSeconds))
+                    if settings.isScheduleChangeLocked(at: index) {
+                        label.foregroundStyle(Theme.secondaryText)
+                            .deleteDisabled(true)
+                    } else {
+                        Button { editing = index } label: { label }
+                            .foregroundStyle(.primary)
                     }
-                    .foregroundStyle(.primary)
                 }
                 .onDelete { offsets in
-                    let doomed = offsets.map { sortedIndices[$0] }
-                    settings.scheduleChanges = settings.scheduleChanges.enumerated()
-                        .filter { !doomed.contains($0.offset) }.map(\.element)
+                    settings.removeScheduleChanges(at: offsets.map { sortedIndices[$0] })
                 }
                 Button("Geplante Änderung hinzufügen", action: add)
                     .accessibilityIdentifier("addScheduleChange")
             } footer: {
-                Text("Ab dem Datum gilt der neue Wochenplan; frühere Tage behalten ihren Plan.")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Ab dem Datum gilt der neue Wochenplan; frühere Tage behalten ihren Plan.")
+                    if let locked = settings.lockedThrough {
+                        Text("Bis \(locked.display) gibt es Monatsnachweise: Daten bis dahin sind gesperrt.")
+                    }
+                }
             }
         }
         .navigationTitle("Wochenplan-Änderungen")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             if let index = editing, settings.scheduleChanges.indices.contains(index) {
-                ScheduleView(schedule: $settings.scheduleChanges[index].schedule,
-                             from: $settings.scheduleChanges[index].from)
+                ScheduleView(schedule: $settings.scheduleChanges[index].schedule, from: fromBinding(index),
+                             earliest: settings.firstUnlockedDate)
             }
         }
     }
@@ -44,12 +51,14 @@ struct ScheduleChangesView: View {
         settings.scheduleChanges.indices.sorted { settings.scheduleChanges[$0].from < settings.scheduleChanges[$1].from }
     }
 
-    /// Starts on the first of next month with a copy of the schedule that applies then.
+    /// A date another change already uses, or one inside the locked period, is not taken.
+    private func fromBinding(_ index: Int) -> Binding<LocalDate> {
+        Binding(get: { settings.scheduleChanges.indices.contains(index) ? settings.scheduleChanges[index].from : .today() },
+                set: { settings.setScheduleChangeDate(at: index, to: $0) })
+    }
+
+    /// Starts on the first of next month (after any locked month) with a copy of the schedule that applies then.
     private func add() {
-        let today = LocalDate.today()
-        var from = LocalDate(today.year, today.month, 1).addingMonths(1)
-        while settings.scheduleChanges.contains(where: { $0.from == from }) { from = from.addingMonths(1) }
-        settings.scheduleChanges.append(ScheduleChange(from: from, schedule: settings.schedule(on: from)))
-        editing = settings.scheduleChanges.count - 1
+        editing = settings.addScheduleChange(today: LocalDate.today())
     }
 }

@@ -5,7 +5,7 @@ extension AppStore {
     /// Replacement rest days still owed, the earliest deadline first. Empty while the documentation
     /// mode was never switched on.
     var openObligations: [RestObligation] {
-        RestObligations.all(days: Array(days.values), settings: settings, homeZone: .current)
+        RestObligations.all(days: Array(days.values), settings: settings, homeZone: homeZone)
             .filter { $0.fulfilledOn == nil }
             .sorted { ($0.due, $0.workDate) < ($1.due, $1.workDate) }
     }

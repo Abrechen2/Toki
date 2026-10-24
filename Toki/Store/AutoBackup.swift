@@ -37,7 +37,9 @@ final class AutoBackup {
 
     var isEnabled: Bool { defaults.data(forKey: Self.bookmarkKey) != nil }
 
-    /// Remembers the folder picked in the document picker and writes a first backup.
+    /// Remembers the folder picked in the document picker and writes a first backup. Statements
+    /// archived in an earlier folder are written into the new one too (an identical file there
+    /// counts as written, so nothing is duplicated).
     func setFolder(_ url: URL, snapshot: Snapshot) {
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
@@ -46,11 +48,14 @@ final class AutoBackup {
             defaults.set(bookmark, forKey: Self.bookmarkKey)
             folderName = url.lastPathComponent
             lastError = nil
+            archivedNames = []
+            defaults.removeObject(forKey: Self.archivedKey)
         } catch {
             lastError = String(localized: "Ordner kann nicht gemerkt werden: \(error.localizedDescription)")
             return
         }
         backup(snapshot)
+        archiveMissing(snapshot.settings)
     }
 
     func disable() {

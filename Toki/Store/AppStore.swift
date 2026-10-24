@@ -14,7 +14,7 @@ final class AppStore {
     /// Change log of the documentation mode, oldest first.
     private(set) var changes: [ChangeRecord] = []
     /// Start of a run of rule edits that end up as one log record (the settings save on every keystroke).
-    @ObservationIgnored private var policyEdit: (baseline: CompliancePolicy?, at: Date)?
+    @ObservationIgnored private var policyEdit: (baseline: Settings, at: Date)?
     var lastError: String?
     /// True on a fresh install until the first-launch assistant is finished or skipped by an import.
     private(set) var needsOnboarding = false
@@ -64,22 +64,40 @@ final class AppStore {
 
     var ledger: VacationLedger { VacationLedger(days: sortedDays, settings: settings) }
 
+    /// The zone every compliance computation uses (ruling F10): the policy's home zone, else the device's.
+    var homeZone: TimeZone { settings.homeZone }
+
+    /// Gregorian calendar in the home zone, for the dates of compliance records.
+    var homeCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = homeZone
+        return calendar
+    }
+
+    /// Target, legal work, credit and delta of a day from the one source the account uses.
+    func account(_ day: DayRecord) -> DayAccount {
+        OvertimeAccount.account(of: day, settings: settings, homeZone: homeZone)
+    }
+
+    /// "Ist" of a day: working time by law on documented days, the worked time elsewhere.
+    func actual(_ day: DayRecord) -> Int { account(day).legalWorkSeconds }
+
     var overtimeTotal: Int {
-        OvertimeAccount.total(days: sortedDays, settings: settings, through: .today(), homeZone: .current)
+        OvertimeAccount.total(days: sortedDays, settings: settings, through: .today(), homeZone: homeZone)
     }
 
     /// What a day adds to the account (documentation-mode rules on the days the mode governs).
     func overtime(_ day: DayRecord) -> Int {
-        OvertimeAccount.overtime(of: day, settings: settings, homeZone: .current)
+        OvertimeAccount.overtime(of: day, settings: settings, homeZone: homeZone)
     }
 
     /// The target the account counts for a day.
     func target(_ day: DayRecord) -> Int {
-        OvertimeAccount.target(of: day, settings: settings, homeZone: .current)
+        OvertimeAccount.target(of: day, settings: settings, homeZone: homeZone)
     }
 
     func overtimeSum(_ days: [DayRecord]) -> Int {
-        OvertimeAccount.sum(days, settings: settings, homeZone: .current)
+        OvertimeAccount.sum(days, settings: settings, homeZone: homeZone)
     }
 
     func vacationBalance(on date: LocalDate) -> Double { ledger.balance(on: date) }
@@ -166,9 +184,16 @@ final class AppStore {
         days.values.reduce(0) { $0 + $1.entries.filter { $0.categoryID == categoryID }.count }
     }
 
-    /// One-tap booking: adds a work entry with the schedule's default times.
-    func addStandardWorkday(_ date: LocalDate) {
-        addWorkday(date, entry: settings.schedule(on: date).workEntry(for: date))
+    /// One-tap booking: adds a work entry with the schedule's default times. On documented days
+    /// the entry is a template proposal (ruling F4): unconfirmed until accepted, written down now,
+    /// in the home zone.
+    func addStandardWorkday(_ date: LocalDate, now: Date = Date()) {
+        var entry = settings.schedule(on: date).workEntry(for: date)
+        if settings.compliance?.documents(date) == true {
+            entry.origin = EntryOrigin(source: .template, uncertain: [])
+            entry.details = EntryDetails(startZoneID: homeZone.identifier, recordedAt: now)
+        }
+        addWorkday(date, entry: entry)
     }
 
     func addWorkday(_ date: LocalDate, entry: TimeEntry) {
@@ -215,30 +240,36 @@ final class AppStore {
         save(record)
     }
 
-    /// Rule and opening-balance changes are logged; edits within five minutes of each other
-    /// become one record from the state before the first of them.
+    /// Rule, opening-balance and schedule changes are logged; edits within five minutes of each
+    /// other become one record from the state before the first of them. A change that alters
+    /// earlier numbers invalidates confirmed statements of later months (ruling F5).
     func saveSettings(_ new: Settings) {
-        let old = settings.compliance
+        let oldSettings = settings
+        var new = new
+        if let date = ChangeLog.earliestAffectedDate(old: oldSettings, new: new) {
+            new.statements = StatementReport.invalidate(statements: new.statements, changedDate: date)
+        }
         let now = Date()
         let edit = policyEdit.flatMap { edit in
             now.timeIntervalSince(edit.at) < 300 && changes.last?.isPolicyChange == true && changes.last?.at == edit.at
                 ? edit : nil
         }
-        let baseline = edit?.baseline ?? old
+        let baseline = edit?.baseline ?? oldSettings
         settings = new
         transaction {
             try writeSettings(new)
-            guard old != new.compliance else { return }
+            guard oldSettings.compliance != new.compliance || !ChangeLog.scheduleNote(old: oldSettings, new: new).isEmpty
+            else { return }
             if let last = edit?.at {
                 try context.fetch(FetchDescriptor<ChangeModel>(predicate: #Predicate { $0.at == last })).forEach(context.delete)
                 changes.removeLast()
             }
             // Empty when a run of edits ends where it started: then no record stays.
-            let note = ChangeLog.policyNote(old: baseline, new: new.compliance)
+            let note = ChangeLog.settingsNote(old: baseline, new: new)
             policyEdit = note.isEmpty ? nil : (baseline, now)
             guard !note.isEmpty else { return }
-            try insert(ChangeRecord(at: now, date: LocalDate(date: now, calendar: .current), before: nil, after: nil,
-                                    note: note))
+            try insert(ChangeRecord(at: now, date: LocalDate(date: now, calendar: homeCalendar), before: nil,
+                                    after: nil, note: note))
         }
     }
 
@@ -367,7 +398,8 @@ final class AppStore {
     /// user's gap answers, notes and confirmed automatic breaks survive a recomputation.
     private func applyLocationBlocks(on date: LocalDate, visits: [Visit], policy: CompliancePolicy) {
         var record = day(date)
-        if record.entries.contains(where: { !$0.isUnconfirmedAutomatic }) {
+        // A template proposal (swipe "Arbeit") is the user's own choice: location does not replace it.
+        if record.entries.contains(where: { !$0.isUnconfirmedAutomatic || $0.origin?.source == .template }) {
             persist()
             return
         }

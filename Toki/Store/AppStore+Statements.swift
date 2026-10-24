@@ -19,7 +19,7 @@ extension AppStore {
 
     /// The statement as it would be created now (not stored).
     func draftStatement(of month: LocalDate, now: Date = Date()) -> MonthStatement {
-        StatementReport.make(month: month, days: sortedDays, settings: settings, homeZone: .current,
+        StatementReport.make(month: month, days: sortedDays, settings: settings, homeZone: homeZone,
                              previous: latestStatement(of: month), now: now)
     }
 
