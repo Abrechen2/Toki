@@ -67,4 +67,39 @@ struct PolicyEditingTests {
         settings.compliance?.setAccountRulesFrom(LocalDate(2026, 12, 1))
         #expect(settings.compliance?.versions[0].accountRulesFrom == LocalDate(2027, 2, 1))
     }
+
+    private func chainAfterRuleChange() -> Settings {
+        var settings = Settings.default
+        settings.switchComplianceOn(today: LocalDate(2026, 11, 1))
+        var rules = ComplianceRules()
+        rules.travelCredit = .percent(50)
+        settings.compliance?.updateRules(rules, today: LocalDate(2026, 12, 15))
+        return settings
+    }
+
+    @Test func displayedStartIsTheChainStartAfterALaterChange() {
+        let policy = chainAfterRuleChange().compliance!
+        #expect(policy.versions.count == 2)
+        #expect(policy.documentationStart == LocalDate(2026, 11, 1))
+        #expect(policy.accountStart == LocalDate(2026, 11, 1))
+    }
+
+    @Test func movingTheStartEditsOnlyTheFirstVersion() {
+        var policy = chainAfterRuleChange().compliance!
+        policy.setDocumentationFrom(LocalDate(2026, 10, 15))
+        #expect(policy.versions[0].documentationFrom == LocalDate(2026, 10, 15))
+        #expect(policy.versions[1].documentationFrom == LocalDate(2026, 12, 15))
+        #expect(policy.version(on: LocalDate(2026, 12, 20))?.rules.travelCredit == .percent(50))
+        #expect(policy.version(on: LocalDate(2026, 11, 20))?.rules.travelCredit == .full)
+    }
+
+    @Test func movingPastTheFirstVersionIsClamped() {
+        var policy = chainAfterRuleChange().compliance!
+        policy.setDocumentationFrom(LocalDate(2027, 3, 1))
+        #expect(policy.versions[0].documentationFrom == LocalDate(2026, 12, 14))
+        policy.setAccountRulesFrom(LocalDate(2027, 3, 1))
+        #expect(policy.versions[0].accountRulesFrom == LocalDate(2026, 12, 14))
+        #expect(policy.versions[1].documentationFrom == LocalDate(2026, 12, 15))
+        #expect(policy.version(on: LocalDate(2026, 12, 20))?.rules.travelCredit == .percent(50))
+    }
 }

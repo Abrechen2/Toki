@@ -17,16 +17,40 @@ extension CompliancePolicy {
         }
     }
 
-    /// Moves the start of the open version; the account never starts before the documentation.
+    /// Index of the first version of the current contiguous chain (each linked to the next by
+    /// `until + 1 == documentationFrom`), counted back from the last version.
+    private var chainStartIndex: Int? {
+        guard var index = versions.indices.last else { return nil }
+        while index > 0, let until = versions[index - 1].until,
+              until.adding(days: 1) == versions[index].documentationFrom {
+            index -= 1
+        }
+        return index
+    }
+
+    /// Where the record of the current chain begins; later rule changes do not move it.
+    public var documentationStart: LocalDate? { chainStartIndex.map { versions[$0].documentationFrom } }
+
+    /// Where the account rules of the current chain begin.
+    public var accountStart: LocalDate? { chainStartIndex.map { versions[$0].accountRulesFrom } }
+
+    /// Moves the start of the chain's first version only. It stays after the version before the chain
+    /// and cannot pass the first version's `until`; the account start follows if needed.
     public mutating func setDocumentationFrom(_ date: LocalDate) {
-        guard let index = versions.lastIndex(where: { $0.until == nil }) else { return }
+        guard let index = chainStartIndex else { return }
+        var date = date
+        if index > 0, let previous = versions[index - 1].until { date = max(date, previous.adding(days: 1)) }
+        if let until = versions[index].until { date = min(date, until) }
         versions[index].documentationFrom = date
         versions[index].accountRulesFrom = max(versions[index].accountRulesFrom, date)
     }
 
+    /// Not before the documentation start, not past the first version's `until`.
     public mutating func setAccountRulesFrom(_ date: LocalDate) {
-        guard let index = versions.lastIndex(where: { $0.until == nil }) else { return }
-        versions[index].accountRulesFrom = max(date, versions[index].documentationFrom)
+        guard let index = chainStartIndex else { return }
+        var date = max(date, versions[index].documentationFrom)
+        if let until = versions[index].until { date = min(date, until) }
+        versions[index].accountRulesFrom = date
     }
 }
 

@@ -9,10 +9,10 @@ struct ComplianceSettingsSections: View {
         Section {
             Toggle("Nachweis nach ArbZG", isOn: switchBinding)
                 .accessibilityIdentifier("complianceToggle")
-            if let open = settings.compliance?.openVersion, isOn {
-                DatePicker("Nachweis ab", selection: LocalDate.binding(documentationFrom(open)), displayedComponents: .date)
+            if settings.compliance != nil, isOn {
+                DatePicker("Nachweis ab", selection: LocalDate.binding(documentationFrom), displayedComponents: .date)
                     .accessibilityIdentifier("documentationFrom")
-                DatePicker("Kontoregeln ab", selection: LocalDate.binding(accountRulesFrom(open)), displayedComponents: .date)
+                DatePicker("Kontoregeln ab", selection: LocalDate.binding(accountRulesFrom), displayedComponents: .date)
                     .accessibilityIdentifier("accountRulesFrom")
             }
         } header: {
@@ -55,13 +55,13 @@ struct ComplianceSettingsSections: View {
         })
     }
 
-    private func documentationFrom(_ open: PolicyVersion) -> Binding<LocalDate> {
-        Binding(get: { settings.compliance?.openVersion?.documentationFrom ?? open.documentationFrom },
+    private var documentationFrom: Binding<LocalDate> {
+        Binding(get: { settings.compliance?.documentationStart ?? LocalDate.today() },
                 set: { settings.compliance?.setDocumentationFrom($0) })
     }
 
-    private func accountRulesFrom(_ open: PolicyVersion) -> Binding<LocalDate> {
-        Binding(get: { settings.compliance?.openVersion?.accountRulesFrom ?? open.accountRulesFrom },
+    private var accountRulesFrom: Binding<LocalDate> {
+        Binding(get: { settings.compliance?.accountStart ?? LocalDate.today() },
                 set: { settings.compliance?.setAccountRulesFrom($0) })
     }
 
@@ -97,7 +97,7 @@ struct ComplianceSettingsSections: View {
                 }
             } else {
                 Button("Startsaldo festlegen") {
-                    let start = settings.compliance?.openVersion?.accountRulesFrom ?? LocalDate.today()
+                    let start = settings.compliance?.accountStart ?? LocalDate.today()
                     settings.compliance?.openingBalance = OpeningBalance(date: start.adding(days: -1), seconds: 0)
                 }
                 .accessibilityIdentifier("addOpeningBalance")
