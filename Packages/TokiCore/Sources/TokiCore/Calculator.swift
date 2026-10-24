@@ -40,10 +40,78 @@ public enum Calculator {
 
 public enum OvertimeAccount {
     public static func total(days: [DayRecord], settings: Settings, through: LocalDate? = nil) -> Int {
-        settings.initialOvertimeSeconds + sum(days.filter { through == nil || $0.date <= through! })
+        total(days: days, settings: settings, through: through, homeZone: .current)
+    }
+
+    /// The account through `through` (nil = everything). Without the documentation mode: the initial
+    /// balance plus every stored day. With it, every calendar day the mode governs counts, stored or
+    /// not, so a missing past workday shows as −target; an opening balance replaces everything up to
+    /// and including its date.
+    public static func total(days: [DayRecord], settings: Settings, through: LocalDate? = nil,
+                             homeZone: TimeZone, today: LocalDate = .today()) -> Int {
+        let counted = days.filter { through == nil || $0.date <= through! }
+        guard let policy = settings.compliance else { return settings.initialOvertimeSeconds + sum(counted) }
+
+        let opening = policy.openingBalance
+        let afterOpening = counted.filter { opening == nil || $0.date > opening!.date }
+        var result = opening?.seconds ?? settings.initialOvertimeSeconds
+        result += sum(afterOpening.filter { !policy.governsAccount($0.date) })
+
+        let starts = policy.versions.map { max($0.documentationFrom, $0.accountRulesFrom) }
+        guard var date = starts.min() else { return result }
+        if let opening { date = max(date, opening.date.adding(days: 1)) }
+        let end = through ?? max(today, counted.map(\.date).max() ?? today)
+        let stored = Dictionary(counted.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
+        var holidays = HolidayCache(settings: settings)
+        while date <= end {
+            if policy.governsAccount(date) {
+                let day = stored[date].flatMap { $0.isBlank ? nil : $0 } ?? blank(date, settings: settings)
+                result += overtime(of: day, settings: settings, homeZone: homeZone, today: today,
+                                   isHoliday: holidays.contains(date))
+            }
+            date = date.adding(days: 1)
+        }
+        return result
     }
 
     public static func sum(_ days: [DayRecord]) -> Int {
         days.reduce(0) { $0 + Calculator.overtime($1) }
+    }
+
+    /// Like `sum(_:)`, with the documentation mode's rules on the days it governs.
+    public static func sum(_ days: [DayRecord], settings: Settings, homeZone: TimeZone,
+                           today: LocalDate = .today()) -> Int {
+        guard settings.compliance != nil else { return sum(days) }
+        var holidays = HolidayCache(settings: settings)
+        return days.reduce(0) {
+            $0 + overtime(of: $1, settings: settings, homeZone: homeZone, today: today, isHoliday: holidays.contains($1.date))
+        }
+    }
+
+    /// What a day adds to the account. A governed day without entries counts its target only once
+    /// it is past; today and later days count only what is entered.
+    public static func overtime(of day: DayRecord, settings: Settings, homeZone: TimeZone,
+                                today: LocalDate = .today()) -> Int {
+        overtime(of: day, settings: settings, homeZone: homeZone, today: today,
+                 isHoliday: DayAccounting.isHoliday(day.date, settings: settings))
+    }
+
+    /// The target the account counts for a day, with the same rule for blank days as `overtime(of:)`.
+    public static func target(of day: DayRecord, settings: Settings, homeZone: TimeZone,
+                              today: LocalDate = .today()) -> Int {
+        guard let policy = settings.compliance, policy.governsAccount(day.date),
+              day.date < today || !day.entries.isEmpty else { return Calculator.effectiveTarget(day) }
+        return DayAccounting.target(day, settings: settings, homeZone: homeZone)
+    }
+
+    private static func overtime(of day: DayRecord, settings: Settings, homeZone: TimeZone, today: LocalDate,
+                                 isHoliday: Bool) -> Int {
+        guard let policy = settings.compliance, policy.governsAccount(day.date),
+              day.date < today || !day.entries.isEmpty else { return Calculator.overtime(day) }
+        return DayAccounting.account(day, settings: settings, homeZone: homeZone, isHoliday: isHoliday).deltaSeconds
+    }
+
+    private static func blank(_ date: LocalDate, settings: Settings) -> DayRecord {
+        DayRecord(date: date, targetSeconds: settings.schedule(on: date).targetSeconds(for: date), entries: [])
     }
 }

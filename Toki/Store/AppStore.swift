@@ -59,7 +59,23 @@ final class AppStore {
 
     var ledger: VacationLedger { VacationLedger(days: sortedDays, settings: settings) }
 
-    var overtimeTotal: Int { OvertimeAccount.total(days: sortedDays, settings: settings, through: .today()) }
+    var overtimeTotal: Int {
+        OvertimeAccount.total(days: sortedDays, settings: settings, through: .today(), homeZone: .current)
+    }
+
+    /// What a day adds to the account (documentation-mode rules on the days the mode governs).
+    func overtime(_ day: DayRecord) -> Int {
+        OvertimeAccount.overtime(of: day, settings: settings, homeZone: .current)
+    }
+
+    /// The target the account counts for a day.
+    func target(_ day: DayRecord) -> Int {
+        OvertimeAccount.target(of: day, settings: settings, homeZone: .current)
+    }
+
+    func overtimeSum(_ days: [DayRecord]) -> Int {
+        OvertimeAccount.sum(days, settings: settings, homeZone: .current)
+    }
 
     func vacationBalance(on date: LocalDate) -> Double { ledger.balance(on: date) }
 

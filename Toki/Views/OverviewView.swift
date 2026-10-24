@@ -15,16 +15,20 @@ struct OverviewView: View {
 
     var body: some View {
         let days = store.storedDays(year: year)
-        let overtime = OvertimeAccount.sum(days)
+        // Every calendar day, so days the documentation mode counts without a record are included;
+        // without the mode such days add nothing.
+        let calendarDays = (1...12).map { store.days(in: LocalDate(year, $0, 1)) }
+        let overtime = calendarDays.reduce(0) { $0 + store.overtimeSum($1) }
+        let target = calendarDays.joined().reduce(0) { $0 + store.target($1) }
         let months = (1...12).map { month in
-            MonthValue(month: month, overtime: Double(OvertimeAccount.sum(days.filter { $0.date.month == month })) / 3600)
+            MonthValue(month: month, overtime: Double(store.overtimeSum(calendarDays[month - 1])) / 3600)
         }
         NavigationStack {
             List {
                 Section {
                     HStack {
                         StatTile(title: "Ist", value: HoursFormat.plain(days.reduce(0) { $0 + Calculator.worked($1) }))
-                        StatTile(title: "Soll", value: HoursFormat.plain(days.reduce(0) { $0 + Calculator.effectiveTarget($1) }))
+                        StatTile(title: "Soll", value: HoursFormat.plain(target))
                         StatTile(title: "Überstunden", value: HoursFormat.signed(overtime), color: Theme.overtimeColor(overtime))
                     }
                 }

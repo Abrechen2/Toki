@@ -107,10 +107,10 @@ struct DayEditorView: View {
         let preview = previewRecord(record)
         return Section("Zusammenfassung Tag") {
             HStack {
-                StatTile(title: "Soll", value: HoursFormat.plain(Calculator.effectiveTarget(preview)))
+                StatTile(title: "Soll", value: HoursFormat.plain(store.target(preview)))
                 StatTile(title: "Ist", value: HoursFormat.plain(Calculator.worked(preview)))
-                StatTile(title: "Überstunden", value: HoursFormat.signed(Calculator.overtime(preview)),
-                         color: Theme.overtimeColor(Calculator.overtime(preview)))
+                StatTile(title: "Überstunden", value: HoursFormat.signed(store.overtime(preview)),
+                         color: Theme.overtimeColor(store.overtime(preview)))
             }
             if creditOn {
                 Text("Gutschrift: +1 Urlaubstag, der Tag zählt 0 Überstunden.")

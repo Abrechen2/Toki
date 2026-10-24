@@ -63,12 +63,20 @@ public enum VacationPlanner {
 
 struct HolidayCache {
     let region: HolidayRegion
+    let options: HolidayOptions
     private var years: [Int: [LocalDate: String]] = [:]
 
-    init(region: HolidayRegion) { self.region = region }
+    init(region: HolidayRegion, options: HolidayOptions = HolidayOptions()) {
+        self.region = region
+        self.options = options
+    }
+
+    init(settings: Settings) { self.init(region: settings.holidayRegion, options: settings.holidayOptions) }
 
     mutating func name(for date: LocalDate) -> String? {
-        if years[date.year] == nil { years[date.year] = Holidays.dates(year: date.year, region: region) }
+        if years[date.year] == nil { years[date.year] = Holidays.dates(year: date.year, region: region, options: options) }
         return years[date.year]?[date]
     }
+
+    mutating func contains(_ date: LocalDate) -> Bool { name(for: date) != nil }
 }

@@ -121,12 +121,13 @@ struct DayRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            if isStored && (Calculator.worked(day) > 0 || Calculator.overtime(day) != 0) {
+            let overtime = store.overtime(day)
+            if isStored && (Calculator.worked(day) > 0 || overtime != 0) {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(HoursFormat.plain(Calculator.worked(day))).font(.subheadline.monospacedDigit())
-                    Text(HoursFormat.signed(Calculator.overtime(day)))
+                    Text(HoursFormat.signed(overtime))
                         .font(.caption.monospacedDigit())
-                        .foregroundStyle(Theme.overtimeColor(Calculator.overtime(day)))
+                        .foregroundStyle(Theme.overtimeColor(overtime))
                 }
             }
         }
@@ -192,7 +193,7 @@ struct MonthSummaryCard: View {
 
     var body: some View {
         let days = store.days(in: month)
-        let monthOvertime = OvertimeAccount.sum(days)
+        let monthOvertime = store.overtimeSum(days)
         let today = LocalDate.today()
         VStack(spacing: 8) {
             HStack {

@@ -17,7 +17,8 @@ enum PDFExporter {
     @MainActor
     static func make(title: String, days: [DayRecord], store: AppStore, periodEnd: LocalDate) -> Data {
         let heading = String(localized: "Toki") + " · " + store.settings.jobName
-        let account = OvertimeAccount.total(days: store.sortedDays, settings: store.settings, through: periodEnd)
+        let account = OvertimeAccount.total(days: store.sortedDays, settings: store.settings, through: periodEnd,
+                                            homeZone: .current)
         let vacation = HoursFormat.days(store.vacationBalance(on: periodEnd))
         let accounts = String(localized: "Überstundenkonto: \(HoursFormat.signed(account))   Resturlaub: \(vacation) d")
         let renderer = UIGraphicsPDFRenderer(bounds: page)
@@ -50,8 +51,8 @@ enum PDFExporter {
             }
             y += 6
             let worked = days.reduce(0) { $0 + Calculator.worked($1) }
-            let target = days.reduce(0) { $0 + Calculator.effectiveTarget($1) }
-            let overtime = OvertimeAccount.sum(days)
+            let target = days.reduce(0) { $0 + store.target($1) }
+            let overtime = store.overtimeSum(days)
             let credits = days.filter { $0.credit != nil }.count
             let vacation = Calculator.count(.vacation, in: days)
             let totals = String(localized: "Summe: Soll \(HoursFormat.plain(target)) · Ist \(HoursFormat.plain(worked)) · Überstunden \(HoursFormat.signed(overtime)) · Urlaub \(vacation) d · Gutschriften \(credits) d")
@@ -62,8 +63,8 @@ enum PDFExporter {
     @MainActor
     private static func rows(for day: DayRecord, store: AppStore) -> [[String]] {
         let date = "\(DateText.weekdayShort(day.date)) \(day.date.german)"
-        let dayValues = [HoursFormat.plain(Calculator.effectiveTarget(day)), HoursFormat.plain(Calculator.worked(day)),
-                         HoursFormat.signed(Calculator.overtime(day))]
+        let dayValues = [HoursFormat.plain(store.target(day)), HoursFormat.plain(Calculator.worked(day)),
+                         HoursFormat.signed(store.overtime(day))]
         var result: [[String]] = []
         for (index, entry) in day.entries.enumerated() {
             let times: String

@@ -1,0 +1,131 @@
+import Foundation
+
+/// How one day counts for the overtime account under the documentation mode's rules.
+public struct DayAccount: Hashable, Sendable {
+    public var targetSeconds: Int
+    /// Working time by law: work, business meals and travel flagged as legal work.
+    public var legalWorkSeconds: Int
+    /// Work entries without business meals.
+    public var workSeconds: Int
+    /// Business meals (always legal work; credited only when the rules say so).
+    public var mealSeconds: Int
+    /// All passive travel, including travel flagged as legal work.
+    public var travelSeconds: Int
+    public var creditedTravelSeconds: Int
+    /// Fills a weekend or holiday assignment up to the minimum credit.
+    public var topUpSeconds: Int
+    public var surchargeSeconds: Int
+    /// Work + credited meals + credited travel + top-up + surcharge.
+    public var creditSeconds: Int
+    /// Credit − target + manual adjustment; 0 on credited days and while an entry is incomplete.
+    public var deltaSeconds: Int
+
+    public init(targetSeconds: Int = 0, legalWorkSeconds: Int = 0, workSeconds: Int = 0, mealSeconds: Int = 0,
+                travelSeconds: Int = 0, creditedTravelSeconds: Int = 0, topUpSeconds: Int = 0,
+                surchargeSeconds: Int = 0, creditSeconds: Int = 0, deltaSeconds: Int = 0) {
+        self.targetSeconds = targetSeconds
+        self.legalWorkSeconds = legalWorkSeconds
+        self.workSeconds = workSeconds
+        self.mealSeconds = mealSeconds
+        self.travelSeconds = travelSeconds
+        self.creditedTravelSeconds = creditedTravelSeconds
+        self.topUpSeconds = topUpSeconds
+        self.surchargeSeconds = surchargeSeconds
+        self.creditSeconds = creditSeconds
+        self.deltaSeconds = deltaSeconds
+    }
+}
+
+/// The account rules of the documentation mode. Days the mode does not govern keep `Calculator`.
+public enum DayAccounting {
+    public static func account(_ day: DayRecord, settings: Settings, homeZone: TimeZone) -> DayAccount {
+        account(day, settings: settings, homeZone: homeZone, isHoliday: isHoliday(day.date, settings: settings))
+    }
+
+    /// The day's overtime: the legacy rule unless the mode governs the account on that day.
+    public static func overtime(_ day: DayRecord, settings: Settings, homeZone: TimeZone) -> Int {
+        guard let policy = settings.compliance, policy.governsAccount(day.date) else { return Calculator.overtime(day) }
+        return account(day, settings: settings, homeZone: homeZone).deltaSeconds
+    }
+
+    /// The day's target as the account counts it.
+    public static func target(_ day: DayRecord, settings: Settings, homeZone: TimeZone) -> Int {
+        guard let policy = settings.compliance, policy.governsAccount(day.date) else {
+            return Calculator.effectiveTarget(day)
+        }
+        return account(day, settings: settings, homeZone: homeZone).targetSeconds
+    }
+
+    static func isHoliday(_ date: LocalDate, settings: Settings) -> Bool {
+        Holidays.dates(year: date.year, region: settings.holidayRegion, options: settings.holidayOptions)[date] != nil
+    }
+
+    static func account(_ day: DayRecord, settings: Settings, homeZone: TimeZone, isHoliday: Bool) -> DayAccount {
+        let rules = settings.compliance?.version(on: day.date)?.rules ?? ComplianceRules()
+        var result = DayAccount(targetSeconds: target(day, rules: rules, isHoliday: isHoliday))
+
+        let entries = Dictionary(day.entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let blocks = Timeline.blocks(of: day, homeZone: homeZone)
+        var legalTravel = 0
+        for block in blocks {
+            guard let entry = entries[block.entryID] else { continue }
+            let seconds = netSeconds(block, entry: entry)
+            switch block.activity {
+            case .work: result.workSeconds += seconds
+            case .meal: result.mealSeconds += seconds
+            case .travel:
+                result.travelSeconds += seconds
+                if block.legalWork { legalTravel += seconds }
+            }
+        }
+        result.legalWorkSeconds = result.workSeconds + result.mealSeconds + legalTravel
+
+        let creditedMeals = rules.businessMealsCount ? result.mealSeconds : 0
+        // Travel that counts as working time by law is credited like work.
+        result.creditedTravelSeconds = legalTravel
+            + credited(travel: result.travelSeconds - legalTravel, rule: rules.travelCredit)
+        let earned = result.workSeconds + creditedMeals + result.creditedTravelSeconds
+
+        if let minimum = rules.weekendMinimumSeconds, day.date.isWeekend || isHoliday, !blocks.isEmpty {
+            result.topUpSeconds = max(0, minimum - earned)
+        }
+        if day.date.weekday == 1 || isHoliday {
+            result.surchargeSeconds = result.legalWorkSeconds * rules.holidaySurchargePercent / 100
+        }
+        result.creditSeconds = earned + result.topUpSeconds + result.surchargeSeconds
+
+        if day.credit == nil && !day.entries.contains(where: \.isIncomplete) {
+            result.deltaSeconds = result.creditSeconds - result.targetSeconds + day.adjustmentSeconds
+        }
+        return result
+    }
+
+    /// Stored target, 0 on holidays, reduced by the share of absences; a replacement rest day keeps
+    /// it only when it debits the account. A day with only separate time has no target, as before.
+    private static func target(_ day: DayRecord, rules: ComplianceRules, isHoliday: Bool) -> Int {
+        let normal = day.entries.filter { $0.kind != .separateTime }
+        if isHoliday || (!day.entries.isEmpty && normal.isEmpty) { return 0 }
+        if normal.contains(where: { $0.kind == .replacementRest }) && !rules.restDayDebitsTarget { return 0 }
+        let absent = min(1, normal.filter(\.kind.isAbsence).reduce(0) { $0 + ($1.dayFraction ?? 1) })
+        return Int((Double(day.targetSeconds) * (1 - absent)).rounded())
+    }
+
+    /// Interval length minus pauses. Positioned breaks are clipped to the interval; a plain
+    /// `breakSeconds` total is subtracted when the entry has no detailed breaks.
+    private static func netSeconds(_ block: Block, entry: TimeEntry) -> Int {
+        let positioned = block.breaks.reduce(0.0) { total, pause in
+            total + (pause.intersection(with: block.interval)?.duration ?? 0)
+        }
+        let plain = entry.details?.breaks == nil ? entry.breakSeconds : 0
+        return max(0, Int(block.interval.duration.rounded()) - Int(positioned.rounded()) - plain)
+    }
+
+    private static func credited(travel: Int, rule: TravelCredit) -> Int {
+        switch rule {
+        case .full: return travel
+        case .cappedPerDay(let seconds): return min(travel, max(0, seconds))
+        case .percent(let percent): return travel * percent / 100
+        case .none: return 0
+        }
+    }
+}
