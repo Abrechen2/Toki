@@ -23,6 +23,12 @@ public enum EntryKind: String, Codable, CaseIterable, Sendable {
         }
     }
 
+    /// Kinds offered in the entry pickers. Separate time follows from the category, and the
+    /// documentation-mode kinds stay hidden until the mode offers them on documented days.
+    public static let legacyPickable: [EntryKind] = allCases.filter {
+        $0 != .separateTime && $0 != .passiveTravel && $0 != .replacementRest
+    }
+
     public var hasTimes: Bool { self == .work || self == .separateTime || self == .passiveTravel }
 
     /// German export name, matching myTime's `nameOnExport`.

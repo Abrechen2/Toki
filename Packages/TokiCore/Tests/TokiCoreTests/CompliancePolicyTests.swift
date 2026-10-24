@@ -169,6 +169,11 @@ final class CompliancePolicyTests: XCTestCase {
         XCTAssertEqual(entry.breakSeconds, 0)
     }
 
+    func testPickerOffersOnlyLegacyKinds() {
+        XCTAssertEqual(EntryKind.legacyPickable, [.work, .vacation, .sick, .childSick, .publicHoliday,
+                                                  .specialLeave, .overtimeReduction])
+    }
+
     func testNewKindsKeepLegacyWorkedSeconds() {
         XCTAssertTrue(EntryKind.passiveTravel.hasTimes)
         XCTAssertFalse(EntryKind.passiveTravel.isAbsence)

@@ -138,7 +138,7 @@ struct DayEditorView: View {
             }
             .onDelete { offsets in self.record?.entries.remove(atOffsets: offsets) }
             Menu {
-                ForEach(EntryKind.allCases.filter { $0 != .separateTime }, id: \.self) { kind in
+                ForEach(EntryKind.legacyPickable, id: \.self) { kind in
                     Button { editing = EntryEditing(entry: newEntry(kind), isNew: true) } label: {
                         Label(kind.localizedName, systemImage: kind.symbol)
                     }

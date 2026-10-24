@@ -21,7 +21,7 @@ struct EntryEditorView: View {
             Form {
                 Picker("Eintragstyp", selection: kindBinding) {
                     // Separate time is not chosen directly; it follows from the category.
-                    ForEach(EntryKind.allCases.filter { $0 != .separateTime }, id: \.self) { kind in
+                    ForEach(EntryKind.legacyPickable, id: \.self) { kind in
                         Label(kind.localizedName, systemImage: kind.symbol).tag(kind)
                     }
                 }
