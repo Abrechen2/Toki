@@ -117,10 +117,10 @@ final class DesignShotsUITests: XCTestCase {
 
     private func open(_ row: XCUIElement) {
         var tries = 0
-        func placed() -> Bool { row.exists && row.isHittable && (200...620).contains(row.frame.midY) }
+        func placed() -> Bool { row.exists && row.isHittable && (330...620).contains(row.frame.midY) }
         while !placed() && tries < 24 {
             if row.exists {
-                if row.frame.midY < 200 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+                if row.frame.midY < 330 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
             } else if tries < 10 {
                 app.swipeDown(velocity: .slow)
             } else {

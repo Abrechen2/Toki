@@ -101,19 +101,23 @@ public struct DayReview: Codable, Hashable, Sendable {
     public var travelAnswered = false
     /// Lawful basis of Sunday or holiday work.
     public var workBasis: String = ""
+    /// Starts of free time between blocks that the user marked "keine Pause" (see `isNotBreak`).
+    public var notBreakGaps: [Date] = []
 
     public init(reason: String = "", emergency14: Bool = false, employerInformedOn: LocalDate? = nil,
-                employerInformedVia: String = "", travelAnswered: Bool = false, workBasis: String = "") {
+                employerInformedVia: String = "", travelAnswered: Bool = false, workBasis: String = "",
+                notBreakGaps: [Date] = []) {
         self.reason = reason
         self.emergency14 = emergency14
         self.employerInformedOn = employerInformedOn
         self.employerInformedVia = employerInformedVia
         self.travelAnswered = travelAnswered
         self.workBasis = workBasis
+        self.notBreakGaps = notBreakGaps
     }
 
     private enum CodingKeys: String, CodingKey {
-        case reason, emergency14, employerInformedOn, travelAnswered, workBasis, employerInformedVia
+        case reason, emergency14, employerInformedOn, travelAnswered, workBasis, employerInformedVia, notBreakGaps
     }
 
     public init(from decoder: Decoder) throws {
@@ -124,6 +128,7 @@ public struct DayReview: Codable, Hashable, Sendable {
         employerInformedVia = try c.decodeIfPresent(String.self, forKey: .employerInformedVia) ?? ""
         travelAnswered = try c.decodeIfPresent(Bool.self, forKey: .travelAnswered) ?? false
         workBasis = try c.decodeIfPresent(String.self, forKey: .workBasis) ?? ""
+        notBreakGaps = try c.decodeIfPresent([Date].self, forKey: .notBreakGaps) ?? []
     }
 
     /// Fields added later are written only when set, so earlier reviews keep their stored form.
@@ -135,6 +140,7 @@ public struct DayReview: Codable, Hashable, Sendable {
         try c.encode(travelAnswered, forKey: .travelAnswered)
         try c.encode(workBasis, forKey: .workBasis)
         if !employerInformedVia.isEmpty { try c.encode(employerInformedVia, forKey: .employerInformedVia) }
+        if !notBreakGaps.isEmpty { try c.encode(notBreakGaps, forKey: .notBreakGaps) }
     }
 }
 

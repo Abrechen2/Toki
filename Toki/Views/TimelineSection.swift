@@ -13,16 +13,23 @@ struct DocumentedSummarySection: View {
         let delta = store.overtime(record)
         Section {
             HStack(alignment: .top, spacing: 6) {
-                SummaryValue(title: "Soll", value: HoursFormat.plain(store.target(record)), id: "dayTarget")
+                if account.travelSeconds == 0 {
+                    SummaryValue(title: "Soll", value: HoursFormat.plain(store.target(record)), id: "dayTarget")
+                }
                 SummaryValue(title: "Arbeit ArbZG", value: HoursFormat.plain(account.legalWorkSeconds), id: "dayLegalWork",
                              color: account.legalWorkSeconds > Self.maxDailySeconds ? Theme.negativeText : .primary)
+                if account.travelSeconds > 0 {
+                    SummaryValue(title: "Reise passiv", value: HoursFormat.plain(account.travelSeconds), id: "dayTravel",
+                                 color: Theme.travelText)
+                }
                 SummaryValue(title: "Gutschrift", value: HoursFormat.plain(account.creditSeconds), id: "dayCredit")
                 SummaryValue(title: "Saldo", value: HoursFormat.signed(delta), id: "dayDelta",
                              color: Theme.overtimeColor(delta))
             }
             if account.travelSeconds > 0 {
-                Text("Reise passiv \(HoursFormat.plain(account.travelSeconds)), gutgeschrieben \(HoursFormat.plain(account.creditedTravelSeconds))")
+                Text("Soll \(HoursFormat.plain(store.target(record))) · Reise gutgeschrieben \(HoursFormat.plain(account.creditedTravelSeconds))")
                     .font(.caption).foregroundStyle(Theme.secondaryText)
+                    .accessibilityIdentifier("dayTarget")
             }
             if record.credit != nil {
                 Text("Gutschrift: +1 Urlaubstag, der Tag zählt 0 Überstunden.")
@@ -155,6 +162,7 @@ struct TimelineSection: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("block-\(entry.id.uuidString)")
+            if block.activity == .travel { travelToggle(entry) }
             ForEach(Array((entry.details?.breaks ?? []).sorted { $0.startSeconds < $1.startSeconds }.enumerated()),
                     id: \.offset) { _, pause in
                 breakRow(pause)
@@ -184,9 +192,6 @@ struct TimelineSection: View {
         let entry = block.entry
         var parts = [block.activity.localizedName]
         if block.activity == .meal { parts[0] += " · " + String(localized: "zählt als Arbeit") }
-        if block.activity == .travel, entry.details?.countsAsLegalWork == true {
-            parts[0] += " · " + String(localized: "zählt als Arbeitszeit")
-        }
         if let place = entry.details?.place, !place.isEmpty { parts.append(place) }
         if !entry.note.isEmpty { parts.append(entry.note) }
         if let category = store.category(entry.categoryID) { parts.append(category.name) }
@@ -204,15 +209,61 @@ struct TimelineSection: View {
         })
     }
 
-    /// Free time between two blocks; it counts as a break only from 15 minutes on.
+    /// "Zählt als Arbeitszeit (ArbZG)" right in a travel block, with how the travel is credited.
+    private func travelToggle(_ entry: TimeEntry) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle("Zählt als Arbeitszeit (ArbZG)", isOn: Binding(
+                get: { entry.details?.countsAsLegalWork == true },
+                set: { value in update(entry.id) { $0.details?.countsAsLegalWork = value } }))
+                .font(.footnote)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Color(white: 0.17), in: RoundedRectangle(cornerRadius: 10))
+                .accessibilityIdentifier("inlineLegalWork-\(entry.id.uuidString)")
+            Text(travelCreditNote(entry)).font(.caption).foregroundStyle(Theme.secondaryText)
+        }
+        .padding(.leading, 14)
+    }
+
+    private func travelCreditNote(_ entry: TimeEntry) -> String {
+        if entry.details?.countsAsLegalWork == true {
+            return String(localized: "Zählt als Arbeitszeit und wird wie Arbeit gutgeschrieben.")
+        }
+        let governed = store.settings.compliance?.governsAccount(record.date) == true
+        let rule = governed ? (store.settings.compliance?.version(on: record.date)?.rules.travelCredit ?? .full) : .full
+        switch rule {
+        case .full: return String(localized: "Wird 1:1 gutgeschrieben, ohne Kappung.")
+        case .percent(let percent): return String(localized: "Wird zu \(percent) Prozent gutgeschrieben.")
+        case .cappedPerDay(let seconds): return String(localized: "Wird bis \(HoursFormat.plain(seconds)) am Tag gutgeschrieben.")
+        case .none: return String(localized: "Wird nicht gutgeschrieben.")
+        }
+    }
+
+    /// Free time between two blocks. From 15 minutes on it counts as a break (§ 4) unless marked
+    /// "keine Pause"; shorter gaps never count.
     private func gapRow(_ start: Date, _ end: Date) -> some View {
         let from = HoursFormat.clock(Timeline.seconds(of: start, on: record.date, zone: store.homeZone))
         let to = HoursFormat.clock(Timeline.seconds(of: end, on: record.date, zone: store.homeZone))
-        let counts = end.timeIntervalSince(start) >= TimelineRow.minimumBreak
-        return HStack {
-            Text(counts ? String(localized: "Lücke \(from)–\(to) · Pause") : String(localized: "Lücke \(from)–\(to) · keine Pause"))
+        let gap = DateInterval(start: start, end: end)
+        let long = gap.duration >= TimelineRow.minimumBreak
+        return HStack(spacing: 8) {
+            Text("Lücke \(from)–\(to)")
             Spacer()
-            Text(HoursFormat.plain(Int(end.timeIntervalSince(start)))).monospacedDigit()
+            if long {
+                ForEach([false, true], id: \.self) { notBreak in
+                    let chosen = record.isNotBreak(gap) == notBreak
+                    Button(notBreak ? String(localized: "keine Pause") : String(localized: "Pause")) {
+                        record.setNotBreak(gap, notBreak)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(chosen ? Theme.accent : .gray)
+                    .accessibilityIdentifier(notBreak ? "gapNotBreak" : "gapIsBreak")
+                    .accessibilityAddTraits(chosen ? .isSelected : [])
+                }
+            } else {
+                Text("keine Pause")
+            }
+            Text(HoursFormat.plain(Int(gap.duration))).monospacedDigit()
         }
         .font(.caption)
         .foregroundStyle(Theme.secondaryText)

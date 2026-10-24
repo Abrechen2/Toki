@@ -26,6 +26,16 @@ final class TimelineUITests: XCTestCase {
         let credit = Self.format(5 * 3600 + 15 * 60 + travel)
         XCTAssertEqual(app.staticTexts["dayLegalWork"].label, "5h 15m")
         XCTAssertEqual(app.staticTexts["dayCredit"].label, credit)
+        XCTAssertTrue(app.staticTexts["dayTravel"].exists, "passive travel has its own column")
+        let inline = app.switches.matching(NSPredicate(format: "identifier BEGINSWITH 'inlineLegalWork-'")).firstMatch
+        reveal(inline, in: app)
+        XCTAssertEqual(inline.value as? String, "0", "travel toggle right in the block")
+        // The 15-minute gap after the flight counts as a break until it is marked "keine Pause".
+        let notBreak = app.buttons["gapNotBreak"]
+        reveal(notBreak, in: app)
+        XCTAssertFalse(notBreak.isSelected)
+        notBreak.tap()
+        XCTAssertTrue(app.buttons["gapNotBreak"].isSelected)
         snapshot(app, "timeline-travel-day")
         app.buttons["Sichern"].tap()
 
