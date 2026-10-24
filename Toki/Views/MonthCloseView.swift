@@ -103,8 +103,18 @@ struct MonthCloseView: View {
         } header: {
             Text("Ablauf")
         } footer: {
-            Text("Jede Version wird dauerhaft im Sicherungsordner unter „Nachweise“ abgelegt. Spätere Änderungen erscheinen als Korrektur (alt → neu) in der nächsten Version.")
+            // Names the backup folder only when statements really go there.
+            if archives {
+                Text("Jede Version wird dauerhaft im Sicherungsordner unter „Nachweise“ abgelegt. Spätere Änderungen erscheinen als Korrektur (alt → neu) in der nächsten Version.")
+            } else {
+                Text("Jede Version bleibt in Toki gespeichert. Spätere Änderungen erscheinen als Korrektur (alt → neu) in der nächsten Version.")
+            }
         }
+    }
+
+    /// Statements are filed in the backup folder: one is chosen and the rules keep statements.
+    private var archives: Bool {
+        autoBackup.isEnabled && (shown?.rules.archiveStatements ?? store.settings.compliance?.currentRules.archiveStatements ?? true)
     }
 
     private func pendingChanges(_ latest: MonthStatement, _ draft: MonthStatement) -> some View {
@@ -144,18 +154,23 @@ struct MonthCloseView: View {
         }
     }
 
+    /// "Version n erstellen" only when there is something new; otherwise a grey note instead of
+    /// a button that looks tappable.
     private var actions: some View {
         Section {
-            Button {
-                store.createStatement(of: month)
-            } label: {
-                Label(latest == nil ? String(localized: "Nachweis erstellen")
-                      : String(localized: "Version \((latest?.revision ?? 0) + 1) erstellen"), systemImage: "doc.badge.plus")
+            if latest != nil && !changed {
+                Text("Keine Änderungen seit der letzten Version.")
+                    .foregroundStyle(Theme.secondaryText)
+                    .accessibilityIdentifier("noChanges")
+            } else {
+                Button {
+                    store.createStatement(of: month)
+                } label: {
+                    Label(latest == nil ? String(localized: "Nachweis erstellen")
+                          : String(localized: "Version \((latest?.revision ?? 0) + 1) erstellen"), systemImage: "doc.badge.plus")
+                }
+                .accessibilityIdentifier("createStatement")
             }
-            .disabled(latest != nil && !changed)
-            .accessibilityIdentifier("createStatement")
-        } footer: {
-            if latest != nil && !changed { Text("Keine Änderungen seit der letzten Version.") }
         }
     }
 

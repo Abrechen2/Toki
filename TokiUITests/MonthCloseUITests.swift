@@ -40,6 +40,8 @@ final class MonthCloseUITests: XCTestCase {
         XCTAssertTrue(waitForFile(archived), "statement archived in the backup folder")
         XCTAssertEqual(app.staticTexts["statementVersion"].label, "Version 1")
         XCTAssertFalse(app.staticTexts["archiveWarning"].exists)
+        XCTAssertTrue(reveal(app.staticTexts["noChanges"], in: app), "no tappable-looking button without changes")
+        XCTAssertFalse(app.buttons["createStatement"].exists)
         keep(pdf, app: app, name: "month-close-v1")
 
         XCTAssertTrue(reveal(app.buttons["markSent"], in: app))

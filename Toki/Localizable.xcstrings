@@ -1501,6 +1501,16 @@
         }
       }
     },
+    "Jede Version bleibt in Toki gespeichert. Spätere Änderungen erscheinen als Korrektur (alt → neu) in der nächsten Version.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every version stays saved in Toki. Later changes appear as a correction (old → new) in the next version."
+          }
+        }
+      }
+    },
     "Jetzt sichern": {
       "localizations": {
         "en": {
