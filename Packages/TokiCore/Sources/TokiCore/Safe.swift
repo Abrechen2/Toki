@@ -89,10 +89,13 @@ enum Limits {
         for (start, end) in intervals {
             guard (0...(4 * day)).contains(start), (0...(4 * day)).contains(end), start <= end else { return false }
         }
-        if let entryStart = entry.startSeconds, let entryEnd = entry.endSeconds {
-            return breaks.allSatisfy { $0.startSeconds >= entryStart && $0.endSeconds <= entryEnd }
+        // A running stamp (start, no end) may already have finished breaks and one open break.
+        guard let entryStart = entry.startSeconds else { return breaks.isEmpty && details.openBreakStart == nil }
+        if let open = details.openBreakStart {
+            guard entry.endSeconds == nil, (entryStart...(4 * day)).contains(open) else { return false }
         }
-        return breaks.isEmpty
+        let entryEnd = entry.endSeconds ?? 4 * day
+        return breaks.allSatisfy { $0.startSeconds >= entryStart && $0.endSeconds <= entryEnd }
     }
 
     static func isValid(_ entry: TimeEntry) -> Bool {

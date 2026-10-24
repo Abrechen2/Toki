@@ -88,6 +88,13 @@ public enum Timeline {
             ?? cal.date(from: wanted)!
     }
 
+    /// Wall-clock seconds of `instant` in `zone`, counted from midnight of `date`; later days add 86400 each.
+    public static func seconds(of instant: Date, on date: LocalDate, zone: TimeZone) -> Int {
+        let parts = calendar(zone).dateComponents([.year, .month, .day, .hour, .minute, .second], from: instant)
+        let day = LocalDate(parts.year!, parts.month!, parts.day!)
+        return date.days(until: day) * 86400 + parts.hour! * 3600 + parts.minute! * 60 + parts.second!
+    }
+
     /// True when the wall-clock time does not exist (spring gap) or exists twice (autumn fold) in `zone`.
     public static func isAmbiguous(_ seconds: Int, on date: LocalDate, zone: TimeZone) -> Bool {
         let cal = calendar(zone)

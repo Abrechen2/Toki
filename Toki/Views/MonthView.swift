@@ -51,6 +51,10 @@ struct MonthView: View {
                 .listStyle(.plain)
                 .onAppear { proxy.scrollTo(LocalDate.today().iso, anchor: .center) }
             }
+            // Documentation mode only: stamping card above the list; nothing otherwise.
+            .safeAreaInset(edge: .top) {
+                if store.settings.compliance?.documents(.today()) == true { StampCard() }
+            }
             .safeAreaInset(edge: .bottom) { MonthSummaryCard(month: month) }
             .navigationTitle(DateText.monthYear(month))
             .navigationBarTitleDisplayMode(.inline)

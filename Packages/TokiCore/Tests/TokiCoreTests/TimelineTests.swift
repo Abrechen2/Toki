@@ -27,6 +27,17 @@ final class TimelineTests: XCTestCase {
         XCTAssertEqual(blocks[1].interval.duration, 4 * 3600, accuracy: 0.5)
     }
 
+    func testWallClockSecondsOfAnInstant() {
+        let date = LocalDate(2027, 5, 3)
+        let morning = Timeline.instant(7 * 3600 + 2745, on: date, zone: berlin)
+        XCTAssertEqual(Timeline.seconds(of: morning, on: date, zone: berlin), 7 * 3600 + 2745)
+        // The next day counts on from the entry's day; another zone reads its own wall clock.
+        let nextDay = Timeline.instant(3600, on: date.adding(days: 1), zone: berlin)
+        XCTAssertEqual(Timeline.seconds(of: nextDay, on: date, zone: berlin), 86400 + 3600)
+        XCTAssertEqual(Timeline.seconds(of: morning, on: date, zone: TimeZone(identifier: "Asia/Dubai")!),
+                       9 * 3600 + 2745)
+    }
+
     func testIntervalOnDSTChange() {
         let spring = entry(.work, 3600, 5 * 3600)
         let autumn = entry(.work, 3600, 5 * 3600)

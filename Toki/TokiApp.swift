@@ -8,6 +8,8 @@ struct TokiApp: App {
     @State private var store: AppStore
     @State private var autoBackup: AutoBackup
     @State private var location: LocationService
+    /// Kept for the whole run: the notification center holds its delegate weakly.
+    private let breakNotifications: BreakNotifications
 
     init() {
         #if DEBUG
@@ -62,9 +64,20 @@ struct TokiApp: App {
                                              since: office.count > 3 ? Date().addingTimeInterval(-60) : nil)
             store.saveSettings(settings)
         }
+        // UI tests: documentation mode from today with the automatic break at 12:00.
+        if inMemory, ProcessInfo.processInfo.environment["TOKI_COMPLIANCE"] == "1" {
+            var settings = store.settings
+            var rules = ComplianceRules()
+            rules.autoBreakStartSeconds = 43200
+            settings.compliance = CompliancePolicy(versions: [
+                PolicyVersion(documentationFrom: .today(), accountRulesFrom: .today(), rules: rules),
+            ])
+            store.saveSettings(settings)
+        }
         #endif
         let location = LocationService(store: store)
         _location = State(initialValue: location)
+        breakNotifications = BreakNotifications(store: store)
         #if DEBUG
         if inMemory, let events = ProcessInfo.processInfo.environment["TOKI_REGION_EVENTS"] {
             location.simulateRegionEvents(events.split(separator: ",").map(String.init))

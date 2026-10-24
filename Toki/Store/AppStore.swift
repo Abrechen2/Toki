@@ -104,6 +104,12 @@ final class AppStore {
         transaction { try write(record, delete: isDefault) }
     }
 
+    /// Saves several days together, e.g. a stamp that ends after midnight and starts the next block.
+    func save(_ records: [DayRecord]) {
+        for record in records { days[record.date] = record.isBlank ? nil : record }
+        transaction { for record in records { try write(record, delete: record.isBlank) } }
+    }
+
     func category(_ id: UUID?) -> EntryCategory? {
         guard let id else { return nil }
         return settings.categories.first { $0.id == id }
