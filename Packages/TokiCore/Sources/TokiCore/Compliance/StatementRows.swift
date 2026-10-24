@@ -17,12 +17,13 @@ struct StatementRowBuilder {
         let holiday = holidays[date]
         guard !day.isBlank || day.targetSeconds > 0 || holiday != nil else { return nil }
 
-        let account = DayAccounting.account(day, settings: settings, homeZone: homeZone)
+        // Credit, target and delta from the one source the account uses (ruling F1).
+        let account = OvertimeAccount.account(of: day, settings: settings, homeZone: homeZone, today: today)
         let blocks = Timeline.blocks(of: day, homeZone: homeZone)
         let entries = Dictionary(day.entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let timed = !blocks.isEmpty
-        let target = OvertimeAccount.target(of: day, settings: settings, homeZone: homeZone, today: today)
-        let delta = OvertimeAccount.overtime(of: day, settings: settings, homeZone: homeZone, today: today)
+        let target = account.targetSeconds
+        let delta = account.deltaSeconds
         let freeDay = date.isWeekend || holiday != nil
         let check = StatementCheck(date: date, review: day.review, findings: findings[date] ?? [],
                                    obligations: obligations, today: today)
@@ -67,9 +68,7 @@ struct StatementRowBuilder {
     /// Positioned breaks clipped to their blocks plus plain break totals, as the account counts them.
     private func breaks(_ blocks: [Block], entries: [UUID: TimeEntry]) -> String {
         let seconds = blocks.reduce(0) { total, block in
-            let positioned = block.breaks.reduce(0.0) { $0 + ($1.intersection(with: block.interval)?.duration ?? 0) }
-            let plain = entries[block.entryID].map { $0.details?.breaks == nil ? $0.breakSeconds : 0 } ?? 0
-            return total + Int(positioned.rounded()) + plain
+            total + (entries[block.entryID].map { DayAccounting.pauseSeconds(block, entry: $0) } ?? 0)
         }
         return seconds > 0 ? StatementFormat.hours(seconds) : "–"
     }

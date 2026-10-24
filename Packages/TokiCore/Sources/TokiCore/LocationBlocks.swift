@@ -42,7 +42,8 @@ extension LocationDay {
             var entry = makeEntry(start: stays[0].start, end: end, arrival: stays[0].arrival,
                                   zone: calendar.timeZone, stale: stale)
             if !absences.isEmpty { entry.details?.gaps = absences }
-            return [withAutoBreak(entry, preferred: rules.autoBreakStartSeconds, longestAbsence: longestAbsence)]
+            return [withAutoBreak(entry, preferred: rules.autoBreakStartSeconds, longestAbsence: longestAbsence,
+                                  gaps: absences)]
         case .eachStay:
             let entries = stays.map {
                 makeEntry(start: $0.start, end: $0.end, arrival: $0.arrival, zone: calendar.timeZone, stale: stale)
@@ -98,15 +99,48 @@ extension LocationDay {
     }
 
     /// Adds the unconfirmed automatic break when the closed entry needs one and no absence of the
-    /// day is at least as long as the required break.
-    private static func withAutoBreak(_ entry: TimeEntry, preferred: Int?, longestAbsence: Int) -> TimeEntry {
+    /// day is at least as long as the required break. A break never shares time with an absence
+    /// (answered as a pause it would count twice): it is moved next to it, else shrunk or dropped.
+    private static func withAutoBreak(_ entry: TimeEntry, preferred: Int?, longestAbsence: Int,
+                                      gaps: [StayGap]) -> TimeEntry {
         guard let preferred, let start = entry.startSeconds, let end = entry.endSeconds else { return entry }
         let breaks = AutoBreak.breaks(start: start, end: end, preferredStart: preferred)
         let required = breaks.reduce(0) { $0 + $1.seconds }
         guard required > 0, longestAbsence < required else { return entry }
+        let busy = gaps.map { ($0.startSeconds, $0.endSeconds) }
+        var placed: [BreakInterval] = []
+        for pause in breaks {
+            let taken = busy + placed.map { ($0.startSeconds, $0.endSeconds) }
+            if let free = avoiding(taken, pause, start: start, end: end) { placed.append(free) }
+        }
+        guard !placed.isEmpty else { return entry }
         var result = entry
-        result.setBreaks(breaks)
+        result.setBreaks(placed.sorted { $0.startSeconds < $1.startSeconds })
         return result
+    }
+
+    /// `pause` unchanged when it overlaps nothing in `taken`; else moved right after or before an
+    /// overlapping interval; else the longest free part of it of at least 15 minutes; else nil.
+    static func avoiding(_ taken: [(Int, Int)], _ pause: BreakInterval, start: Int, end: Int) -> BreakInterval? {
+        let length = pause.seconds
+        func overlaps(_ from: Int) -> Bool { taken.contains { from < $0.1 && $0.0 < from + length } }
+        let hits = taken.filter { pause.startSeconds < $0.1 && $0.0 < pause.endSeconds }
+        if hits.isEmpty { return pause }
+        let candidates = hits.map(\.1) + hits.map { $0.0 - length }
+        if let from = candidates.first(where: { $0 >= start && $0 + length <= end && !overlaps($0) }) {
+            return BreakInterval(startSeconds: from, endSeconds: from + length, isAutomatic: true, confirmed: false)
+        }
+        var cursor = pause.startSeconds
+        var best: (Int, Int)?
+        for busy in taken.sorted(by: { $0.0 < $1.0 }) where busy.1 > cursor && busy.0 < pause.endSeconds {
+            if busy.0 > cursor, busy.0 - cursor > (best.map { $0.1 - $0.0 } ?? 0) { best = (cursor, busy.0) }
+            cursor = max(cursor, busy.1)
+        }
+        if pause.endSeconds > cursor, pause.endSeconds - cursor > (best.map { $0.1 - $0.0 } ?? 0) {
+            best = (cursor, pause.endSeconds)
+        }
+        guard let part = best, part.1 - part.0 >= ComplianceCheck.minimumBreakPart else { return nil }
+        return BreakInterval(startSeconds: part.0, endSeconds: part.1, isAutomatic: true, confirmed: false)
     }
 
     private static func duration(_ entry: TimeEntry) -> Int {

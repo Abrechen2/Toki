@@ -37,7 +37,9 @@ enum Limits {
               settings.schedule.days.allSatisfy({ (1...7).contains($0.key) && isValid($0.value) }),
               settings.scheduleChanges.count <= 1000,
               settings.scheduleChanges.allSatisfy({ $0.schedule.days.allSatisfy { (1...7).contains($0.key) && isValid($0.value) } }),
-              settings.compliance.map({ isValid($0 as CompliancePolicy) }) ?? true else { return false }
+              settings.compliance.map({ isValid($0 as CompliancePolicy) }) ?? true,
+              settings.statements.count <= 10_000,
+              settings.statements.allSatisfy(isValid) else { return false }
         if let office = settings.office {
             guard office.latitude.isFinite, (-90...90).contains(office.latitude),
                   office.longitude.isFinite, (-180...180).contains(office.longitude),
@@ -49,6 +51,7 @@ enum Limits {
     static func isValid(_ policy: CompliancePolicy) -> Bool {
         if let opening = policy.openingBalance,
            !(-maxOvertimeSeconds...maxOvertimeSeconds).contains(opening.seconds) { return false }
+        if let zone = policy.homeZoneID, TimeZone(identifier: zone) == nil { return false }
         return policy.versions.count <= 1000 && policy.versions.allSatisfy { isValid($0.rules) }
     }
 
@@ -61,6 +64,18 @@ enum Limits {
             && (rules.autoBreakStartSeconds.map { (0...(2 * day)).contains($0) } ?? true)
             && (0...1000).contains(rules.holidaySurchargePercent)
             && (LocationDay.minimumRetentionDays...3650).contains(rules.visitRetentionDays) && (1...28).contains(rules.reminderDay)
+    }
+
+    /// Balances and hour columns within the account bounds, at most one row per day of a month,
+    /// so a crafted backup cannot overflow the totals.
+    static func isValid(_ statement: MonthStatement) -> Bool {
+        let seconds = -maxOvertimeSeconds...maxOvertimeSeconds
+        guard seconds.contains(statement.closingBalanceSeconds), seconds.contains(statement.openingBalanceSeconds),
+              (1...10_000).contains(statement.revision), statement.rows.count <= 31,
+              (statement.openObligations?.count ?? 0) <= 1000, isValid(statement.rules) else { return false }
+        return statement.rows.allSatisfy { row in
+            [row.legalWork, row.travel, row.target, row.credit, row.delta].allSatisfy { $0.map(seconds.contains) ?? true }
+        }
     }
 
     static func isValid(_ template: DayTemplate) -> Bool {

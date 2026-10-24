@@ -68,12 +68,13 @@ extension StatementReport {
     /// First days of the months up to `through`'s month that the policy documents on at least one
     /// day, newest first, at most `limit`.
     public static func documentedMonths(_ policy: CompliancePolicy?, through: LocalDate, limit: Int = 12) -> [LocalDate] {
-        guard let policy, let start = policy.versions.map(\.documentationFrom).min() else { return [] }
+        let versions = policy?.versions.filter { !$0.isEmptySpan } ?? []
+        guard let start = versions.map(\.documentationFrom).min() else { return [] }
         var result: [LocalDate] = []
         var month = through.firstOfMonth
         while month >= start.firstOfMonth && result.count < limit {
             let last = month.lastOfMonth
-            let covered = policy.versions.contains { version in
+            let covered = versions.contains { version in
                 version.documentationFrom <= last && (version.until.map { $0 >= month } ?? true)
             }
             if covered { result.append(month) }

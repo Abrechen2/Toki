@@ -91,8 +91,11 @@ public struct TimeEntry: Codable, Hashable, Identifiable, Sendable {
         }
     }
 
-    /// Work entry with a start but no end yet: still at the office, or the end is missing.
-    public var isIncomplete: Bool { kind == .work && startSeconds != nil && endSeconds == nil }
+    /// Timed entry (work or passive travel; separate time does not count) with a start but no end
+    /// yet: still at the office or on the way, or the end is missing. Legacy data only has work here.
+    public var isIncomplete: Bool {
+        kind.hasTimes && kind != .separateTime && startSeconds != nil && endSeconds == nil
+    }
 
     /// Automatic entry of a day that is still going on.
     public var isRunning: Bool { isIncomplete && origin != nil && origin?.uncertain.contains(.missingEnd) == false }

@@ -4,6 +4,17 @@ extension CompliancePolicy {
     /// The version that is still open (no `until`), if any.
     public var openVersion: PolicyVersion? { versions.last { $0.until == nil } }
 
+    /// Rules of `month` (any day of it): the version covering its last documented day, so a mode
+    /// that ended mid-month keeps the rules it had; nil when no day of the month is documented.
+    public func rules(forMonth month: LocalDate) -> ComplianceRules? {
+        var date = month.lastOfMonth
+        while date >= month.firstOfMonth {
+            if let version = version(on: date) { return version.rules }
+            date = date.adding(days: -1)
+        }
+        return nil
+    }
+
     /// Rules shown and edited by the settings: the open version, else the last one.
     public var currentRules: ComplianceRules { (openVersion ?? versions.last)?.rules ?? ComplianceRules() }
 
@@ -57,13 +68,18 @@ extension CompliancePolicy {
 extension Settings {
     /// Starts the mode today: a first policy with neutral defaults, or a new version that copies the
     /// rules of the last one. Does nothing while the mode is already on.
-    public mutating func switchComplianceOn(today: LocalDate) {
+    /// The home zone is fixed on the first switch-on (`zone`, the device's zone) and kept afterwards.
+    public mutating func switchComplianceOn(today: LocalDate, zone: TimeZone = .current) {
         var policy = compliance ?? CompliancePolicy(versions: [])
         if policy.isOn(today: today) && !policy.versions.isEmpty { return }
         let rules = policy.versions.last?.rules ?? ComplianceRules()
         policy.versions.append(PolicyVersion(documentationFrom: today, accountRulesFrom: today, rules: rules))
+        if policy.homeZoneID == nil { policy.homeZoneID = zone.identifier }
         compliance = policy
     }
+
+    /// The zone every compliance computation uses: the policy's home zone, else the device's.
+    public var homeZone: TimeZone { compliance?.homeZone ?? .current }
 
     /// Imported settings (a myTime import carries no documentation-mode data) with the
     /// documentation mode of `current` kept: policy, schedule changes, holiday options and

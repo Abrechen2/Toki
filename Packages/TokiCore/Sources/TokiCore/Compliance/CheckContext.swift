@@ -24,6 +24,7 @@ final class CheckContext {
     private lazy var allDays = Array(days.values)
     private var holidays: HolidayCache
     private var prepared: [LocalDate: WorkDay] = [:]
+    private var runningTotals: [LocalDate: Int] = [:]
 
     init(days: [LocalDate: DayRecord], settings: Settings, homeZone: TimeZone, now: Date) {
         self.days = days
@@ -50,14 +51,27 @@ final class CheckContext {
         return day
     }
 
-    /// A past day with a scheduled target, no entries and no holiday.
+    /// A past day with a scheduled target, no entries, no vacation credit and no holiday.
     func isMissingRecord(_ date: LocalDate) -> Bool {
-        date < today && (days[date]?.entries.isEmpty ?? true)
+        date < today && (days[date].map { $0.entries.isEmpty && $0.credit == nil } ?? true)
             && settings.schedule(on: date).targetSeconds(for: date) > 0 && !isHoliday(date)
     }
 
+    /// The account through `date`. The first call sums everything once; later calls for the next
+    /// day only add that day, so checking a period stays linear.
     func accountTotal(through date: LocalDate) -> Int {
-        OvertimeAccount.total(days: allDays, settings: settings, through: date, homeZone: homeZone, today: today)
+        if let cached = runningTotals[date] { return cached }
+        let total: Int
+        if let previous = runningTotals[date.adding(days: -1)] {
+            total = previous + OvertimeAccount.contribution(of: date, stored: days[date], settings: settings,
+                                                           homeZone: homeZone, today: today,
+                                                           isHoliday: isHoliday(date))
+        } else {
+            total = OvertimeAccount.total(days: allDays, settings: settings, through: date, homeZone: homeZone,
+                                          today: today)
+        }
+        runningTotals[date] = total
+        return total
     }
 }
 
@@ -104,7 +118,7 @@ struct BreakAnalysis {
     }
 
     /// Merges overlapping and touching intervals, sorted by start.
-    private static func union(_ intervals: [DateInterval]) -> [DateInterval] {
+    static func union(_ intervals: [DateInterval]) -> [DateInterval] {
         var result: [DateInterval] = []
         for interval in intervals.sorted(by: { $0.start < $1.start }) {
             if let last = result.last, interval.start <= last.end {

@@ -22,27 +22,55 @@ public enum VacationPlanner {
 
     public static func plan(from start: LocalDate, to end: LocalDate, schedule: WeekSchedule,
                             region: HolidayRegion, existing: [LocalDate: DayRecord]) -> [PlannedDay] {
-        guard start <= end else { return [] }
-        var result: [PlannedDay] = []
-        var date = start
-        var holidays = HolidayCache(region: region)
-        while date <= end, result.count < maxDays {
-            result.append(PlannedDay(date: date, status: status(date, schedule, &holidays, existing)))
-            date = date.adding(days: 1)
-        }
-        return result
+        plan(from: start, to: end, schedule: { _ in schedule }, holidays: HolidayCache(region: region),
+             existing: existing)
+    }
+
+    /// Like `plan(from:to:schedule:region:existing:)` with the schedule of each date (planned
+    /// schedule changes) and the holiday options of `settings`.
+    public static func plan(from start: LocalDate, to end: LocalDate, settings: Settings,
+                            existing: [LocalDate: DayRecord]) -> [PlannedDay] {
+        plan(from: start, to: end, schedule: settings.schedule(on:), holidays: HolidayCache(settings: settings),
+             existing: existing)
     }
 
     /// Plans from `start` until `workdays` days are booked; the result ends on the last booked day.
     public static func plan(from start: LocalDate, workdays: Int, schedule: WeekSchedule,
                             region: HolidayRegion, existing: [LocalDate: DayRecord]) -> [PlannedDay] {
+        plan(from: start, workdays: workdays, schedule: { _ in schedule }, holidays: HolidayCache(region: region),
+             existing: existing)
+    }
+
+    /// Like `plan(from:workdays:schedule:region:existing:)` with the settings' schedule per date
+    /// and holiday options.
+    public static func plan(from start: LocalDate, workdays: Int, settings: Settings,
+                            existing: [LocalDate: DayRecord]) -> [PlannedDay] {
+        plan(from: start, workdays: workdays, schedule: settings.schedule(on:),
+             holidays: HolidayCache(settings: settings), existing: existing)
+    }
+
+    private static func plan(from start: LocalDate, to end: LocalDate, schedule: (LocalDate) -> WeekSchedule,
+                             holidays: HolidayCache, existing: [LocalDate: DayRecord]) -> [PlannedDay] {
+        guard start <= end else { return [] }
+        var result: [PlannedDay] = []
+        var date = start
+        var holidays = holidays
+        while date <= end, result.count < maxDays {
+            result.append(PlannedDay(date: date, status: status(date, schedule(date), &holidays, existing)))
+            date = date.adding(days: 1)
+        }
+        return result
+    }
+
+    private static func plan(from start: LocalDate, workdays: Int, schedule: (LocalDate) -> WeekSchedule,
+                             holidays: HolidayCache, existing: [LocalDate: DayRecord]) -> [PlannedDay] {
         guard workdays > 0 else { return [] }
         var result: [PlannedDay] = []
         var booked = 0
         var date = start
-        var holidays = HolidayCache(region: region)
+        var holidays = holidays
         while booked < workdays, result.count < maxDays {
-            let status = status(date, schedule, &holidays, existing)
+            let status = status(date, schedule(date), &holidays, existing)
             result.append(PlannedDay(date: date, status: status))
             if status == .book { booked += 1 }
             date = date.adding(days: 1)

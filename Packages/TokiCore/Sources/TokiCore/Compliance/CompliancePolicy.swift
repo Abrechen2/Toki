@@ -42,6 +42,11 @@ public struct ComplianceRules: Codable, Hashable, Sendable {
 
     public init() {}
 
+    /// The rules that reproduce the legacy account on days the mode documents but does not govern:
+    /// travel 1:1, business meals count, no minimum credit, no surcharge, a replacement rest day
+    /// debits the target.
+    public static let legacyEquivalent = ComplianceRules()
+
     private enum CodingKeys: String, CodingKey {
         case travelCredit, businessMealsCount, weekendMinimumSeconds, holidaySurchargePercent, restDayDebitsTarget
         case upperLimitSeconds, lowerLimitSeconds, askForTravel, autoBreakStartSeconds, locationSpan
@@ -89,6 +94,9 @@ public struct PolicyVersion: Codable, Hashable, Sendable {
     func covers(_ date: LocalDate) -> Bool {
         date >= documentationFrom && (until.map { date <= $0 } ?? true)
     }
+
+    /// Ended before it started (switched on and off on the same day): covers no day at all.
+    var isEmptySpan: Bool { until.map { $0 < documentationFrom } ?? false }
 }
 
 /// Versioned rules of the ArbZG documentation mode. Switching off or changing rules only ends and
@@ -96,11 +104,18 @@ public struct PolicyVersion: Codable, Hashable, Sendable {
 public struct CompliancePolicy: Codable, Hashable, Sendable {
     public var versions: [PolicyVersion]
     public var openingBalance: OpeningBalance?
+    /// IANA zone of the user's home, fixed when the mode is switched on (ruling F10); every check,
+    /// account and statement uses it, wherever the phone is. nil (older data) = the device's zone.
+    public var homeZoneID: String?
 
-    public init(versions: [PolicyVersion], openingBalance: OpeningBalance? = nil) {
+    public init(versions: [PolicyVersion], openingBalance: OpeningBalance? = nil, homeZoneID: String? = nil) {
         self.versions = versions
         self.openingBalance = openingBalance
+        self.homeZoneID = homeZoneID
     }
+
+    /// The home zone; the device's zone while none is stored.
+    public var homeZone: TimeZone { homeZoneID.flatMap(TimeZone.init(identifier:)) ?? .current }
 
     /// The version covering `date`; the latest one if several overlap.
     public func version(on date: LocalDate) -> PolicyVersion? {
@@ -116,16 +131,18 @@ public struct CompliancePolicy: Codable, Hashable, Sendable {
 
     /// On while the last version is open or has not ended yet.
     public func isOn(today: LocalDate) -> Bool {
-        guard let last = versions.last else { return false }
+        guard let last = versions.last(where: { !$0.isEmptySpan }) else { return false }
         return last.until.map { $0 >= today } ?? true
     }
 
     public var isOn: Bool { isOn(today: LocalDate.today()) }
 
-    /// Ends the open version yesterday; earlier days keep their rules.
+    /// Ends the open version yesterday; earlier days keep their rules. A version that would end
+    /// before it started (switched on today) is dropped entirely.
     public mutating func switchOff(today: LocalDate) {
         guard let index = versions.lastIndex(where: { $0.until == nil }) else { return }
         versions[index].until = today.adding(days: -1)
+        if versions[index].isEmptySpan { versions.remove(at: index) }
     }
 
     /// Closes the open version the day before `from` and starts a new one with `rules`.

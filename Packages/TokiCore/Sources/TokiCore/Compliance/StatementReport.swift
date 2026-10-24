@@ -5,8 +5,8 @@ public enum StatementReport {
     static let monthNames = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
                              "Oktober", "November", "Dezember"]
 
-    /// The statement of `month` (any day of it). Rows cover every calendar day of the month that has
-    /// entries, a target or is a holiday; free days without entries are left out. `days` should hold
+    /// The statement of `month` (any day of it). Rows cover every documented day of the month that
+    /// has entries, a target or is a holiday; free days without entries are left out. `days` should hold
     /// all stored days (obligations and the account reach beyond the month). `previous` is the last
     /// statement of the same month, if any; the new one gets the next revision number.
     public static func make(month: LocalDate, days: [DayRecord], settings: Settings, homeZone: TimeZone,
@@ -26,10 +26,13 @@ public enum StatementReport {
             holidays: Holidays.dates(year: first.year, region: settings.holidayRegion,
                                      options: settings.holidayOptions))
 
+        // Only days the mode documents get a row; days before its start (or after its end) are left out.
         var rows: [StatementRow] = []
         var date = first
         while date <= last {
-            if let row = builder.row(stored: index[date], date: date) { rows.append(row) }
+            if settings.compliance?.documents(date) == true, let row = builder.row(stored: index[date], date: date) {
+                rows.append(row)
+            }
             date = date.adding(days: 1)
         }
 
@@ -49,7 +52,7 @@ public enum StatementReport {
             month: first, revision: revision, createdAt: now, closingBalanceSeconds: closing,
             openingBalanceSeconds: opening,
             header: header(month: first, settings: settings, opening: opening, openingDate: start?.date),
-            rules: settings.compliance?.version(on: last)?.rules ?? ComplianceRules(), rows: rows,
+            rules: settings.compliance?.rules(forMonth: first) ?? ComplianceRules(), rows: rows,
             openObligations: openAtEnd(obligations, first: first, last: last))
     }
 

@@ -42,15 +42,15 @@ public enum DayAccounting {
         account(day, settings: settings, homeZone: homeZone, isHoliday: isHoliday(day.date, settings: settings))
     }
 
-    /// The day's overtime: the legacy rule unless the mode governs the account on that day.
+    /// The day's overtime: the legacy rule unless the mode documents that day.
     public static func overtime(_ day: DayRecord, settings: Settings, homeZone: TimeZone) -> Int {
-        guard let policy = settings.compliance, policy.governsAccount(day.date) else { return Calculator.overtime(day) }
+        guard let policy = settings.compliance, policy.documents(day.date) else { return Calculator.overtime(day) }
         return account(day, settings: settings, homeZone: homeZone).deltaSeconds
     }
 
     /// The day's target as the account counts it.
     public static func target(_ day: DayRecord, settings: Settings, homeZone: TimeZone) -> Int {
-        guard let policy = settings.compliance, policy.governsAccount(day.date) else {
+        guard let policy = settings.compliance, policy.documents(day.date) else {
             return Calculator.effectiveTarget(day)
         }
         return account(day, settings: settings, homeZone: homeZone).targetSeconds
@@ -60,9 +60,15 @@ public enum DayAccounting {
         Holidays.dates(year: date.year, region: settings.holidayRegion, options: settings.holidayOptions)[date] != nil
     }
 
+    /// Days the mode documents without governing the account (and days it does not document) use
+    /// the legacy-equivalent rules: travel 1:1, meals count, no minimum, no surcharge, and the
+    /// stored target as `Calculator` counts it (ruling F1).
     static func account(_ day: DayRecord, settings: Settings, homeZone: TimeZone, isHoliday: Bool) -> DayAccount {
-        let rules = settings.compliance?.version(on: day.date)?.rules ?? ComplianceRules()
-        var result = DayAccount(targetSeconds: target(day, rules: rules, isHoliday: isHoliday))
+        let governed = settings.compliance?.governsAccount(day.date) == true
+        let rules = governed ? (settings.compliance?.version(on: day.date)?.rules ?? ComplianceRules())
+            : ComplianceRules.legacyEquivalent
+        let target = governed ? target(day, rules: rules, isHoliday: isHoliday) : Calculator.effectiveTarget(day)
+        var result = DayAccount(targetSeconds: target)
 
         let entries = Dictionary(day.entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let blocks = Timeline.blocks(of: day, homeZone: homeZone)
@@ -113,11 +119,17 @@ public enum DayAccounting {
     /// Interval length minus pauses. Positioned breaks are clipped to the interval; a plain
     /// `breakSeconds` total is subtracted when the entry has no detailed breaks.
     private static func netSeconds(_ block: Block, entry: TimeEntry) -> Int {
-        let positioned = block.breaks.reduce(0.0) { total, pause in
-            total + (pause.intersection(with: block.interval)?.duration ?? 0)
-        }
+        max(0, Int(block.interval.duration.rounded()) - pauseSeconds(block, entry: entry))
+    }
+
+    /// Pauses of a block as the account subtracts them: positioned breaks clipped to the block and
+    /// merged where they overlap (an automatic break and an answered gap count once), or the plain
+    /// `breakSeconds` total when the entry has no detailed breaks.
+    static func pauseSeconds(_ block: Block, entry: TimeEntry) -> Int {
+        let clipped = block.breaks.compactMap { $0.intersection(with: block.interval) }
+        let positioned = BreakAnalysis.union(clipped).reduce(0.0) { $0 + $1.duration }
         let plain = entry.details?.breaks == nil ? entry.breakSeconds : 0
-        return max(0, Int(block.interval.duration.rounded()) - Int(positioned.rounded()) - plain)
+        return Int(positioned.rounded()) + plain
     }
 
     private static func credited(travel: Int, rule: TravelCredit) -> Int {

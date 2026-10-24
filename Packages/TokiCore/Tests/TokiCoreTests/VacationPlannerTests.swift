@@ -83,3 +83,25 @@ final class VacationPlannerTests: XCTestCase {
         XCTAssertTrue(booked(plan).isEmpty)
     }
 }
+
+extension VacationPlannerTests {
+    /// The planner follows planned schedule changes and the holiday options (finding 8).
+    func testPlannerUsesScheduleChangesAndHolidayOptions() {
+        var settings = Settings.default
+        var fourDays = WeekSchedule.standard
+        fourDays.days[6] = nil
+        settings.scheduleChanges = [ScheduleChange(from: LocalDate(2028, 8, 1), schedule: fourDays)]
+        settings.holidayOptions = HolidayOptions(assumptionDay: true, augsburgPeaceFestival: true)
+        let plan = VacationPlanner.plan(from: LocalDate(2028, 8, 7), to: LocalDate(2028, 8, 11), settings: settings,
+                                        existing: [:])
+        XCTAssertEqual(plan.filter { $0.status == .book }.map(\.date),
+                       [LocalDate(2028, 8, 7), LocalDate(2028, 8, 9), LocalDate(2028, 8, 10)])
+        XCTAssertEqual(plan.first { $0.date == LocalDate(2028, 8, 8) }?.status, .holiday("Augsburger Friedensfest"))
+        let counted = VacationPlanner.plan(from: LocalDate(2028, 8, 7), workdays: 4, settings: settings, existing: [:])
+        XCTAssertEqual(counted.last?.date, LocalDate(2028, 8, 14), "Friday is free under the new schedule")
+        XCTAssertEqual(VacationPlanner.plan(from: LocalDate(2028, 8, 7), to: LocalDate(2028, 8, 11),
+                                            settings: .default, existing: [:]),
+                       VacationPlanner.plan(from: LocalDate(2028, 8, 7), to: LocalDate(2028, 8, 11),
+                                            schedule: .standard, region: .bavaria, existing: [:]))
+    }
+}
