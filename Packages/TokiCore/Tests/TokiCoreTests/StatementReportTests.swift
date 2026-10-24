@@ -59,8 +59,8 @@ final class StatementReportTests: XCTestCase {
         XCTAssertEqual(row(report, 3)?.check, "ok")
         XCTAssertEqual(row(report, 4)?.check, "ok (über 9 h: 45 min Pause)")
         XCTAssertEqual(row(report, 5)?.delta, -t(1, 30))
-        XCTAssertEqual(row(report, 7)?.kind, "Ausgleich")
-        XCTAssertEqual(row(report, 14)?.kind, "Ersatz-ruhetag")
+        XCTAssertEqual(row(report, 7)?.kind, "Ausgleichstag")
+        XCTAssertEqual(row(report, 14)?.kind, "Ersatzruhetag", "no PDF hyphenation in the data")
         XCTAssertEqual(row(report, 14)?.check, "Ersatzruhetag erfüllt")
         XCTAssertEqual(row(report, 18)?.kind, "Urlaub")
         XCTAssertEqual(row(report, 20)?.kind, "Krank")
@@ -210,6 +210,25 @@ final class StatementReportTests: XCTestCase {
         older.rows[index].remark = "nachgetragen am 06.05."
         new.rows[index].remark = "nachgetragen am 07.05."
         XCTAssertEqual(StatementReport.corrections(old: older, new: new).count, 1)
+    }
+
+    /// Walkthrough 2, W2-B4: statements frozen with the old kind names ("Ausgleich",
+    /// "Ersatz-ruhetag") give no correction for the new spelling alone.
+    func testOldKindSpellingIsNoCorrection() throws {
+        let (settings, days) = ReferenceMonth.make()
+        let new = statement(may, days, settings)
+        var old = new
+        old.revision = 0
+        let seventh = try XCTUnwrap(old.rows.firstIndex { $0.date == LocalDate(2027, 5, 7) })
+        let fourteenth = try XCTUnwrap(old.rows.firstIndex { $0.date == LocalDate(2027, 5, 14) })
+        old.rows[seventh].kind = "Ausgleich"
+        old.rows[fourteenth].kind = "Ersatz-ruhetag"
+        XCTAssertTrue(StatementReport.corrections(old: old, new: new).isEmpty)
+
+        // A real kind change still counts.
+        old.rows[seventh].kind = "Urlaub"
+        XCTAssertEqual(StatementReport.corrections(old: old, new: new).map(\.0), [LocalDate(2027, 5, 7)])
+        XCTAssertFalse(CSVExport.statement(new).contains("Ersatz-ruhetag"))
     }
 
     func testEarlierMonthChangeInvalidatesLaterConfirmation() {

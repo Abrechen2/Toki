@@ -76,8 +76,8 @@ struct StatementRowBuilder {
     private func kind(_ day: DayRecord, timed: Bool, freeDay: Bool, scheduled: Int, holiday: Bool) -> String {
         if timed { return freeDay ? "WE/Feiert.-Einsatz" : "Arbeit" }
         let kinds = day.entries.map(\.kind)
-        if kinds.contains(.replacementRest) { return "Ersatz-ruhetag" }
-        if kinds.contains(.overtimeReduction) { return "Ausgleich" }
+        if kinds.contains(.replacementRest) { return "Ersatzruhetag" }
+        if kinds.contains(.overtimeReduction) { return "Ausgleichstag" }
         if kinds.contains(.sick) || kinds.contains(.childSick) { return "Krank" }
         if kinds.contains(.vacation) { return "Urlaub" }
         if kinds.contains(.specialLeave) { return "Sonderurlaub" }

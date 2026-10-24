@@ -48,7 +48,7 @@ extension StatementPDFWriter {
         let texts = [
             Self.dayMonth(row.date), row.weekday, row.place, row.times, row.breaks, hours(row.legalWork),
             hours(row.travel), hours(row.target), hours(row.credit), row.delta.map(StatementFormat.signed) ?? "–",
-            row.kind, row.remark.isEmpty ? "–" : row.remark, row.check,
+            Self.breakable(row.kind), row.remark.isEmpty ? "–" : row.remark, row.check,
         ]
         let plain = Style.attributes(Style.font(9), lineHeight: 1.35)
         return texts.enumerated().map { index, text in
@@ -60,6 +60,13 @@ extension StatementPDFWriter {
             }
             return NSAttributedString(string: text, attributes: attributes)
         }
+    }
+
+    /// Hyphenation is a rendering concern: soft hyphens let long kind names break in the narrow
+    /// column ("Ersatz-/ruhetag"); the statement data keeps the plain word.
+    static func breakable(_ kind: String) -> String {
+        kind.replacingOccurrences(of: "Ersatzruhetag", with: "Ersatz\u{00AD}ruhetag")
+            .replacingOccurrences(of: "Ausgleichstag", with: "Ausgleichs\u{00AD}tag")
     }
 
     private func rowHeight(_ cells: [NSAttributedString]) -> CGFloat {

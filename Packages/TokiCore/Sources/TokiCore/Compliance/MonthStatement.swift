@@ -22,7 +22,8 @@ public struct StatementRow: Codable, Hashable, Sendable {
     public var target: Int?
     public var credit: Int?
     public var delta: Int?
-    /// "Arbeit", "Urlaub", "Krank", "Feiertag", "Ausgleich", "Ersatz-ruhetag", "WE/Feiert.-Einsatz", "frei".
+    /// "Arbeit", "Urlaub", "Krank", "Feiertag", "Ausgleichstag", "Ersatzruhetag", "WE/Feiert.-Einsatz", "frei".
+    /// Statements frozen before 2026-10-24 may say "Ausgleich" / "Ersatz-ruhetag".
     public var kind: String
     public var remark: String
     /// ArbZG check text, e.g. "ok", "Verstoß: …", "Sonntagsarbeit – Ersatzruhetag bis 22.05.".

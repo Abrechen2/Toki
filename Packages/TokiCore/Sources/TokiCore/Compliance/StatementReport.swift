@@ -82,7 +82,7 @@ public enum StatementReport {
         return Set(before.keys).union(after.keys).sorted().compactMap { date in
             switch (before[date], after[date]) {
             case let (old?, new?):
-                let (old, new) = withoutOneSidedLateMark(old, new)
+                let (old, new) = withoutOneSidedLateMark(withCurrentKind(old), new)
                 let changed = columns.filter { old[keyPath: $0] != new[keyPath: $0] }
                 return changed.isEmpty ? nil : (date, text(old, changed), text(new, changed))
             case let (old?, nil): return (date, text(old, columns), "")
@@ -93,6 +93,15 @@ public enum StatementReport {
     }
 
     static let lateMarkPrefix = "nachgetragen am "
+
+    /// Kind names of older statements, renamed to the app's names and without PDF hyphenation.
+    private static let renamedKinds = ["Ausgleich": "Ausgleichstag", "Ersatz-ruhetag": "Ersatzruhetag"]
+
+    private static func withCurrentKind(_ row: StatementRow) -> StatementRow {
+        var result = row
+        result.kind = renamedKinds[row.kind] ?? row.kind
+        return result
+    }
 
     /// Statements created before rows carried the late-entry mark would show it as a correction on
     /// every late day: a mark on only one side is left out of the comparison.
