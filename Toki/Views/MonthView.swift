@@ -62,8 +62,7 @@ struct MonthView: View {
             }
             .safeAreaInset(edge: .bottom) { MonthSummaryCard(month: month) }
             .task(id: FindingsKey(month: month, revision: store.revision)) { await refreshFindings() }
-            .navigationTitle(DateText.monthYear(month))
-            .navigationBarTitleDisplayMode(.inline)
+            .compactTitle(DateText.monthYear(month))
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
                     Button { month = month.addingMonths(-1) } label: { Image(systemName: "chevron.left") }

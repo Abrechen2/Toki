@@ -34,6 +34,7 @@ struct SettingsView: View {
                         TextField("0", value: hoursBinding, format: .number.precision(.fractionLength(0...2)))
                             .keyboardType(.numbersAndPunctuation)
                             .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 110) // leaves the German label room
                     }
                 } header: {
                     Text("Überstunden")
@@ -45,11 +46,13 @@ struct SettingsView: View {
                         TextField("30", value: bounded(\.entitlementPerYear, 0...366), format: .number)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 110) // leaves the German label room
                     }
                     LabeledContent("Anfängliche Urlaubstage") {
                         TextField("0", value: bounded(\.anchor.value, -10_000...10_000), format: .number)
                             .keyboardType(.numbersAndPunctuation)
                             .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 110) // leaves the German label room
                     }
                     DatePicker("Stand am Ende von", selection: LocalDate.binding(binding(\.anchor.date)),
                                displayedComponents: .date)

@@ -73,8 +73,7 @@ struct ReplacementRestSheet: View {
                 }
                 freeSundaysRow
             }
-            .navigationTitle(DateText.long(date))
-            .navigationBarTitleDisplayMode(.inline)
+            .compactTitle(DateText.title(date))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

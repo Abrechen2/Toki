@@ -109,6 +109,11 @@ enum DateText {
         date.date().formatted(date: .abbreviated, time: .omitted)
     }
 
+    /// Short day title for narrow navigation bars, e.g. "Di., 29. Sept. 2026".
+    static func title(_ date: LocalDate) -> String {
+        date.date().formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).year())
+    }
+
     static func monthYear(_ date: LocalDate) -> String {
         date.date().formatted(.dateTime.month(.wide).year())
     }
@@ -139,6 +144,20 @@ extension StatTile {
     init(hours: ActualHours, title: LocalizedStringKey) {
         self.init(title: title, value: HoursFormat.plain(hours.actualSeconds),
                   caption: hours.legalWorkCaptionSeconds.map { String(localized: "ArbZG \(HoursFormat.plain($0))") })
+    }
+}
+
+extension View {
+    /// Inline navigation title that shrinks instead of being cut off between toolbar buttons
+    /// (long German month names); the bar keeps `text` as its title for accessibility.
+    func compactTitle(_ text: String) -> some View {
+        navigationTitle(text)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(text).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                }
+            }
     }
 }
 
