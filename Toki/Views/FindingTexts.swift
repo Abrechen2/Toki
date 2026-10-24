@@ -13,7 +13,8 @@ extension FindingCode {
         case .breakTotal:
             let required = Hours.text(legalWorkSeconds > 32_400 ? 2700 : 1800)
             return String(localized: "Pausen \(value) – nötig sind \(required) (§ 4)")
-        case .continuousWork: return String(localized: "\(value) am Stück ohne Pause – höchstens 6 h (§ 4)")
+        // No-break spaces keep "6 h" and "§ 4" together at a line end.
+        case .continuousWork: return String(localized: "\(value) am Stück ohne Pause – höchstens 6 h (§ 4)")
         case .breaksUnpositioned: return String(localized: "Pausen ohne Uhrzeit – Lage nicht prüfbar (§ 4)")
         case .restPeriod: return String(localized: "Ruhezeit \(value) – unter 11 h (§ 5)")
         case .overlap: return String(localized: "Blöcke überschneiden sich um \(value)")

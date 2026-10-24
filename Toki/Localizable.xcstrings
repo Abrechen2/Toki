@@ -31,6 +31,16 @@
         }
       }
     },
+    "%@ am Stück ohne Pause – höchstens 6 h (§ 4)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in a row without a break – at most 6 h (§ 4)"
+          }
+        }
+      }
+    },
     "%@ Arbeit – über 10 h": {
       "localizations": {
         "en": {
@@ -257,6 +267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 entry"
+          }
+        }
+      }
+    },
+    "10 h · Pausen 30/45 min · 11 h Ruhe · 15 freie Sonntage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 h · breaks 30/45 min · 11 h rest · 15 free Sundays"
           }
         }
       }
@@ -671,6 +691,16 @@
         }
       }
     },
+    "bis zum %lld. des Folgemonats": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "by the %lld. of the following month"
+          }
+        }
+      }
+    },
     "bisher": {
       "localizations": {
         "en": {
@@ -1021,6 +1051,16 @@
         }
       }
     },
+    "Erinnerung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminder"
+          }
+        }
+      }
+    },
     "Erinnerung bis zum %lld.": {
       "localizations": {
         "en": {
@@ -1037,6 +1077,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "replacement rest missed"
+          }
+        }
+      }
+    },
+    "Ersatzruhetag binnen 2 bzw. 8 Wochen inkl. Einsatztag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replacement rest day within 2 or 8 weeks incl. the work day"
           }
         }
       }
@@ -1067,6 +1117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "First arrival = start, last departure = end, rounded to 5 minutes. Stays under 1 hour do not count. Days you enter by hand are never touched."
+          }
+        }
+      }
+    },
+    "Essen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meal"
           }
         }
       }
@@ -2237,6 +2297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Account rules"
+          }
+        }
+      }
+    },
+    "Reise": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel"
           }
         }
       }
@@ -4141,16 +4211,6 @@
         }
       }
     },
-    "10 h · Pausen 30/45 min · 11 h Ruhe · 15 freie Sonntage · Ersatzruhetag binnen 2 bzw. 8 Wochen inkl. Einsatztag": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "10 h · breaks 30/45 min · 11 h rest · 15 free Sundays · replacement rest day within 2 or 8 weeks incl. the work day"
-          }
-        }
-      }
-    },
     "Fest, nicht einstellbar.": {
       "localizations": {
         "en": {
@@ -4167,26 +4227,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monthly close"
-          }
-        }
-      }
-    },
-    "Erinnerung bis zum": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reminder by the"
-          }
-        }
-      }
-    },
-    "%lld. des Folgemonats": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld. of the following month"
           }
         }
       }
@@ -4767,16 +4807,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Breaks %1$@ – %2$@ required (§ 4)"
-          }
-        }
-      }
-    },
-    "%@ am Stück ohne Pause – höchstens 6 h (§ 4)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ in a row without a break – at most 6 h (§ 4)"
           }
         }
       }
@@ -5577,16 +5607,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Later changes"
-          }
-        }
-      }
-    },
-    "Arbeit %@ · Reise passiv %@ · Mindestgutschrift %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Work %1$@ · passive travel %2$@ · minimum credit %3$@"
           }
         }
       }

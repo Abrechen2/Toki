@@ -84,6 +84,15 @@ extension Activity {
         }
     }
 
+    /// One word for tight places (the stamping card's activity button): "Arbeit", "Reise", "Essen".
+    var shortName: String {
+        switch self {
+        case .work: return String(localized: "Arbeit")
+        case .meal: return String(localized: "Essen")
+        case .travel: return String(localized: "Reise")
+        }
+    }
+
     /// Bar colour in the timeline: work blue, travel violet, business meal orange.
     var color: Color {
         switch self {

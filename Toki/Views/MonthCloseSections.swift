@@ -16,9 +16,15 @@ struct MonthCloseSummary: View {
                 StatTile(title: "Saldo", value: StatementFormat.signed(statement.monthBalanceSeconds),
                          color: statement.monthBalanceSeconds < 0 ? Theme.negativeText : Theme.positiveText)
             }
-            Text("Arbeit \(StatementFormat.hours(totals.legalWork)) · Reise passiv \(StatementFormat.hours(totals.travel)) · Mindestgutschrift \(totals.other < 0 ? StatementFormat.signed(totals.other) : StatementFormat.hours(totals.other))")
-                .font(.subheadline)
-                .foregroundStyle(Theme.secondaryText)
+            // The split of the credit as small tiles: values never break inside a word.
+            HStack(alignment: .top) {
+                CreditPart(title: "Arbeit", value: StatementFormat.hours(totals.legalWork))
+                CreditPart(title: "Reise passiv", value: StatementFormat.hours(totals.travel))
+                CreditPart(title: "Mindestgutschrift",
+                           value: totals.other < 0 ? StatementFormat.signed(totals.other) : StatementFormat.hours(totals.other))
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("closeCreditSplit")
             LabeledContent("Zeitkonto") {
                 HStack(spacing: 4) {
                     Text("\(StatementFormat.signed(statement.openingBalanceSeconds)) →")
@@ -39,6 +45,20 @@ struct MonthCloseSummary: View {
                 Text("\(DateText.monthYear(statement.month)) · fällig bis \(DateText.dayMonth(statement.dueDate))")
             }
         }
+    }
+}
+
+/// One part of the month's credit: a caption over its value, each on one line.
+private struct CreditPart: View {
+    let title: LocalizedStringKey
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1).minimumScaleFactor(0.7)
+            Text(value).font(.subheadline.monospacedDigit()).foregroundStyle(Theme.secondaryText).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -73,6 +93,7 @@ struct MonthCloseCheck: View {
         return "\(day) · \(status.joined(separator: ", "))"
     }
 
+    /// The badge sits on the first line of its text, also when the text runs over many lines.
     private func row(_ badge: String, _ text: String, _ fill: Color, _ textColor: Color) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(badge)
@@ -93,7 +114,6 @@ struct StepRow: View {
     let date: Date
     let id: String
     var note = ""
-    /// The badge sits on the first line of its text, also when the text runs over many lines.
     var edit: (() -> Void)?
 
     var body: some View {

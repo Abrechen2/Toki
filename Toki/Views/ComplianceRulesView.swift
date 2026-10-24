@@ -15,10 +15,18 @@ struct ComplianceRulesView: View {
             accountSection
             checkSection
             Section {
-                LabeledContent("Gesetzliche Grenzen") {
-                    Text("10 h · Pausen 30/45 min · 11 h Ruhe · 15 freie Sonntage · Ersatzruhetag binnen 2 bzw. 8 Wochen inkl. Einsatztag")
-                        .font(.footnote).multilineTextAlignment(.trailing)
+                // Title above, the limits below at full width: left-aligned, no ragged right edge.
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Gesetzliche Grenzen")
+                    // Two fixed lines that shrink rather than wrap (German hyphenation broke words).
+                    Group {
+                        Text("10 h · Pausen 30/45 min · 11 h Ruhe · 15 freie Sonntage")
+                        Text("Ersatzruhetag binnen 2 bzw. 8 Wochen inkl. Einsatztag")
+                    }
+                    .font(.footnote).foregroundStyle(Theme.secondaryText)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                 }
+                .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("statutoryLimits")
             } footer: {
                 Text("Fest, nicht einstellbar.")
@@ -124,27 +132,32 @@ struct ComplianceRulesView: View {
                 TextField("Vor- und Nachname", text: field(\.employeeName))
                     .multilineTextAlignment(.trailing)
                     .textContentType(.name)
-                    .accessibilityIdentifier("employeeName")
-            }
-            LabeledContent("Arbeitgeber") {
-                TextField("optional", text: field(\.employerName))
-                    .multilineTextAlignment(.trailing)
-                    .accessibilityIdentifier("employerName")
-            }
-            Stepper(value: field(\.reminderDay), in: 1...28) {
                     .focused($focused, equals: .employee)
-                LabeledContent("Erinnerung bis zum", value: String(localized: "\(rules.wrappedValue.reminderDay). des Folgemonats"))
+                    .accessibilityIdentifier("employeeName")
             }
             .contentShape(Rectangle())
             .onTapGesture { focused = .employee }
-            .accessibilityIdentifier("reminderDay")
-            LabeledContent("Empfänger") {
-                TextField("Name, E-Mail", text: field(\.recipient))
+            LabeledContent("Arbeitgeber") {
+                TextField("optional", text: field(\.employerName))
+                    .multilineTextAlignment(.trailing)
                     .focused($focused, equals: .employer)
-                    .multilineTextAlignment(.trailing).textInputAutocapitalization(.never)
+                    .accessibilityIdentifier("employerName")
             }
             .contentShape(Rectangle())
             .onTapGesture { focused = .employer }
+            Stepper(value: field(\.reminderDay), in: 1...28) {
+                Text("Erinnerung")
+                Text("bis zum \(rules.wrappedValue.reminderDay). des Folgemonats")
+                    .font(.caption).foregroundStyle(Theme.secondaryText)
+            }
+            .accessibilityIdentifier("reminderDay")
+            LabeledContent("Empfänger") {
+                TextField("Name, E-Mail", text: field(\.recipient))
+                    .multilineTextAlignment(.trailing).textInputAutocapitalization(.never)
+                    .focused($focused, equals: .recipient)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { focused = .recipient }
             Toggle("Unterschriftsfelder im PDF", isOn: field(\.signatureFields))
             Toggle(isOn: field(\.archiveStatements)) {
                 Text("Abschlüsse aufbewahren")
@@ -154,10 +167,7 @@ struct ComplianceRulesView: View {
     }
 
     // MARK: Bindings
-                    .focused($focused, equals: .recipient)
 
-            .contentShape(Rectangle())
-            .onTapGesture { focused = .recipient }
     /// Reads the current rules; writes start a new policy version from today (or edit today's).
     private var rules: Binding<ComplianceRules> {
         Binding(get: { settings.compliance?.currentRules ?? ComplianceRules() },

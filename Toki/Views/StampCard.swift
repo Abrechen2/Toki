@@ -96,7 +96,7 @@ private struct RunningStampView: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Text(running.activity.localizedName)
+                Text(running.activity.shortName).lineLimit(1).fixedSize()
                 Image(systemName: "chevron.down").font(.caption2).accessibilityHidden(true)
             }
             .font(.subheadline)
@@ -105,6 +105,7 @@ private struct RunningStampView: View {
             .background(Color(white: 0.17), in: Capsule())
         }
         .foregroundStyle(.primary)
+        .accessibilityLabel(running.activity.localizedName)
         .accessibilityHint("Tätigkeit wechseln")
         .accessibilityIdentifier("stampActivity")
     }
