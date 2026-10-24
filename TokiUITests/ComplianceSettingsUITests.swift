@@ -50,6 +50,16 @@ final class ComplianceSettingsUITests: XCTestCase {
         reveal(app.buttons["scheduleChanges"], in: app)
         app.buttons["scheduleChanges"].tap()
         XCTAssertTrue(shows(app, "37h 15m"))
+
+        // Removed without statements: the planned change stays reachable (review round 2, R2).
+        app.navigationBars.buttons.element(boundBy: 0).tap() // editor
+        let off = app.switches["complianceToggle"]
+        for _ in 0..<8 where !(off.exists && off.isHittable) { app.swipeDown() }
+        flip(off)
+        XCTAssertTrue(shows(app, "Geplante Wochenplan-Änderungen bleiben"))
+        reveal(app.buttons["scheduleChanges"], in: app)
+        app.buttons["scheduleChanges"].tap()
+        XCTAssertTrue(shows(app, "37h 15m"))
     }
 
     /// A start a week in the past without entries: the settings warn and the month list shows the

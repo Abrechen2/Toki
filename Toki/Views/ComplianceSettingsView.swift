@@ -22,7 +22,9 @@ struct ComplianceSettingsSections: View {
             Text("Arbeitszeitnachweis")
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
-                if settings.switchOffRemovesDocumentation {
+                if settings.switchOffRemovesDocumentation && !settings.scheduleChanges.isEmpty {
+                    Text("Aus: Der Nachweis wird komplett entfernt; erfasste Tage zählen wieder wie vor dem Einschalten. Geplante Wochenplan-Änderungen bleiben und gelten für neue Tage ab ihrem Datum.")
+                } else if settings.switchOffRemovesDocumentation {
                     Text("Aus: Der Nachweis wird komplett entfernt. Alle Tage zählen wieder wie vor dem Einschalten.")
                 } else {
                     Text("Aus: Ab heute zählt Toki wieder wie vor dem Einschalten. Tage bis gestern behalten die Regeln des Nachweises, weil es dafür schon Monatsnachweise gibt.")
@@ -32,12 +34,7 @@ struct ComplianceSettingsSections: View {
         }
         if isOn {
             Section {
-                NavigationLink {
-                    ScheduleChangesView(settings: $settings)
-                } label: {
-                    LabeledContent("Wochenplan", value: scheduleSummary)
-                }
-                .accessibilityIdentifier("scheduleChanges")
+                scheduleChangesLink
                 NavigationLink {
                     ComplianceRulesView(settings: $settings)
                 } label: {
@@ -50,7 +47,23 @@ struct ComplianceSettingsSections: View {
                 Text("Die gesetzlichen Grenzen (10 h, Pausen, 11 h Ruhezeit) sind fest. Alles andere stellst du so ein, wie es mit deinem Arbeitgeber vereinbart ist.")
             }
             openingBalanceSection
+        } else if !settings.scheduleChanges.isEmpty {
+            // Planned changes outlive the mode and still set the target of new days: keep them reachable.
+            Section {
+                scheduleChangesLink
+            } footer: {
+                Text("Geplante Wochenplan-Änderungen gelten auch ohne Nachweis für neue Tage ab ihrem Datum.")
+            }
         }
+    }
+
+    private var scheduleChangesLink: some View {
+        NavigationLink {
+            ScheduleChangesView(settings: $settings)
+        } label: {
+            LabeledContent("Wochenplan", value: scheduleSummary)
+        }
+        .accessibilityIdentifier("scheduleChanges")
     }
 
     private var isOn: Bool { settings.compliance?.isOn ?? false }
