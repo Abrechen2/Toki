@@ -48,4 +48,27 @@ final class Walkthrough3Tests: XCTestCase {
         XCTAssertEqual(totals.travel, t(11, 45), "only the Sunday's travel stays passive")
         XCTAssertEqual(totals.other, t(6, 30), "top-up as before; nothing counted twice")
     }
+
+    // MARK: W3-B5 travel fatigue looks past the rest of the travel day
+
+    private func fatigue(nextStart: Int) -> [Finding] {
+        let first = LocalDate(2027, 6, 7), second = LocalDate(2027, 6, 8)
+        let travel = ReferenceMonth.travel(t(8), t(18), zone: ReferenceMonth.home, endZone: ReferenceMonth.home,
+                                           place: "Kunde")
+        let driveHome = ReferenceMonth.work(t(18, 15), t(18, 30), place: "Kunde")
+        let days = [
+            first: DayRecord(date: first, targetSeconds: t(8, 15), entries: [travel, driveHome]),
+            second: DayRecord(date: second, targetSeconds: t(8, 15),
+                              entries: [ReferenceMonth.work(nextStart, t(14), place: "Büro")]),
+        ]
+        return ComplianceCheck.findings(for: first, days: days, settings: ReferenceMonth.settings, homeZone: berlin,
+                                        now: instant(LocalDate(2027, 7, 1), t(12)))
+            .filter { $0.code == .travelFatigue }
+    }
+
+    func testFatigueIgnoresTheDriveHomeAfterLanding() {
+        XCTAssertEqual(fatigue(nextStart: t(6)), [], "11:30 h after the drive home")
+        XCTAssertEqual(fatigue(nextStart: t(5)), [Finding(code: .travelFatigue, severity: .hint, date: LocalDate(2027, 6, 7),
+                                                          seconds: t(10, 30), relatedDate: LocalDate(2027, 6, 8))])
+    }
 }

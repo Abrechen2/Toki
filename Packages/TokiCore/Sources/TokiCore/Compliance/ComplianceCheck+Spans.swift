@@ -24,24 +24,26 @@ extension CheckContext {
         return nil
     }
 
-    /// A travel block of at least 8 h that ends less than 11 h before the next legal-work start
-    /// (same day or up to two days later).
+    /// A travel block of at least 8 h after which less than 11 h of rest remain before the next
+    /// legal-work start on one of the two following days. Rest counts from the end of the travel
+    /// day: what follows the travel on the same day (the drive home after landing, a last
+    /// appointment) still belongs to it, so the hint is about the night after the trip.
     func travelFatigue(_ day: WorkDay) -> Finding? {
         let date = day.record.date
         let long = day.blocks.filter {
             $0.activity == .travel && Int($0.interval.duration.rounded()) >= ComplianceCheck.longTravelSeconds
         }
         for travel in long {
-            let next = (0...2).lazy.compactMap { offset -> (LocalDate, Date)? in
+            let dayEnd = day.blocks.map(\.interval.end).filter { $0 >= travel.interval.end }.max() ?? travel.interval.end
+            let next = (1...2).lazy.compactMap { offset -> (LocalDate, Date)? in
                 let other = date.adding(days: offset)
-                let starts = self.workDay(other).legal.map(\.interval.start).filter { $0 >= travel.interval.end }
+                let starts = self.workDay(other).legal.map(\.interval.start).filter { $0 >= dayEnd }
                 return starts.min().map { (other, $0) }
             }.first
             guard let (nextDate, start) = next else { continue }
-            let gap = Int(start.timeIntervalSince(travel.interval.end).rounded())
+            let gap = Int(start.timeIntervalSince(dayEnd).rounded())
             if gap < ComplianceCheck.restSeconds {
-                return Finding(code: .travelFatigue, date: date, seconds: gap,
-                               relatedDate: nextDate == date ? nil : nextDate)
+                return Finding(code: .travelFatigue, date: date, seconds: gap, relatedDate: nextDate)
             }
         }
         return nil
