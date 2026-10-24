@@ -29,10 +29,36 @@ public enum HolidayRegion: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// Local holiday variants that depend on the community.
+public struct HolidayOptions: Codable, Hashable, Sendable {
+    /// Mariä Himmelfahrt in Bavaria (valid in most, not all, communities).
+    public var assumptionDay = true
+    /// Augsburger Friedensfest (8 August, city of Augsburg only).
+    public var augsburgPeaceFestival = false
+
+    public init(assumptionDay: Bool = true, augsburgPeaceFestival: Bool = false) {
+        self.assumptionDay = assumptionDay
+        self.augsburgPeaceFestival = augsburgPeaceFestival
+    }
+
+    private enum CodingKeys: String, CodingKey { case assumptionDay, augsburgPeaceFestival }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        assumptionDay = try c.decodeIfPresent(Bool.self, forKey: .assumptionDay) ?? true
+        augsburgPeaceFestival = try c.decodeIfPresent(Bool.self, forKey: .augsburgPeaceFestival) ?? false
+    }
+}
+
 public enum Holidays {
-    /// Public holidays of `year` in `region`, keyed by date, valued by German name.
-    /// Bavaria includes Mariä Himmelfahrt (valid in most Bavarian communities).
+    /// Public holidays with the default community options.
     public static func dates(year: Int, region: HolidayRegion) -> [LocalDate: String] {
+        dates(year: year, region: region, options: HolidayOptions())
+    }
+
+    /// Public holidays of `year` in `region`, keyed by date, valued by German name.
+    /// Bavaria includes Mariä Himmelfahrt (valid in most Bavarian communities) unless `options` turn it off.
+    public static func dates(year: Int, region: HolidayRegion, options: HolidayOptions) -> [LocalDate: String] {
         let easter = easterSunday(year)
         var result: [LocalDate: String] = [
             LocalDate(year, 1, 1): "Neujahr",
@@ -53,7 +79,9 @@ public enum Holidays {
         if year >= 2023 { add(LocalDate(year, 3, 8), "Internationaler Frauentag", [.mecklenburgVorpommern]) }
         add(easter.adding(days: 60), "Fronleichnam",
             [.badenWuerttemberg, .bavaria, .hesse, .northRhineWestphalia, .rhinelandPalatinate, .saarland])
-        add(LocalDate(year, 8, 15), "Mariä Himmelfahrt", [.bavaria, .saarland])
+        add(LocalDate(year, 8, 15), "Mariä Himmelfahrt",
+            options.assumptionDay ? [.bavaria, .saarland] : [.saarland])
+        if options.augsburgPeaceFestival { add(LocalDate(year, 8, 8), "Augsburger Friedensfest", [.bavaria]) }
         if year >= 2019 { add(LocalDate(year, 9, 20), "Weltkindertag", [.thuringia]) }
         add(LocalDate(year, 10, 31), "Reformationstag",
             [.brandenburg, .bremen, .hamburg, .mecklenburgVorpommern, .lowerSaxony, .saxony, .saxonyAnhalt,

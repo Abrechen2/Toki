@@ -6,20 +6,44 @@ public struct Snapshot: Codable, Hashable, Sendable {
     public var settings: Settings
     public var days: [DayRecord]
 
+    /// Newest file format this app reads.
+    static let supportedVersion = 2
+
     public init(settings: Settings, days: [DayRecord]) {
-        self.version = 1
         self.settings = settings
         self.days = days.sorted { $0.date < $1.date }
+        self.version = Snapshot.requiredVersion(settings: settings, days: self.days)
+    }
+
+    /// 2 as soon as any field of the documentation mode is present, else 1 (older apps can still read it).
+    static func requiredVersion(settings: Settings, days: [DayRecord]) -> Int {
+        let newSettings = settings.compliance != nil || !settings.scheduleChanges.isEmpty
+            || settings.holidayOptions != HolidayOptions()
+        let newDays = days.contains { day in
+            day.review != nil || day.entries.contains { entry in
+                entry.details != nil || entry.kind == .passiveTravel || entry.kind == .replacementRest
+                    || entry.origin?.source == .template || entry.origin?.confirmedAt != nil
+                    || entry.origin?.uncertain.contains(.shortVisit) == true
+            }
+        }
+        return newSettings || newDays ? 2 : 1
     }
 
     public func encoded() throws -> Data {
+        var copy = self
+        copy.version = Snapshot.requiredVersion(settings: settings, days: days)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try encoder.encode(self)
+        return try encoder.encode(copy)
     }
 
     /// Decodes and rejects files with values no real day can have (they could overflow later).
     public static func decode(_ data: Data) throws -> Snapshot {
+        struct Header: Decodable { var version: Int? }
+        // Checked first: a file from a newer format may not decode at all.
+        if let version = try? JSONDecoder().decode(Header.self, from: data).version, version > supportedVersion {
+            throw SnapshotError.unsupportedVersion
+        }
         let snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
         guard Limits.isValid(snapshot.settings) else { throw SnapshotError.invalidSettings }
         if let bad = snapshot.days.first(where: { !Limits.isValid($0) }) { throw SnapshotError.invalidDay(bad.date) }

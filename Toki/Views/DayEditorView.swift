@@ -125,10 +125,10 @@ struct DayEditorView: View {
                 Button { editing = EntryEditing(entry: entry, isNew: false) } label: {
                     EntrySummary(entry: entry).foregroundStyle(.primary)
                 }
-                if let reasons = entry.origin?.uncertain, !reasons.isEmpty, entry.endSeconds != nil {
+                if entry.isUnconfirmedAutomatic, let reasons = entry.origin?.uncertain, !reasons.isEmpty, entry.endSeconds != nil {
                     Button {
                         if let index = self.record?.entries.firstIndex(where: { $0.id == entry.id }) {
-                            self.record?.entries[index].origin = nil
+                            self.record?.entries[index].confirm(keepProvenance: store.settings.compliance?.documents(date) == true)
                         }
                     } label: {
                         Label("Passt so", systemImage: "checkmark.circle")
@@ -218,7 +218,7 @@ struct DayEditorView: View {
     }
 
     private func newEntry(_ kind: EntryKind) -> TimeEntry {
-        kind == .work ? store.settings.schedule.workEntry(for: date) : TimeEntry(kind: kind)
+        kind == .work ? store.settings.schedule(on: date).workEntry(for: date) : TimeEntry(kind: kind)
     }
 
     private func apply(_ entry: TimeEntry, isNew: Bool) {
@@ -240,7 +240,7 @@ struct DayEditorView: View {
         correctionDays = day.vacationCorrection?.days ?? 0
         correctionNote = day.vacationCorrection?.note ?? ""
         creditNote = day.credit?.note ?? ""
-        let template = store.settings.schedule.workEntry(for: date)
+        let template = store.settings.schedule(on: date).workEntry(for: date)
         quickStart = template.startSeconds ?? quickStart
         quickEnd = template.endSeconds ?? quickEnd
         quickBreak = template.breakSeconds

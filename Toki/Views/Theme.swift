@@ -32,6 +32,8 @@ extension EntryKind {
         case .specialLeave: return String(localized: "Sonderurlaub")
         case .overtimeReduction: return String(localized: "Überstundenabbau")
         case .separateTime: return String(localized: "Sonderzeit")
+        case .passiveTravel: return String(localized: "Reise passiv")
+        case .replacementRest: return String(localized: "Ersatzruhetag")
         }
     }
 
@@ -45,6 +47,8 @@ extension EntryKind {
         case .specialLeave: return "gift"
         case .overtimeReduction: return "hourglass"
         case .separateTime: return "tag"
+        case .passiveTravel: return "airplane"
+        case .replacementRest: return "bed.double"
         }
     }
 }
@@ -57,6 +61,7 @@ extension UncertainReason {
         case .longDay: return String(localized: "über 12 Stunden")
         case .unusualTime: return String(localized: "ungewöhnliche Uhrzeit")
         case .nonWorkday: return String(localized: "Wochenende/Feiertag")
+        case .shortVisit: return String(localized: "kurzer Besuch")
         }
     }
 }

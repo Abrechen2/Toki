@@ -46,7 +46,7 @@ final class AppStore {
     /// anything recorded (e.g. from an import) also gets the current target.
     func day(_ date: LocalDate) -> DayRecord {
         if let record = days[date], !record.isBlank { return record }
-        return DayRecord(date: date, targetSeconds: settings.schedule.targetSeconds(for: date), entries: [])
+        return DayRecord(date: date, targetSeconds: settings.schedule(on: date).targetSeconds(for: date), entries: [])
     }
 
     func days(in month: LocalDate) -> [DayRecord] {
@@ -129,7 +129,7 @@ final class AppStore {
 
     /// One-tap booking: adds a work entry with the schedule's default times.
     func addStandardWorkday(_ date: LocalDate) {
-        addWorkday(date, entry: settings.schedule.workEntry(for: date))
+        addWorkday(date, entry: settings.schedule(on: date).workEntry(for: date))
     }
 
     func addWorkday(_ date: LocalDate, entry: TimeEntry) {
@@ -245,11 +245,12 @@ final class AppStore {
         for offset in 0...lookBack { applyLocation(on: today.adding(days: -offset), onlyWithStays: true) }
     }
 
-    /// Accepts an automatic entry as it is: it becomes a normal entry and is no longer touched.
+    /// Accepts an automatic entry as it is and it is no longer touched. On documented days the origin stays
+    /// as provenance with the time of confirmation; elsewhere it becomes a normal entry.
     func confirm(_ entryID: UUID, on date: LocalDate) {
         var record = day(date)
         guard let index = record.entries.firstIndex(where: { $0.id == entryID }) else { return }
-        record.entries[index].origin = nil
+        record.entries[index].confirm(keepProvenance: settings.compliance?.documents(date) == true)
         save(record)
     }
 
@@ -260,18 +261,18 @@ final class AppStore {
             return
         }
         let computed = LocationDay.entry(for: date, visits: visits, now: Date(), calendar: .current,
-                                         schedule: settings.schedule, region: settings.holidayRegion)
+                                         schedule: settings.schedule(on: date), region: settings.holidayRegion)
         var record = day(date)
-        if record.entries.contains(where: { $0.origin == nil }) {
+        if record.entries.contains(where: { !$0.isUnconfirmedAutomatic }) {
             persist()
             return
         }
-        let previous = record.entries.first { $0.origin != nil }
+        let previous = record.entries.first { $0.isUnconfirmedAutomatic }
         guard previous?.withoutIDAndNote != computed?.withoutIDAndNote else {
             persist()
             return
         }
-        record.entries.removeAll { $0.origin != nil }
+        record.entries.removeAll { $0.isUnconfirmedAutomatic }
         if var computed {
             if let previous {
                 computed.id = previous.id
@@ -331,6 +332,7 @@ final class AppStore {
         model.creditDays = record.credit.map { $0.days == 1 ? nil : $0.days } ?? nil
         model.correctionDays = record.vacationCorrection?.days
         model.correctionNote = record.vacationCorrection?.note
+        model.reviewJSON = record.review.flatMap { try? JSONEncoder().encode($0) }
         context.insert(model)
         model.entries = record.entries.enumerated().map { EntryModel($1, order: $0) }
     }

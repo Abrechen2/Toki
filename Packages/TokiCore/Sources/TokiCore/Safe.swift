@@ -19,6 +19,8 @@ public enum Safe {
 public enum SnapshotError: Error, Equatable {
     case invalidSettings
     case invalidDay(LocalDate)
+    /// The file was written by a newer version of the app.
+    case unsupportedVersion
 }
 
 /// Limits a stored value may have; anything outside means a broken or manipulated file.
@@ -32,13 +34,33 @@ enum Limits {
         guard (-maxOvertimeSeconds...maxOvertimeSeconds).contains(settings.initialOvertimeSeconds),
               settings.anchor.value.isFinite, abs(settings.anchor.value) <= 10_000,
               settings.entitlementPerYear.isFinite, (0...366).contains(settings.entitlementPerYear),
-              settings.schedule.days.allSatisfy({ (1...7).contains($0.key) && isValid($0.value) }) else { return false }
+              settings.schedule.days.allSatisfy({ (1...7).contains($0.key) && isValid($0.value) }),
+              settings.scheduleChanges.count <= 1000,
+              settings.scheduleChanges.allSatisfy({ $0.schedule.days.allSatisfy { (1...7).contains($0.key) && isValid($0.value) } }),
+              settings.compliance.map({ isValid($0 as CompliancePolicy) }) ?? true else { return false }
         if let office = settings.office {
             guard office.latitude.isFinite, (-90...90).contains(office.latitude),
                   office.longitude.isFinite, (-180...180).contains(office.longitude),
                   office.radius.isFinite, (1...10_000).contains(office.radius) else { return false }
         }
         return true
+    }
+
+    static func isValid(_ policy: CompliancePolicy) -> Bool {
+        if let opening = policy.openingBalance,
+           !(-maxOvertimeSeconds...maxOvertimeSeconds).contains(opening.seconds) { return false }
+        return policy.versions.count <= 1000 && policy.versions.allSatisfy { isValid($0.rules) }
+    }
+
+    static func isValid(_ rules: ComplianceRules) -> Bool {
+        let seconds = -maxOvertimeSeconds...maxOvertimeSeconds
+        if case .cappedPerDay(let cap) = rules.travelCredit, !(0...day).contains(cap) { return false }
+        if case .percent(let percent) = rules.travelCredit, !(0...100).contains(percent) { return false }
+        return [rules.weekendMinimumSeconds, rules.upperLimitSeconds, rules.lowerLimitSeconds]
+            .allSatisfy { $0.map(seconds.contains) ?? true }
+            && (rules.autoBreakStartSeconds.map { (0...(2 * day)).contains($0) } ?? true)
+            && (0...1000).contains(rules.holidaySurchargePercent)
+            && (0...3650).contains(rules.visitRetentionDays) && (1...28).contains(rules.reminderDay)
     }
 
     static func isValid(_ template: DayTemplate) -> Bool {
@@ -55,10 +77,29 @@ enum Limits {
             && record.entries.allSatisfy(isValid)
     }
 
+    /// Breaks and gaps must be ordered intervals inside the entry, zones must exist.
+    static func isValid(_ details: EntryDetails, in entry: TimeEntry) -> Bool {
+        for id in [details.startZoneID, details.endZoneID].compactMap({ $0 }) where TimeZone(identifier: id) == nil {
+            return false
+        }
+        let breaks = details.breaks ?? []
+        let gaps = details.gaps ?? []
+        guard breaks.count <= 100, gaps.count <= 100 else { return false }
+        let intervals = breaks.map { ($0.startSeconds, $0.endSeconds) } + gaps.map { ($0.startSeconds, $0.endSeconds) }
+        for (start, end) in intervals {
+            guard (0...(4 * day)).contains(start), (0...(4 * day)).contains(end), start <= end else { return false }
+        }
+        if let entryStart = entry.startSeconds, let entryEnd = entry.endSeconds {
+            return breaks.allSatisfy { $0.startSeconds >= entryStart && $0.endSeconds <= entryEnd }
+        }
+        return breaks.isEmpty
+    }
+
     static func isValid(_ entry: TimeEntry) -> Bool {
         if let start = entry.startSeconds, !(0..<(2 * day)).contains(start) { return false }
         if let end = entry.endSeconds, !(0...(4 * day)).contains(end) { return false }
         if let fraction = entry.dayFraction, !(fraction.isFinite && fraction > 0 && fraction <= 1) { return false }
+        if let details = entry.details, !isValid(details, in: entry) { return false }
         return (0...day).contains(entry.breakSeconds)
     }
 }

@@ -10,16 +10,20 @@ public enum EntryKind: String, Codable, CaseIterable, Sendable {
     case overtimeReduction
     /// Time outside the normal account (category that does not count as work time), e.g. work abroad paid separately.
     case separateTime
+    /// Passive travel (documentation mode); counts as legal work only when its details say so.
+    case passiveTravel
+    /// Replacement rest day for Sunday or holiday work (documentation mode).
+    case replacementRest
 
     /// Day types that set the day's target to 0 (myTime stores target 0 on those days).
     public var isAbsence: Bool {
         switch self {
         case .vacation, .sick, .childSick, .publicHoliday, .specialLeave: return true
-        case .work, .overtimeReduction, .separateTime: return false
+        case .work, .overtimeReduction, .separateTime, .passiveTravel, .replacementRest: return false
         }
     }
 
-    public var hasTimes: Bool { self == .work || self == .separateTime }
+    public var hasTimes: Bool { self == .work || self == .separateTime || self == .passiveTravel }
 
     /// German export name, matching myTime's `nameOnExport`.
     public var exportName: String {
@@ -32,6 +36,8 @@ public enum EntryKind: String, Codable, CaseIterable, Sendable {
         case .specialLeave: return "Sonderurlaub"
         case .overtimeReduction: return "Überstundenabbau"
         case .separateTime: return "Sonderzeit"
+        case .passiveTravel: return "Reise passiv"
+        case .replacementRest: return "Ersatzruhetag"
         }
     }
 }
@@ -50,6 +56,8 @@ public struct TimeEntry: Codable, Hashable, Identifiable, Sendable {
     public var dayFraction: Double?
     /// Optional category (see `EntryCategory`); nil = plain work.
     public var categoryID: UUID?
+    /// Documentation-mode facts (zones, breaks, place, ...); nil on every legacy entry.
+    public var details: EntryDetails?
 
     public init(id: UUID = UUID(), kind: EntryKind, startSeconds: Int? = nil, endSeconds: Int? = nil,
                 breakSeconds: Int = 0, note: String = "", origin: EntryOrigin? = nil, dayFraction: Double? = nil) {
@@ -61,6 +69,20 @@ public struct TimeEntry: Codable, Hashable, Identifiable, Sendable {
         self.breakSeconds = breakSeconds
         self.note = note
         self.origin = origin
+    }
+
+    /// Automatic entry the user has not accepted yet.
+    public var isUnconfirmedAutomatic: Bool { origin != nil && origin?.confirmedAt == nil }
+
+    /// Accepts an automatic entry. With `keepProvenance` (documented days) the origin stays and records
+    /// when it was accepted; otherwise the entry becomes a plain manual one. Either way it is never
+    /// replaced automatically again.
+    public mutating func confirm(keepProvenance: Bool, at date: Date = Date()) {
+        if keepProvenance, origin != nil {
+            origin?.confirmedAt = date
+        } else {
+            origin = nil
+        }
     }
 
     /// Work entry with a start but no end yet: still at the office, or the end is missing.
@@ -96,19 +118,22 @@ public struct TimeEntry: Codable, Hashable, Identifiable, Sendable {
 
 /// Where an automatic entry came from and why it may be wrong.
 public struct EntryOrigin: Codable, Hashable, Sendable {
-    public enum Source: String, Codable, Sendable { case location }
+    public enum Source: String, Codable, Sendable { case location, template }
 
     public var source: Source
     public var uncertain: [UncertainReason]
+    /// When the user accepted the entry; documented days keep the origin as provenance.
+    public var confirmedAt: Date?
 
-    public init(source: Source, uncertain: [UncertainReason]) {
+    public init(source: Source, uncertain: [UncertainReason], confirmedAt: Date? = nil) {
         self.source = source
         self.uncertain = uncertain
+        self.confirmedAt = confirmedAt
     }
 }
 
 public enum UncertainReason: String, Codable, CaseIterable, Sendable {
-    case missingEnd, overnight, longDay, unusualTime, nonWorkday
+    case missingEnd, overnight, longDay, unusualTime, nonWorkday, shortVisit
 }
 
 /// Extra vacation earned on a day (the feature myTime lacks); normally one whole day.
@@ -150,17 +175,21 @@ public struct DayRecord: Codable, Hashable, Identifiable, Sendable {
     public var adjustmentSeconds: Int
     /// Manual correction of the vacation account on this day.
     public var vacationCorrection: VacationCorrection?
+    /// Reason and flags the user attached to this day (documentation mode).
+    public var review: DayReview?
 
     public var id: LocalDate { date }
 
     /// Nothing recorded: such a day counts no target, so its stored target means nothing and the
     /// current schedule applies when something is entered.
     public var isBlank: Bool {
-        entries.isEmpty && credit == nil && adjustmentSeconds == 0 && vacationCorrection == nil
+        entries.isEmpty && credit == nil && adjustmentSeconds == 0 && vacationCorrection == nil && review == nil
     }
 
     public init(date: LocalDate, targetSeconds: Int, entries: [TimeEntry], credit: Credit? = nil,
-                adjustmentSeconds: Int = 0, vacationCorrection: VacationCorrection? = nil) {
+                adjustmentSeconds: Int = 0, vacationCorrection: VacationCorrection? = nil,
+                review: DayReview? = nil) {
+        self.review = review
         self.date = date
         self.targetSeconds = targetSeconds
         self.entries = entries
@@ -279,10 +308,20 @@ public struct Settings: Codable, Hashable, Sendable {
     /// Office for automatic entries by location; nil = off.
     public var office: OfficeLocation?
     public var categories: [EntryCategory]
+    /// ArbZG documentation mode; nil = never switched on, behaviour as before.
+    public var compliance: CompliancePolicy?
+    /// Schedules that apply from a date on; empty = `schedule` always.
+    public var scheduleChanges: [ScheduleChange]
+    public var holidayOptions: HolidayOptions
 
     public init(jobName: String, initialOvertimeSeconds: Int, anchor: VacationAnchor,
                 entitlementPerYear: Double, schedule: WeekSchedule, holidayRegion: HolidayRegion,
-                office: OfficeLocation? = nil, categories: [EntryCategory] = []) {
+                office: OfficeLocation? = nil, categories: [EntryCategory] = [],
+                compliance: CompliancePolicy? = nil, scheduleChanges: [ScheduleChange] = [],
+                holidayOptions: HolidayOptions = HolidayOptions()) {
+        self.compliance = compliance
+        self.scheduleChanges = scheduleChanges
+        self.holidayOptions = holidayOptions
         self.office = office
         self.categories = categories
         self.jobName = jobName
@@ -295,6 +334,12 @@ public struct Settings: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case jobName, initialOvertimeSeconds, anchor, entitlementPerYear, schedule, holidayRegion, office, categories
+        case compliance, scheduleChanges, holidayOptions
+    }
+
+    /// Schedule of a day: the latest schedule change that started on or before it, else the base schedule.
+    public func schedule(on date: LocalDate) -> WeekSchedule {
+        scheduleChanges.filter { $0.from <= date }.max { $0.from < $1.from }?.schedule ?? schedule
     }
 
     /// Fields added later decode with defaults, so older backups keep working.
@@ -308,6 +353,25 @@ public struct Settings: Codable, Hashable, Sendable {
         holidayRegion = try c.decode(HolidayRegion.self, forKey: .holidayRegion)
         office = try c.decodeIfPresent(OfficeLocation.self, forKey: .office)
         categories = try c.decodeIfPresent([EntryCategory].self, forKey: .categories) ?? []
+        compliance = try c.decodeIfPresent(CompliancePolicy.self, forKey: .compliance)
+        scheduleChanges = try c.decodeIfPresent([ScheduleChange].self, forKey: .scheduleChanges) ?? []
+        holidayOptions = try c.decodeIfPresent(HolidayOptions.self, forKey: .holidayOptions) ?? HolidayOptions()
+    }
+
+    /// Later fields are written only when set, so settings that never used them stay unchanged.
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(jobName, forKey: .jobName)
+        try c.encode(initialOvertimeSeconds, forKey: .initialOvertimeSeconds)
+        try c.encode(anchor, forKey: .anchor)
+        try c.encode(entitlementPerYear, forKey: .entitlementPerYear)
+        try c.encode(schedule, forKey: .schedule)
+        try c.encode(holidayRegion, forKey: .holidayRegion)
+        try c.encodeIfPresent(office, forKey: .office)
+        try c.encode(categories, forKey: .categories)
+        try c.encodeIfPresent(compliance, forKey: .compliance)
+        if !scheduleChanges.isEmpty { try c.encode(scheduleChanges, forKey: .scheduleChanges) }
+        if holidayOptions != HolidayOptions() { try c.encode(holidayOptions, forKey: .holidayOptions) }
     }
 
     public static let `default` = Settings(

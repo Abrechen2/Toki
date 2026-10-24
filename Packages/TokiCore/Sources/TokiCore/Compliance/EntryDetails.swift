@@ -1,0 +1,128 @@
+import Foundation
+
+/// A pause inside an entry, in seconds from local midnight of the entry's start zone.
+public struct BreakInterval: Codable, Hashable, Sendable {
+    public var startSeconds: Int
+    public var endSeconds: Int
+    /// Added by the app (automatic break) rather than entered by hand.
+    public var isAutomatic: Bool
+    /// Hand-made breaks are confirmed from the start; automatic ones stay unconfirmed until accepted.
+    public var confirmed: Bool
+
+    public init(startSeconds: Int, endSeconds: Int, isAutomatic: Bool = false, confirmed: Bool = true) {
+        self.startSeconds = startSeconds
+        self.endSeconds = endSeconds
+        self.isAutomatic = isAutomatic
+        self.confirmed = confirmed
+    }
+
+    public var seconds: Int { max(0, endSeconds - startSeconds) }
+}
+
+public enum GapAnswer: String, Codable, Sendable { case work, pause }
+
+/// An absence between two stays inside a first-to-last location entry; unanswered counts as work.
+public struct StayGap: Codable, Hashable, Sendable {
+    public var startSeconds: Int
+    public var endSeconds: Int
+    public var answer: GapAnswer?
+
+    public init(startSeconds: Int, endSeconds: Int, answer: GapAnswer? = nil) {
+        self.startSeconds = startSeconds
+        self.endSeconds = endSeconds
+        self.answer = answer
+    }
+}
+
+/// Extra facts of an entry for the documentation mode; nil on every legacy entry.
+public struct EntryDetails: Codable, Hashable, Sendable {
+    /// IANA zone the start / end seconds are measured in; nil = the home zone.
+    public var startZoneID: String?
+    public var endZoneID: String?
+    /// Detailed pauses; nil = only the plain `breakSeconds` of the entry.
+    public var breaks: [BreakInterval]?
+    public var place: String
+    /// Passive travel only: whether it counts as working time by law (default false).
+    public var countsAsLegalWork: Bool?
+    public var isBusinessMeal: Bool
+    /// When the entry was written down (timeliness of the record).
+    public var recordedAt: Date?
+    /// Replacement rest day: the work day it compensates.
+    public var restFor: LocalDate?
+    public var gaps: [StayGap]?
+
+    public init(startZoneID: String? = nil, endZoneID: String? = nil, breaks: [BreakInterval]? = nil,
+                place: String = "", countsAsLegalWork: Bool? = nil, isBusinessMeal: Bool = false,
+                recordedAt: Date? = nil, restFor: LocalDate? = nil, gaps: [StayGap]? = nil) {
+        self.startZoneID = startZoneID
+        self.endZoneID = endZoneID
+        self.breaks = breaks
+        self.place = place
+        self.countsAsLegalWork = countsAsLegalWork
+        self.isBusinessMeal = isBusinessMeal
+        self.recordedAt = recordedAt
+        self.restFor = restFor
+        self.gaps = gaps
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case startZoneID, endZoneID, breaks, place, countsAsLegalWork, isBusinessMeal, recordedAt, restFor, gaps
+    }
+
+    /// Fields added later decode with defaults.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        startZoneID = try c.decodeIfPresent(String.self, forKey: .startZoneID)
+        endZoneID = try c.decodeIfPresent(String.self, forKey: .endZoneID)
+        breaks = try c.decodeIfPresent([BreakInterval].self, forKey: .breaks)
+        place = try c.decodeIfPresent(String.self, forKey: .place) ?? ""
+        countsAsLegalWork = try c.decodeIfPresent(Bool.self, forKey: .countsAsLegalWork)
+        isBusinessMeal = try c.decodeIfPresent(Bool.self, forKey: .isBusinessMeal) ?? false
+        recordedAt = try c.decodeIfPresent(Date.self, forKey: .recordedAt)
+        restFor = try c.decodeIfPresent(LocalDate.self, forKey: .restFor)
+        gaps = try c.decodeIfPresent([StayGap].self, forKey: .gaps)
+    }
+}
+
+/// What the user stated about a day that needs a reason (violation, emergency, Sunday work).
+public struct DayReview: Codable, Hashable, Sendable {
+    public var reason: String = ""
+    /// § 14 ArbZG emergency / exceptional case.
+    public var emergency14 = false
+    public var employerInformedOn: LocalDate? = nil
+    public var travelAnswered = false
+    /// Lawful basis of Sunday or holiday work.
+    public var workBasis: String = ""
+
+    public init(reason: String = "", emergency14: Bool = false, employerInformedOn: LocalDate? = nil,
+                travelAnswered: Bool = false, workBasis: String = "") {
+        self.reason = reason
+        self.emergency14 = emergency14
+        self.employerInformedOn = employerInformedOn
+        self.travelAnswered = travelAnswered
+        self.workBasis = workBasis
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case reason, emergency14, employerInformedOn, travelAnswered, workBasis
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        reason = try c.decodeIfPresent(String.self, forKey: .reason) ?? ""
+        emergency14 = try c.decodeIfPresent(Bool.self, forKey: .emergency14) ?? false
+        employerInformedOn = try c.decodeIfPresent(LocalDate.self, forKey: .employerInformedOn)
+        travelAnswered = try c.decodeIfPresent(Bool.self, forKey: .travelAnswered) ?? false
+        workBasis = try c.decodeIfPresent(String.self, forKey: .workBasis) ?? ""
+    }
+}
+
+extension TimeEntry {
+    /// Replaces the detailed breaks and keeps `breakSeconds` equal to their total.
+    public mutating func setBreaks(_ breaks: [BreakInterval]) {
+        var updated = details ?? EntryDetails()
+        updated.breaks = breaks
+        details = updated
+        breakSeconds = breaks.reduce(0) { $0 + $1.seconds }
+    }
+}

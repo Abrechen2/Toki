@@ -13,6 +13,8 @@ final class DayModel {
     var adjustmentSeconds: Int
     var correctionDays: Double?
     var correctionNote: String?
+    /// JSON of `DayReview`; nil when the user attached nothing.
+    var reviewJSON: Data?
     @Relationship(deleteRule: .cascade, inverse: \EntryModel.day) var entries: [EntryModel] = []
 
     init(key: String, targetSeconds: Int, creditNote: String?, adjustmentSeconds: Int) {
@@ -28,7 +30,8 @@ final class DayModel {
                          entries: entries.sorted { $0.order < $1.order }.map(\.entry),
                          credit: creditNote.map { Credit(note: $0, days: creditDays ?? 1) },
                          adjustmentSeconds: adjustmentSeconds,
-                         vacationCorrection: correctionDays.map { VacationCorrection(days: $0, note: correctionNote ?? "") })
+                         vacationCorrection: correctionDays.map { VacationCorrection(days: $0, note: correctionNote ?? "") },
+                         review: reviewJSON.flatMap { try? JSONDecoder().decode(DayReview.self, from: $0) })
     }
 }
 
@@ -43,6 +46,8 @@ final class EntryModel {
     var note: String
     /// JSON of `EntryOrigin`; nil for entries made by hand.
     var originJSON: Data?
+    /// JSON of `EntryDetails`; nil for entries without documentation-mode facts.
+    var detailsJSON: Data?
     var dayFraction: Double?
     var categoryID: UUID?
     var day: DayModel?
@@ -56,6 +61,7 @@ final class EntryModel {
         breakSeconds = entry.breakSeconds
         note = entry.note
         originJSON = entry.origin.flatMap { try? JSONEncoder().encode($0) }
+        detailsJSON = entry.details.flatMap { try? JSONEncoder().encode($0) }
         dayFraction = entry.dayFraction
         categoryID = entry.categoryID
     }
@@ -66,6 +72,7 @@ final class EntryModel {
                               origin: originJSON.flatMap { try? JSONDecoder().decode(EntryOrigin.self, from: $0) },
                               dayFraction: dayFraction)
         entry.categoryID = categoryID
+        entry.details = detailsJSON.flatMap { try? JSONDecoder().decode(EntryDetails.self, from: $0) }
         return entry
     }
 }

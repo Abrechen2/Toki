@@ -142,7 +142,7 @@ struct EntrySummary: View {
     var body: some View {
         if entry.kind.hasTimes, let start = entry.startSeconds {
             HStack(spacing: 6) {
-                if entry.origin != nil {
+                if entry.isUnconfirmedAutomatic {
                     Image(systemName: "location.fill").font(.caption2).foregroundStyle(Theme.accent)
                         .accessibilityLabel("Automatisch per Ort")
                 }
@@ -166,7 +166,7 @@ struct EntrySummary: View {
                 Text("\(HoursFormat.plain(entry.durationSeconds)) getrennt")
                     .font(.caption).foregroundStyle(Theme.secondaryText)
             }
-            if let reasons = entry.origin?.uncertain, !reasons.isEmpty {
+            if entry.isUnconfirmedAutomatic, let reasons = entry.origin?.uncertain, !reasons.isEmpty {
                 Label("Unsicher: \(reasons.map(\.localizedName).joined(separator: ", "))",
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)

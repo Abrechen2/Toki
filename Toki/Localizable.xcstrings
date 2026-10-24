@@ -1921,6 +1921,36 @@
         }
       }
     },
+    "Reise passiv": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passive travel"
+          }
+        }
+      }
+    },
+    "Ersatzruhetag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replacement rest day"
+          }
+        }
+      }
+    },
+    "kurzer Besuch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "short visit"
+          }
+        }
+      }
+    },
     "Sonderzeit": {
       "localizations": {
         "en": {
