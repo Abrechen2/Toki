@@ -41,7 +41,8 @@ struct DayEditorView: View {
                         TimelineSection(record: recordBinding(record), edit: { editing = EntryEditing(entry: $0, isNew: false) },
                                         addBlock: { editing = EntryEditing(entry: newBlock(record), isNew: true) },
                                         addBreak: { addingBreak = true },
-                                        addDayType: { editing = EntryEditing(entry: TimeEntry(kind: $0), isNew: true) })
+                                        addDayType: { editing = EntryEditing(entry: TimeEntry(kind: $0), isNew: true) },
+                                        asksForTravel: dayFindings.contains { $0.code == .travelQuestion })
                     } else {
                         if record.entries.isEmpty {
                             quickSection

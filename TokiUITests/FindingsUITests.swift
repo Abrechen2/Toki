@@ -22,6 +22,7 @@ final class FindingsUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'über 10 h'")).firstMatch.exists)
         XCTAssertTrue(app.buttons["markTravel"].exists)
+        XCTAssertFalse(app.textFields["violationReason"].exists, "violations wait until the travel question is answered")
         snapshot(app, "findings-long-day")
 
         app.buttons["notTravel"].tap()
@@ -36,6 +37,10 @@ final class FindingsUITests: XCTestCase {
         flip(app.switches["employerInformed"], in: app)
         XCTAssertEqual(app.switches["emergency14"].value as? String, "1")
         XCTAssertEqual(app.switches["employerInformed"].value as? String, "1")
+        let via = app.textFields["employerInformedVia"]
+        reveal(via, in: app)
+        via.tap()
+        via.typeText("E-Mail\n")
         XCTAssertTrue(card.exists, "a reason never removes the violations")
         app.buttons["Sichern"].tap()
 
@@ -49,6 +54,7 @@ final class FindingsUITests: XCTestCase {
         XCTAssertTrue(saved.waitForExistence(timeout: 5))
         XCTAssertEqual(saved.value as? String, "Abnahme beim Kunden")
         XCTAssertEqual(app.switches["emergency14"].value as? String, "1")
+        XCTAssertEqual(app.textFields["employerInformedVia"].value as? String, "E-Mail")
     }
 
     /// "Reiseabschnitt markieren" splits the block; the travel part leaves the ArbZG working time.

@@ -96,21 +96,24 @@ public struct DayReview: Codable, Hashable, Sendable {
     /// § 14 ArbZG emergency / exceptional case.
     public var emergency14 = false
     public var employerInformedOn: LocalDate? = nil
+    /// How the employer was informed, e.g. "E-Mail"; empty when not stated.
+    public var employerInformedVia: String = ""
     public var travelAnswered = false
     /// Lawful basis of Sunday or holiday work.
     public var workBasis: String = ""
 
     public init(reason: String = "", emergency14: Bool = false, employerInformedOn: LocalDate? = nil,
-                travelAnswered: Bool = false, workBasis: String = "") {
+                employerInformedVia: String = "", travelAnswered: Bool = false, workBasis: String = "") {
         self.reason = reason
         self.emergency14 = emergency14
         self.employerInformedOn = employerInformedOn
+        self.employerInformedVia = employerInformedVia
         self.travelAnswered = travelAnswered
         self.workBasis = workBasis
     }
 
     private enum CodingKeys: String, CodingKey {
-        case reason, emergency14, employerInformedOn, travelAnswered, workBasis
+        case reason, emergency14, employerInformedOn, travelAnswered, workBasis, employerInformedVia
     }
 
     public init(from decoder: Decoder) throws {
@@ -118,8 +121,20 @@ public struct DayReview: Codable, Hashable, Sendable {
         reason = try c.decodeIfPresent(String.self, forKey: .reason) ?? ""
         emergency14 = try c.decodeIfPresent(Bool.self, forKey: .emergency14) ?? false
         employerInformedOn = try c.decodeIfPresent(LocalDate.self, forKey: .employerInformedOn)
+        employerInformedVia = try c.decodeIfPresent(String.self, forKey: .employerInformedVia) ?? ""
         travelAnswered = try c.decodeIfPresent(Bool.self, forKey: .travelAnswered) ?? false
         workBasis = try c.decodeIfPresent(String.self, forKey: .workBasis) ?? ""
+    }
+
+    /// Fields added later are written only when set, so earlier reviews keep their stored form.
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(reason, forKey: .reason)
+        try c.encode(emergency14, forKey: .emergency14)
+        try c.encodeIfPresent(employerInformedOn, forKey: .employerInformedOn)
+        try c.encode(travelAnswered, forKey: .travelAnswered)
+        try c.encode(workBasis, forKey: .workBasis)
+        if !employerInformedVia.isEmpty { try c.encode(employerInformedVia, forKey: .employerInformedVia) }
     }
 }
 

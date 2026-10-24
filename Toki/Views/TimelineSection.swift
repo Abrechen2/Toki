@@ -60,6 +60,8 @@ struct TimelineSection: View {
     let addBlock: () -> Void
     let addBreak: () -> Void
     let addDayType: (EntryKind) -> Void
+    /// Toki asks about passive travel: the footer explains why.
+    var asksForTravel = false
 
     var body: some View {
         let rows = TimelineRow.rows(for: record, home: store.homeZone)
@@ -96,7 +98,11 @@ struct TimelineSection: View {
         } header: {
             Text("Zeitleiste")
         } footer: {
-            Text("Zeiten in Ortszeit; die Zeitzone kommt vom iPhone und ist pro Block änderbar.")
+            if asksForTravel {
+                Text("Im Alltag gibt es nur „Arbeit“. Toki fragt nach Reisezeit erst, wenn sie etwas ändert: über 10 h, Pausen, Ruhezeit, Sonn- und Feiertage.")
+            } else {
+                Text("Zeiten in Ortszeit; die Zeitzone kommt vom iPhone und ist pro Block änderbar.")
+            }
         }
     }
 

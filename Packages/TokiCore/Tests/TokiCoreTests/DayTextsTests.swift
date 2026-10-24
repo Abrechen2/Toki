@@ -31,4 +31,27 @@ final class DayTextsTests: XCTestCase {
         plain.entries[0].details?.place = ""
         XCTAssertNil(StatementTimes.placeLine(of: plain, homeZone: berlin), "neither place nor foreign zone")
     }
+
+    /// 3.2: how the employer was informed ("per E-Mail") is stored with the review and named in the
+    /// statement; reviews without it keep their stored form.
+    func testEmployerInformedChannel() throws {
+        var review = DayReview(reason: "Abnahme", employerInformedOn: LocalDate(2027, 5, 11))
+        let plain = String(decoding: try JSONEncoder().encode(review), as: UTF8.self)
+        XCTAssertFalse(plain.contains("employerInformedVia"), "no channel, no key")
+        XCTAssertEqual(try JSONDecoder().decode(DayReview.self, from: Data(plain.utf8)).employerInformedVia, "")
+
+        review.employerInformedVia = "E-Mail"
+        let data = try JSONEncoder().encode(review)
+        XCTAssertEqual(try JSONDecoder().decode(DayReview.self, from: data), review)
+
+        var (settings, days) = ReferenceMonth.make()
+        let index = try XCTUnwrap(days.firstIndex { $0.date == LocalDate(2027, 5, 10) })
+        days[index].review?.employerInformedVia = "E-Mail"
+        let june = Timeline.instant(t(12), on: LocalDate(2027, 6, 1), zone: berlin)
+        settings.statements = []
+        let statement = StatementReport.make(month: LocalDate(2027, 5, 1), days: days, settings: settings,
+                                             homeZone: berlin, previous: nil, now: june)
+        let tenth = try XCTUnwrap(statement.rows.first { $0.date == LocalDate(2027, 5, 10) })
+        XCTAssertTrue(tenth.check.contains("Arbeitgeber am 11.05. per E-Mail informiert"), tenth.check)
+    }
 }

@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ Arbeit – über 10 h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ work – over 10 h"
+          }
+        }
+      }
+    },
     "%@ d": {
       "localizations": {
         "en": {
@@ -641,6 +651,16 @@
         }
       }
     },
+    "E-Mail, Telefon …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e-mail, phone …"
+          }
+        }
+      }
+    },
     "Ein Projekt von": {
       "localizations": {
         "en": {
@@ -1067,6 +1087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add"
+          }
+        }
+      }
+    },
+    "Im Alltag gibt es nur „Arbeit“. Toki fragt nach Reisezeit erst, wenn sie etwas ändert: über 10 h, Pausen, Ruhezeit, Sonn- und Feiertage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day to day there is only “Work”. Toki asks about travel time only when it changes something: over 10 h, breaks, rest period, Sundays and holidays."
           }
         }
       }
@@ -1741,6 +1771,16 @@
         }
       }
     },
+    "per": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "via"
+          }
+        }
+      }
+    },
     "Radius: %lld m": {
       "localizations": {
         "en": {
@@ -2347,6 +2387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preview"
+          }
+        }
+      }
+    },
+    "Warum war es nicht planbar?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Why could it not be planned?"
           }
         }
       }

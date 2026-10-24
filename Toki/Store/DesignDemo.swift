@@ -62,7 +62,8 @@ enum DesignDemo {
         put(7, [work(t(8), t(18), breaks: [(t(12, 30), t(12, 45)), (t(15, 30), t(15, 45))], place: "Kunde Ausland", zone: abroad),
                 work(t(18), t(19, 30), place: "Kunde Ausland", zone: abroad, meal: true)],
             review: DayReview(reason: "Inbetriebnahme nicht planbar verlängert", emergency14: true,
-                              employerInformedOn: monday.adding(days: 8), travelAnswered: true))
+                              employerInformedOn: monday.adding(days: 8), employerInformedVia: "E-Mail",
+                              travelAnswered: true))
         put(8, [work(t(8), t(17, 15), breaks: [(t(12), t(12, 45))], place: "Kunde Ausland", zone: abroad)])
         put(9, [work(t(8), t(12), place: "Kunde Ausland", zone: abroad),
                 travel(t(12), t(19, 30), zone: abroad, endZone: home, place: "Ausland"),

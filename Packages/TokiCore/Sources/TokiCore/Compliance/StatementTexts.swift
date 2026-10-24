@@ -104,7 +104,8 @@ struct StatementCheck {
         if review.emergency14 { items.append("Ausnahme § 14") }
         if !review.reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { items.append("begründet") }
         if let informed = review.employerInformedOn {
-            items.append("Arbeitgeber am \(StatementFormat.dayMonth(informed)) informiert")
+            let via = review.employerInformedVia.trimmingCharacters(in: .whitespacesAndNewlines)
+            items.append("Arbeitgeber am \(StatementFormat.dayMonth(informed))\(via.isEmpty ? "" : " per \(via)") informiert")
         }
         guard let first = items.first else { return "" }
         items[0] = first.prefix(1).uppercased() + first.dropFirst()
