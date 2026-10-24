@@ -32,10 +32,14 @@ struct FindingsCard: View {
                 if !warnings.isEmpty { card(warnings, .warning, String(localized: "Bitte prüfen")) }
             }
             if needsBasis {
-                TextField("Grundlage, z. B. Montage im Ausland, § 10", text: $review.workBasis)
-                    .focused(focus, equals: .basis)
-                    .accessibilityIdentifier("workBasis")
-                    .listRowBackground(Severity.warning.color.opacity(0.12))
+                // Labelled like the PDF ("Grundlage: …"), so a filled field still says what it is.
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Grundlage").font(.caption2).foregroundStyle(Theme.secondaryText)
+                    TextField("z. B. Montage im Ausland, § 10", text: $review.workBasis)
+                        .focused(focus, equals: .basis)
+                        .accessibilityIdentifier("workBasis")
+                }
+                .listRowBackground(Severity.warning.color.opacity(0.12))
             }
         }
     }
@@ -75,8 +79,19 @@ struct FindingsCard: View {
     private var informedRow: some View {
         HStack(spacing: 8) {
             Text("am").foregroundStyle(Theme.secondaryText)
+            // The picker stays tappable but shows the short date of the statement ("am 11.05.").
             DatePicker("am", selection: informedDateBinding, displayedComponents: .date)
                 .labelsHidden()
+                .opacity(0.02) // above UIKit's 0.01 hit-test limit, so it still opens
+                .overlay {
+                    Text(DateText.dayMonth(review.employerInformedOn ?? .today()))
+                        .monospacedDigit()
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Theme.card, in: Capsule())
+                        .allowsHitTesting(false)
+                }
+                .fixedSize()
                 .accessibilityIdentifier("employerInformedDate")
             Text("per").foregroundStyle(Theme.secondaryText)
             TextField("E-Mail, Telefon …", text: $review.employerInformedVia)

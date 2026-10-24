@@ -1331,6 +1331,16 @@
         }
       }
     },
+    "Grundlage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basis"
+          }
+        }
+      }
+    },
     "Gutschreiben": {
       "localizations": {
         "en": {
@@ -3127,6 +3137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "weekend/holiday"
+          }
+        }
+      }
+    },
+    "z. B. Montage im Ausland, § 10": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. installation abroad, § 10"
           }
         }
       }
@@ -5137,16 +5157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Please check"
-          }
-        }
-      }
-    },
-    "Grundlage, z. B. Montage im Ausland, § 10": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Basis, e.g. installation abroad, § 10"
           }
         }
       }
