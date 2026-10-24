@@ -354,11 +354,13 @@ final class AppStore {
         return result
     }
 
-    /// Documentation mode: stays are kept only for `visitRetentionDays`; without the mode nothing is removed.
+    /// Documentation mode: finished stays are kept for `visitRetentionDays` whole days (at least 8, so the
+    /// days `refreshLocationDays` recomputes keep theirs); open stays stay. Without the mode nothing is removed.
     private func dropOldVisits() {
         guard let days = settings.compliance?.version(on: .today())?.rules.visitRetentionDays else { return }
-        let cutoff = Date().addingTimeInterval(-Double(days) * 86400)
-        let old = (try? context.fetch(FetchDescriptor<VisitModel>(predicate: #Predicate { $0.arrival < cutoff }))) ?? []
+        let cutoff = LocationDay.retentionCutoff(today: .today(), retentionDays: days, calendar: .current)
+        let old = (try? context.fetch(FetchDescriptor<VisitModel>(
+            predicate: #Predicate { $0.arrival < cutoff && $0.departure != nil }))) ?? []
         guard !old.isEmpty else { return }
         old.forEach(context.delete)
         persist()

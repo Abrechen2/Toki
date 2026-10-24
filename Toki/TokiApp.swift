@@ -157,6 +157,10 @@ struct RootView: View {
                     .accessibilityElement()
                     .accessibilityIdentifier("sentMessages")
                     .accessibilityValue("\(location.sentMessages)")
+                Color.clear.frame(width: 1, height: 1)
+                    .accessibilityElement()
+                    .accessibilityIdentifier("lastMessage")
+                    .accessibilityValue(location.lastMessage)
             }
         }
         #endif

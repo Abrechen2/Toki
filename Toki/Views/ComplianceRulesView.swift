@@ -96,7 +96,7 @@ struct ComplianceRulesView: View {
                 Text("Feiertag am Arbeitsort (Bayern)").font(.caption).foregroundStyle(Theme.secondaryText)
             }
             .accessibilityIdentifier("holidayAssumption")
-            Stepper(value: field(\.visitRetentionDays), in: 1...365) {
+            Stepper(value: field(\.visitRetentionDays), in: LocationDay.minimumRetentionDays...365) {
                 LabeledContent("Aufenthalte speichern für", value: String(localized: "\(rules.wrappedValue.visitRetentionDays) Tage"))
             }
             .accessibilityIdentifier("visitRetentionDays")

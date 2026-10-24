@@ -4,6 +4,15 @@ import Foundation
 extension LocationDay {
     /// Absences up to this length between two stays are ignored (walking out for a moment).
     public static let gapThreshold = 900
+    /// Stays are kept at least this many days: `refreshLocationDays` recomputes the last 7 days from them.
+    public static let minimumRetentionDays = 8
+
+    /// Stays that arrived before this instant may be deleted: local midnight of the day
+    /// `max(retentionDays, minimumRetentionDays)` days before `today`. Open stays are never deleted.
+    public static func retentionCutoff(today: LocalDate, retentionDays: Int, calendar: Calendar) -> Date {
+        let day = today.adding(days: -max(retentionDays, minimumRetentionDays))
+        return calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day))!
+    }
 
     /// The automatic entries of a documented day from its stays.
     /// - `.firstToLast`: one work entry from the first arrival to the last departure; every absence
@@ -35,17 +44,36 @@ extension LocationDay {
             if !absences.isEmpty { entry.details?.gaps = absences }
             return [withAutoBreak(entry, preferred: rules.autoBreakStartSeconds, longestAbsence: longestAbsence)]
         case .eachStay:
-            var entries = stays.map {
+            let entries = stays.map {
                 makeEntry(start: $0.start, end: $0.end, arrival: $0.arrival, zone: calendar.timeZone, stale: stale)
             }
-            let longest = entries.indices.filter { entries[$0].endSeconds != nil }
-                .max { duration(entries[$0]) < duration(entries[$1]) }
-            if let longest {
-                entries[longest] = withAutoBreak(entries[longest], preferred: rules.autoBreakStartSeconds,
-                                                 longestAbsence: longestAbsence)
-            }
-            return entries
+            return withDayAutoBreak(entries, preferred: rules.autoBreakStartSeconds)
         }
+    }
+
+    /// Each stay its own block: the break need follows the day's total work. Absences of at least
+    /// 15 min count as break parts; what is still missing goes on the stay containing the preferred
+    /// start, else on the longest stay. Nothing while a stay is still open.
+    private static func withDayAutoBreak(_ entries: [TimeEntry], preferred: Int?) -> [TimeEntry] {
+        guard let preferred, !entries.isEmpty, entries.allSatisfy({ $0.endSeconds != nil }) else { return entries }
+        let work = entries.reduce(0) { $0 + duration($1) }
+        let required = work > ComplianceCheck.nineHours ? 2700 : (work > ComplianceCheck.sixHours ? 1800 : 0)
+        let absences = zip(entries, entries.dropFirst())
+            .map { ($1.startSeconds ?? 0) - ($0.endSeconds ?? 0) }
+            .filter { $0 >= ComplianceCheck.minimumBreakPart }
+            .reduce(0, +)
+        guard required > absences else { return entries }
+        let containing = entries.indices.first {
+            (entries[$0].startSeconds ?? 0) <= preferred && preferred < (entries[$0].endSeconds ?? 0)
+        }
+        guard let index = containing ?? entries.indices.max(by: { duration(entries[$0]) < duration(entries[$1]) }),
+              let start = entries[index].startSeconds, let end = entries[index].endSeconds else { return entries }
+        let length = min(max(required - absences, ComplianceCheck.minimumBreakPart), end - start)
+        let breakStart = max(start, min(preferred, end - length))
+        var result = entries
+        result[index].setBreaks([BreakInterval(startSeconds: breakStart, endSeconds: breakStart + length,
+                                               isAutomatic: true, confirmed: false)])
+        return result
     }
 
     private struct Stay {

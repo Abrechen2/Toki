@@ -60,7 +60,7 @@ enum Limits {
             .allSatisfy { $0.map(seconds.contains) ?? true }
             && (rules.autoBreakStartSeconds.map { (0...(2 * day)).contains($0) } ?? true)
             && (0...1000).contains(rules.holidaySurchargePercent)
-            && (0...3650).contains(rules.visitRetentionDays) && (1...28).contains(rules.reminderDay)
+            && (LocationDay.minimumRetentionDays...3650).contains(rules.visitRetentionDays) && (1...28).contains(rules.reminderDay)
     }
 
     static func isValid(_ template: DayTemplate) -> Bool {

@@ -23,6 +23,8 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     @ObservationIgnored private var verificationPending = false
     /// Messages handed to the system so far; UI tests check that one event gives one message.
     private(set) var sentMessages = 0
+    /// Text of the last message handed to the system; UI tests check which message a return gives.
+    private(set) var lastMessage = ""
     /// UI tests that feed region events themselves ignore the simulator's own ones.
     @ObservationIgnored private var ignoresSystemEvents = false
     static let regionID = "toki.office"
@@ -271,11 +273,12 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     private func arrived(at time: Date) {
         // Only a newly recorded arrival is announced; the duplicate report stays silent.
         guard let store, store.recordArrival(at: time) else { return }
-        notify(String(localized: "Ankunft erfasst: \(time.formatted(date: .omitted, time: .shortened))"))
-        // Documentation mode, first to last: the absence just ended is asked as work or pause.
+        // Documentation mode, first to last: a return after an absence only asks "Arbeit oder Pause?".
         if let question = store.stayGap(closedBy: time) {
             notify(GapNotifications.text(for: question.gap), category: GapNotifications.category,
                    userInfo: GapNotifications.userInfo(entryID: question.entryID, date: question.date, gap: question.gap))
+        } else {
+            notify(String(localized: "Ankunft erfasst: \(time.formatted(date: .omitted, time: .shortened))"))
         }
     }
 
@@ -289,6 +292,7 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
     private func notify(_ text: String, category: String? = nil, userInfo: [String: Any] = [:]) {
         guard store?.settings.office?.notify == true else { return }
         sentMessages += 1
+        lastMessage = text
         let content = UNMutableNotificationContent()
         content.title = "Toki"
         content.body = text

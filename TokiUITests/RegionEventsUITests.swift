@@ -16,8 +16,8 @@ final class RegionEventsUITests: XCTestCase {
         XCTAssertEqual(sentMessages(app), "2")
     }
 
-    /// Documentation mode: coming back after more than 15 minutes away also asks "Arbeit oder Pause?";
-    /// without the mode only the arrival is announced.
+    /// Documentation mode: coming back after more than 15 minutes away sends only "Arbeit oder Pause?";
+    /// without the mode the arrival is announced.
     func testReturnAfterAbsenceAsksForTheGap() throws {
         let now = Calendar.current.dateComponents([.hour, .minute], from: Date())
         try XCTSkipIf((now.hour ?? 0) == 0 && (now.minute ?? 0) < 20, "the earlier stay must end today, > 15 min ago")
@@ -26,11 +26,19 @@ final class RegionEventsUITests: XCTestCase {
         let earlier = "\(formatter.string(from: Date())) 00:00>\(formatter.string(from: Date())) 00:01"
 
         let documented = launch(events: "enter", extra: ["TOKI_COMPLIANCE": "1", "TOKI_FAKE_VISITS": earlier])
-        XCTAssertEqual(sentMessages(documented), "2")
+        XCTAssertEqual(sentMessages(documented), "1")
+        XCTAssertTrue(lastMessage(documented).hasSuffix("unterwegs: Arbeit oder Pause?"), lastMessage(documented))
         documented.terminate()
 
         let legacy = launch(events: "enter", extra: ["TOKI_FAKE_VISITS": earlier])
         XCTAssertEqual(sentMessages(legacy), "1")
+        XCTAssertTrue(lastMessage(legacy).hasPrefix("Ankunft erfasst"), lastMessage(legacy))
+    }
+
+    private func lastMessage(_ app: XCUIApplication) -> String {
+        let element = app.descendants(matching: .any)["lastMessage"]
+        XCTAssertTrue(element.waitForExistence(timeout: 5))
+        return element.value as? String ?? ""
     }
 
     private func launch(events: String, extra: [String: String] = [:]) -> XCUIApplication {

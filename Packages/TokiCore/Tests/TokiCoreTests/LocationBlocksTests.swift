@@ -126,4 +126,45 @@ final class LocationBlocksTests: XCTestCase {
         XCTAssertEqual(blocks([Visit(arrival: at(8, 0, on: tomorrow), departure: at(16, 0, on: tomorrow))],
                               policy: policy()), [])
     }
+
+    /// Two 4-hour stays with 10 minutes between: 8 h of work need 30 min of break, which the short
+    /// absence does not give, so one automatic break is placed inside a stay.
+    func testEachStayBreakFollowsTheDaysTotalWork() {
+        let visits = [Visit(arrival: at(8, 0), departure: at(12, 0)),
+                      Visit(arrival: at(12, 10), departure: at(16, 10))]
+        let result = blocks(visits, policy: policy(span: .eachStay, autoBreak: t(12, 0)))
+        let breaks = result.flatMap { $0.details?.breaks ?? [] }
+        XCTAssertEqual(breaks.count, 1)
+        XCTAssertTrue(breaks.allSatisfy { $0.isAutomatic && !$0.confirmed && $0.seconds >= 900 })
+        XCTAssertGreaterThanOrEqual(breaks.reduce(0) { $0 + $1.seconds }, 1800)
+        for entry in result {
+            for pause in entry.details?.breaks ?? [] {
+                XCTAssertGreaterThanOrEqual(pause.startSeconds, entry.startSeconds ?? 0)
+                XCTAssertLessThanOrEqual(pause.endSeconds, entry.endSeconds ?? 0)
+            }
+        }
+        XCTAssertEqual(result.map(\.breakSeconds).reduce(0, +), 1800)
+    }
+
+    /// An absence of exactly 15 minutes counts as a break part; only the rest is added.
+    func testEachStayAbsenceCountsAsBreakPart() {
+        let visits = [Visit(arrival: at(8, 0), departure: at(12, 0)),
+                      Visit(arrival: at(12, 15), departure: at(16, 15))]
+        let result = blocks(visits, policy: policy(span: .eachStay, autoBreak: t(13, 0)))
+        XCTAssertEqual(result.map(\.breakSeconds), [0, 900])
+        XCTAssertEqual(result[1].details?.breaks?.first?.startSeconds, t(13, 0))
+    }
+
+    func testRetentionCutoffIsAMidnightAndNeverUnderEightDays() {
+        let today = LocalDate(2031, 3, 10)
+        XCTAssertEqual(LocationDay.retentionCutoff(today: today, retentionDays: 30, calendar: calendar),
+                       at(0, 0, on: LocalDate(2031, 2, 8)))
+        XCTAssertEqual(LocationDay.retentionCutoff(today: today, retentionDays: 0, calendar: calendar),
+                       at(0, 0, on: LocalDate(2031, 3, 2)))
+        var rules = ComplianceRules()
+        rules.visitRetentionDays = 7
+        XCTAssertFalse(Limits.isValid(rules))
+        rules.visitRetentionDays = 8
+        XCTAssertTrue(Limits.isValid(rules))
+    }
 }
