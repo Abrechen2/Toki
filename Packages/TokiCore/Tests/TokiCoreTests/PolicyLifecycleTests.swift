@@ -79,7 +79,8 @@ final class PolicyLifecycleTests: XCTestCase {
 
         var base = old
         base.schedule.days[6] = nil
-        XCTAssertEqual(ChangeLog.earliestAffectedDate(old: old, new: base), LocalDate(2027, 3, 1))
+        XCTAssertEqual(ChangeLog.earliestAffectedDate(old: old, new: base), LocalDate(2027, 2, 28),
+                       "the first documented month itself is affected")
         XCTAssertEqual(ChangeLog.settingsNote(old: old, new: base), "Wochenplan geändert")
 
         var confirmed = old
@@ -90,6 +91,97 @@ final class PolicyLifecycleTests: XCTestCase {
         legacy.schedule.days[6] = nil
         XCTAssertNil(ChangeLog.earliestAffectedDate(old: .default, new: legacy), "never on: nothing to log")
         XCTAssertEqual(ChangeLog.settingsNote(old: .default, new: legacy), "")
+    }
+
+    // MARK: Wave 2 W1 – only changes that alter numbers invalidate
+
+    private func confirmed(_ month: LocalDate) -> MonthStatement {
+        var result = statement(month)
+        result.confirmedAt = june1
+        return result
+    }
+
+    /// Confirmed March and April; today is 10.05.2027.
+    private var confirmedSpring: Settings {
+        var settings = withStatements
+        settings.statements = [confirmed(LocalDate(2027, 3, 1)), confirmed(LocalDate(2027, 4, 1))]
+        return settings
+    }
+
+    private func invalidated(old: Settings, new: Settings, also extra: [MonthStatement] = []) -> [LocalDate] {
+        guard let date = ChangeLog.earliestAffectedDate(old: old, new: new) else { return [] }
+        return StatementReport.invalidate(statements: new.statements + extra, changedDate: date)
+            .filter { $0.invalidatedBy != nil }.map(\.month)
+    }
+
+    func testRecipientOnlyEditAffectsNoDate() {
+        let old = confirmedSpring
+        var new = old
+        var rules = new.compliance!.currentRules
+        rules.recipient = "Arbeitgeber"
+        rules.reminderDay = 10
+        rules.signatureFields = false
+        rules.archiveStatements = false
+        rules.visitRetentionDays = 60
+        rules.askForTravel = .always
+        new.compliance?.updateRules(rules, today: LocalDate(2027, 5, 10))
+        XCTAssertEqual(new.compliance?.versions.count, 2, "a new version from today")
+        XCTAssertNil(ChangeLog.earliestAffectedDate(old: old, new: new))
+
+        // Edited again the same day: in place, still nothing.
+        var again = new
+        rules.recipient = "Arbeitgeber (Personal)"
+        again.compliance?.updateRules(rules, today: LocalDate(2027, 5, 10))
+        XCTAssertNil(ChangeLog.earliestAffectedDate(old: new, new: again))
+    }
+
+    func testSwitchOffTodayKeepsEarlierConfirmations() {
+        let old = confirmedSpring
+        var new = old
+        new.compliance?.switchOff(today: LocalDate(2027, 5, 10))
+        XCTAssertEqual(ChangeLog.earliestAffectedDate(old: old, new: new), LocalDate(2027, 5, 10))
+        XCTAssertEqual(invalidated(old: old, new: new), [])
+    }
+
+    func testTravelCreditChangeFromTodayInvalidatesOnlyLaterMonths() {
+        let old = confirmedSpring
+        var new = old
+        var rules = new.compliance!.currentRules
+        rules.travelCredit = .percent(50)
+        new.compliance?.updateRules(rules, today: LocalDate(2027, 5, 10))
+        XCTAssertEqual(ChangeLog.earliestAffectedDate(old: old, new: new), LocalDate(2027, 5, 10))
+        XCTAssertEqual(invalidated(old: old, new: new, also: [confirmed(LocalDate(2027, 5, 1)),
+                                                           confirmed(LocalDate(2027, 6, 1))]),
+                       [LocalDate(2027, 6, 1)])
+
+        // A rule edit inside a version that starts later counts from that version's start.
+        var planned = old
+        planned.compliance?.change(ComplianceRules(), from: LocalDate(2027, 7, 1))
+        var edited = planned
+        edited.compliance?.updateRules(rules, today: LocalDate(2027, 5, 10))
+        XCTAssertEqual(ChangeLog.earliestAffectedDate(old: planned, new: edited), LocalDate(2027, 7, 1))
+    }
+
+    func testAccountStartChangeCountsFromTheEarlierValue() {
+        var old = Settings.default
+        old.compliance = CompliancePolicy(versions: [
+            PolicyVersion(documentationFrom: LocalDate(2027, 3, 1), accountRulesFrom: LocalDate(2027, 5, 1)),
+        ])
+        var new = old
+        new.setAccountStart(LocalDate(2027, 4, 1))
+        XCTAssertEqual(ChangeLog.earliestAffectedDate(old: old, new: new), LocalDate(2027, 4, 1))
+        new.setDocumentationStart(LocalDate(2027, 2, 1))
+        XCTAssertEqual(ChangeLog.earliestAffectedDate(old: old, new: new), LocalDate(2027, 2, 1))
+    }
+
+    func testBaseScheduleChangeInvalidatesFirstDocumentedMonth() {
+        let old = confirmedSpring
+        var new = old
+        new.schedule.days[6] = nil
+        XCTAssertEqual(invalidated(old: old, new: new), [LocalDate(2027, 3, 1), LocalDate(2027, 4, 1)])
+        var holidays = old
+        holidays.holidayRegion = .nationwide
+        XCTAssertEqual(invalidated(old: old, new: holidays), [LocalDate(2027, 3, 1), LocalDate(2027, 4, 1)])
     }
 
     // MARK: Finding 9

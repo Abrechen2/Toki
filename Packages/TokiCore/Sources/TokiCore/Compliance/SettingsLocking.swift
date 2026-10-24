@@ -88,16 +88,17 @@ extension Settings {
 }
 
 extension ChangeLog {
-    /// The earliest date whose numbers a settings change can alter in the documentation mode:
-    /// a changed version boundary, opening balance (not just its confirmation), planned schedule
-    /// change, or (for the whole documented period) the base schedule and the holidays. Nil when
-    /// none of these changed or the mode was never on.
+    /// The date from which a settings change can alter numbers in the documentation mode; confirmed
+    /// statements of later months are invalidated by it. Rule versions count only where they judge a
+    /// day differently: documented or not, governed or not, or number-relevant rules (a changed
+    /// recipient, reminder day or the like never counts). Also a changed opening balance (not just
+    /// its confirmation) and planned schedule changes. A changed base schedule or holiday set alters
+    /// every documented day, so it returns the day before the first documented month: the statement
+    /// of that month is invalidated as well. Nil when nothing of this changed or the mode was never on.
     public static func earliestAffectedDate(old: Settings, new: Settings) -> LocalDate? {
         guard old.compliance != nil || new.compliance != nil else { return nil }
         var dates: [LocalDate] = []
-        let oldVersions = old.compliance?.versions ?? [], newVersions = new.compliance?.versions ?? []
-        for version in oldVersions where !newVersions.contains(version) { dates += boundaries(version) }
-        for version in newVersions where !oldVersions.contains(version) { dates += boundaries(version) }
+        if let date = firstDifference(old: old.compliance, new: new.compliance) { dates.append(date) }
         let oldBalance = old.compliance?.openingBalance, newBalance = new.compliance?.openingBalance
         if oldBalance?.date != newBalance?.date || oldBalance?.seconds != newBalance?.seconds {
             dates += [oldBalance?.date, newBalance?.date].compactMap { $0 }
@@ -106,9 +107,30 @@ extension ChangeLog {
         dates += oldChanges.symmetricDifference(newChanges).map(\.from)
         if old.schedule != new.schedule || old.holidayRegion != new.holidayRegion
             || old.holidayOptions != new.holidayOptions {
-            dates += (oldVersions + newVersions).map(\.documentationFrom)
+            let versions = (old.compliance?.versions ?? []) + (new.compliance?.versions ?? [])
+            dates += versions.map { $0.documentationFrom.firstOfMonth.adding(days: -1) }
         }
         return dates.min()
+    }
+
+    /// The first date both policies judge differently. Each policy is constant between its version
+    /// boundaries, so only those dates need comparing.
+    static func firstDifference(old: CompliancePolicy?, new: CompliancePolicy?) -> LocalDate? {
+        let versions = (old?.versions ?? []) + (new?.versions ?? [])
+        let candidates = Set(versions.flatMap(boundaries)).sorted()
+        return candidates.first { judgement(old, on: $0) != judgement(new, on: $0) }
+    }
+
+    /// How a policy treats `date`: nil = not documented, else governed or not and the
+    /// number-relevant rules.
+    private static func judgement(_ policy: CompliancePolicy?, on date: LocalDate) -> Judgement? {
+        guard let policy, let version = policy.version(on: date) else { return nil }
+        return Judgement(governs: policy.governsAccount(date), rules: version.rules.numberRelevant)
+    }
+
+    private struct Judgement: Equatable {
+        var governs: Bool
+        var rules: ComplianceRules
     }
 
     /// German note for a schedule or holiday change of the documentation mode; empty when none.
@@ -132,5 +154,21 @@ extension ChangeLog {
 
     private static func boundaries(_ version: PolicyVersion) -> [LocalDate] {
         [version.documentationFrom, version.accountRulesFrom] + [version.until.map { $0.adding(days: 1) }].compactMap { $0 }
+    }
+}
+
+extension ComplianceRules {
+    /// The rules with every field that never changes numbers or findings (recipient, statement
+    /// layout, reminders, retention, travel prompt) reset to its default, for comparing two versions.
+    var numberRelevant: ComplianceRules {
+        var rules = self
+        let neutral = ComplianceRules()
+        rules.recipient = neutral.recipient
+        rules.signatureFields = neutral.signatureFields
+        rules.archiveStatements = neutral.archiveStatements
+        rules.reminderDay = neutral.reminderDay
+        rules.visitRetentionDays = neutral.visitRetentionDays
+        rules.askForTravel = neutral.askForTravel
+        return rules
     }
 }
