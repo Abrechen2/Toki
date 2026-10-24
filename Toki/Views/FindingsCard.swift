@@ -7,7 +7,8 @@ enum FindingsField: Hashable { case reason, basis }
 /// ArbZG findings of a documented day. While Toki still asks whether part of a long day was
 /// passive travel, only that question shows; afterwards one red card holds the violations with
 /// the reason, the § 14 flag and when and how the employer was informed (this never removes a
-/// violation), followed by warnings (orange) and hints (grey). Nothing here blocks saving.
+/// violation), followed by warnings (orange). Hints are listed with the passed checks
+/// (`DayChecklistSection`). Nothing here blocks saving.
 struct FindingsCard: View {
     let findings: [Finding]
     let legalWorkSeconds: Int
@@ -29,8 +30,6 @@ struct FindingsCard: View {
                 if !violations.isEmpty { violationCard }
                 let warnings = findings.filter { $0.severity == .warning }
                 if !warnings.isEmpty { card(warnings, .warning, String(localized: "Bitte prüfen")) }
-                let hints = findings.filter { $0.severity == .hint }
-                if !hints.isEmpty { card(hints, .hint, String(localized: "Hinweise")) }
             }
             if needsBasis {
                 TextField("Grundlage, z. B. Montage im Ausland, § 10", text: $review.workBasis)

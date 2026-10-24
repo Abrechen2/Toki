@@ -57,8 +57,20 @@ extension CheckContext {
         return result
     }
 
+    /// P (positioned breaks and free gaps, plus plain totals of at least 15 minutes) and the longest
+    /// legal work at a stretch.
+    func breaks(of day: WorkDay) -> (seconds: Int, longestRun: Int, unpositioned: Bool) {
+        let breaks = BreakAnalysis(legal: day.legal, travel: day.blocks.filter { $0.activity == .travel })
+        // A plain break total without positions counts as one part, so only when it reaches 15 minutes.
+        let plain = day.legal.filter { !$0.breaksPositioned }
+            .map { day.entries[$0.entryID]?.breakSeconds ?? 0 }
+            .filter { $0 >= ComplianceCheck.minimumBreakPart }
+            .reduce(0, +)
+        return (breaks.breakSeconds + plain, breaks.longestRun, day.legal.contains { !$0.breaksPositioned })
+    }
+
     /// maxDaily, longDay, breakTotal, continuousWork, breaksUnpositioned.
-    private func durationFindings(_ day: WorkDay) -> [Finding] {
+    func durationFindings(_ day: WorkDay) -> [Finding] {
         let date = day.record.date, work = day.legalWork
         var result: [Finding] = []
         if work > ComplianceCheck.maxDailySeconds {
@@ -67,21 +79,15 @@ extension CheckContext {
             result.append(Finding(code: .longDay, date: date, seconds: work))
         }
 
-        let breaks = BreakAnalysis(legal: day.legal, travel: day.blocks.filter { $0.activity == .travel })
-        // A plain break total without positions counts as one part, so only when it reaches 15 minutes.
-        let plain = day.legal.filter { !$0.breaksPositioned }
-            .map { day.entries[$0.entryID]?.breakSeconds ?? 0 }
-            .filter { $0 >= ComplianceCheck.minimumBreakPart }
-            .reduce(0, +)
-        let unpositioned = day.legal.contains { !$0.breaksPositioned }
+        let breaks = breaks(of: day)
         let required = work > ComplianceCheck.nineHours ? 2700 : (work > ComplianceCheck.sixHours ? 1800 : 0)
-        if breaks.breakSeconds + plain < required {
-            result.append(Finding(code: .breakTotal, date: date, seconds: breaks.breakSeconds + plain))
+        if breaks.seconds < required {
+            result.append(Finding(code: .breakTotal, date: date, seconds: breaks.seconds))
         }
-        if !unpositioned && breaks.longestRun > ComplianceCheck.sixHours {
+        if !breaks.unpositioned && breaks.longestRun > ComplianceCheck.sixHours {
             result.append(Finding(code: .continuousWork, date: date, seconds: breaks.longestRun))
         }
-        if unpositioned && work > ComplianceCheck.sixHours {
+        if breaks.unpositioned && work > ComplianceCheck.sixHours {
             result.append(Finding(code: .breaksUnpositioned, date: date))
         }
         return result

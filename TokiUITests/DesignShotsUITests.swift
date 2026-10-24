@@ -129,8 +129,13 @@ final class DesignShotsUITests: XCTestCase {
             tries += 1
         }
         XCTAssertTrue(placed(), "row \(row.identifier) on screen")
-        row.tap()
-        XCTAssertTrue(app.buttons["Sichern"].waitForExistence(timeout: 5))
+        // A tap while the list still glides can get lost: try once more.
+        for _ in 0..<2 where !app.buttons["Sichern"].exists {
+            sleep(1)
+            row.tap()
+            _ = app.buttons["Sichern"].waitForExistence(timeout: 4)
+        }
+        XCTAssertTrue(app.buttons["Sichern"].exists, "editor of \(row.identifier)")
         sleep(1)
     }
 

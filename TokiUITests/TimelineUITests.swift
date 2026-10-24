@@ -34,6 +34,10 @@ final class TimelineUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["dayLegalWork"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["dayLegalWork"].label, "5h 15m")
         XCTAssertEqual(app.staticTexts["dayCredit"].label, credit)
+        // The passed checks are listed too ("Prüfung ArbZG").
+        let check = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Blöcke unter 6 h'")).firstMatch
+        reveal(check, in: app)
+        XCTAssertTrue(check.exists, "passed check of the day")
     }
 
     /// A break that no longer lies inside the block blocks saving instead of shortening the block.

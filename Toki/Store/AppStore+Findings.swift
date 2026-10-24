@@ -26,3 +26,25 @@ extension AppStore {
         return Dictionary(grouping: checked + deadlines, by: \.date)
     }
 }
+
+/// Everything the day editor shows about the ArbZG check of one day.
+struct DayCheckResult: Equatable {
+    var findings: [Finding] = []
+    /// Checks the day passed ("Prüfung ArbZG").
+    var passed: [DayCheckItem] = []
+    /// Rest until the next work start, for the line under the timeline.
+    var restAfter: RestAfter?
+}
+
+extension AppStore {
+    /// Findings, passed checks and the rest after `date`, off the main actor.
+    nonisolated static func check(_ date: LocalDate, days: [LocalDate: DayRecord], settings: Settings,
+                                  now: Date) -> DayCheckResult {
+        guard settings.compliance?.documents(date) == true else { return DayCheckResult() }
+        let zone = settings.homeZone
+        return DayCheckResult(
+            findings: findings(in: date...date, days: days, settings: settings, now: now)[date] ?? [],
+            passed: DayChecklist.passed(for: date, days: days, settings: settings, homeZone: zone, now: now),
+            restAfter: DayChecklist.restAfter(date, days: days, settings: settings, homeZone: zone, now: now))
+    }
+}

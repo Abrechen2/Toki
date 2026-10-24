@@ -22,8 +22,8 @@ struct DayEditorView: View {
     @State private var splittingTravel = false
     @State private var choosingRest = false
     @FocusState private var findingsFocus: FindingsField?
-    /// ArbZG findings of the day as it would be saved, recomputed (debounced) when the preview changes.
-    @State private var dayFindings: [Finding] = []
+    /// ArbZG check of the day as it would be saved, recomputed (debounced) when the preview changes.
+    @State private var check = DayCheckResult()
     @State private var findingsLoaded = false
 
     var body: some View {
@@ -42,7 +42,12 @@ struct DayEditorView: View {
                                         addBlock: { editing = EntryEditing(entry: newBlock(record), isNew: true) },
                                         addBreak: { addingBreak = true },
                                         addDayType: { editing = EntryEditing(entry: TimeEntry(kind: $0), isNew: true) },
-                                        asksForTravel: dayFindings.contains { $0.code == .travelQuestion })
+                                        asksForTravel: check.findings.contains { $0.code == .travelQuestion },
+                                        restAfter: check.restAfter)
+                        if !check.findings.contains(where: { $0.code == .travelQuestion }) {
+                            DayChecklistSection(passed: check.passed, hints: check.findings.filter { $0.severity == .hint },
+                                                legalWorkSeconds: store.legalWork(previewRecord(record)))
+                        }
                     } else {
                         if record.entries.isEmpty {
                             quickSection
@@ -276,8 +281,8 @@ struct DayEditorView: View {
 
     /// ArbZG findings of the day as it would be saved; shown only when there are any.
     @ViewBuilder private func findingsCard(_ record: DayRecord) -> some View {
-        if !dayFindings.isEmpty {
-            FindingsCard(findings: dayFindings,
+        if check.findings.contains(where: { $0.severity != .hint }) || needsBasis {
+            FindingsCard(findings: check.findings,
                          legalWorkSeconds: store.legalWork(previewRecord(record)),
                          review: reviewBinding, focus: $findingsFocus,
                          markTravel: { splittingTravel = true })
@@ -297,11 +302,16 @@ struct DayEditorView: View {
         all[date] = preview.isBlank ? nil : preview
         let settings = store.settings, date = self.date
         let found = await Task.detached(priority: .userInitiated) {
-            AppStore.findings(in: date...date, days: all, settings: settings, now: Date())[date] ?? []
+            AppStore.check(date, days: all, settings: settings, now: Date())
         }.value
         guard !Task.isCancelled else { return }
-        dayFindings = found
+        check = found
         findingsLoaded = true
+    }
+
+    /// Sunday or holiday work keeps the basis field even when only hints remain.
+    private var needsBasis: Bool {
+        check.findings.contains { [.sundayWork, .holidayWork, .missingLegalBasis].contains($0.code) }
     }
 
     private var reviewBinding: Binding<DayReview> {

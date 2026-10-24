@@ -62,6 +62,8 @@ struct TimelineSection: View {
     let addDayType: (EntryKind) -> Void
     /// Toki asks about passive travel: the footer explains why.
     var asksForTravel = false
+    /// Rest until the next work start, named in the footer.
+    var restAfter: RestAfter? = nil
 
     var body: some View {
         let rows = TimelineRow.rows(for: record, home: store.homeZone)
@@ -96,12 +98,37 @@ struct TimelineSection: View {
             .font(.subheadline)
             .lineLimit(1)
         } header: {
-            Text("Zeitleiste")
+            header(rows)
         } footer: {
             if asksForTravel {
                 Text("Im Alltag gibt es nur „Arbeit“. Toki fragt nach Reisezeit erst, wenn sie etwas ändert: über 10 h, Pausen, Ruhezeit, Sonn- und Feiertage.")
+            } else if let restAfter {
+                Text("\(RestText.footer(restAfter)) Zeitzone automatisch vom iPhone, änderbar.")
+                    .accessibilityIdentifier("restAfter")
             } else {
                 Text("Zeiten in Ortszeit; die Zeitzone kommt vom iPhone und ist pro Block änderbar.")
+            }
+        }
+    }
+
+    /// "Zeitleiste · Ortszeit GST" when every block is in one foreign zone, "· jeweils Ortszeit" with
+    /// several zones; the number of blocks on the right.
+    private func header(_ rows: [TimelineRow]) -> some View {
+        let blocks = rows.compactMap { row -> TimelineBlock? in if case .block(let block) = row { block } else { nil } }
+        let zones = Set(blocks.flatMap { [$0.startZone.identifier, $0.endZone.identifier] })
+        let title: String
+        if zones.count > 1 {
+            title = String(localized: "Zeitleiste · jeweils Ortszeit")
+        } else if let zone = blocks.first?.startZone, zone.identifier != store.homeZone.identifier {
+            title = String(localized: "Zeitleiste · Ortszeit \(ZoneText.short(zone, at: blocks[0].start))")
+        } else {
+            title = String(localized: "Zeitleiste")
+        }
+        return HStack {
+            Text(title)
+            Spacer()
+            if !blocks.isEmpty {
+                Text(blocks.count == 1 ? String(localized: "1 Block") : String(localized: "\(blocks.count) Blöcke"))
             }
         }
     }

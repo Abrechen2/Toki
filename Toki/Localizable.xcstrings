@@ -51,6 +51,16 @@
         }
       }
     },
+    "%@ Zeitzone automatisch vom iPhone, änderbar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Time zone set automatically by the iPhone, can be changed."
+          }
+        }
+      }
+    },
     "%@ – %@": {
       "localizations": {
         "en": {
@@ -77,6 +87,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@–?"
+          }
+        }
+      }
+    },
+    "%lld Blöcke": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld blocks"
           }
         }
       }
@@ -147,6 +167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "0"
+          }
+        }
+      }
+    },
+    "1 Block": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 block"
           }
         }
       }
@@ -347,6 +377,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Working time"
+          }
+        }
+      }
+    },
+    "Arbeitszeit %@, Blöcke unter 6 h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working time %@, blocks under 6 h"
+          }
+        }
+      }
+    },
+    "Arbeitszeit %@, Pausen %@ ausreichend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working time %1$@, breaks %2$@ sufficient"
           }
         }
       }
@@ -1841,6 +1891,36 @@
         }
       }
     },
+    "Ruhezeit bis %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest until %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Ruhezeit bis zum nächsten Arbeitsbeginn: %@ – unter 11 h.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest until the next start of work: %@ – under 11 h."
+          }
+        }
+      }
+    },
+    "Ruhezeit bis zum nächsten Arbeitsbeginn: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest until the next start of work: %@."
+          }
+        }
+      }
+    },
     "Schnell eintragen": {
       "localizations": {
         "en": {
@@ -2447,6 +2527,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Times add up to %@"
+          }
+        }
+      }
+    },
+    "Zeitleiste · jeweils Ortszeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timeline · local time of each block"
+          }
+        }
+      }
+    },
+    "Zeitleiste · Ortszeit %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timeline · local time %@"
           }
         }
       }
