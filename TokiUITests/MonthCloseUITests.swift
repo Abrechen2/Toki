@@ -90,6 +90,26 @@ final class MonthCloseUITests: XCTestCase {
         let failed = app.staticTexts["archiveWarning"]
         XCTAssertTrue(failed.waitForExistence(timeout: 10))
         XCTAssertTrue(failed.label.hasPrefix("Nicht im Sicherungsordner abgelegt"), failed.label)
+        app.terminate()
+
+        // A different file already has the name (another device's version 1): it stays, the new
+        // statement goes next to it under a name with its creation time.
+        let shared = try folder("taken")
+        let archive = shared.appendingPathComponent("Nachweise")
+        try FileManager.default.createDirectory(at: archive, withIntermediateDirectories: true)
+        let taken = archive.appendingPathComponent("Toki-Nachweis-\(Self.lastMonthKey)-v1.pdf")
+        try Data("other device".utf8).write(to: taken)
+        app = launch(["TOKI_BACKUP_FOLDER": shared.path])
+        openClose(app)
+        app.buttons["createStatement"].tap()
+        XCTAssertTrue(app.staticTexts["statementVersion"].waitForExistence(timeout: 5))
+        let prefix = "Toki-Nachweis-\(Self.lastMonthKey)-v1-"
+        let unique = waitFor(timeout: 15) {
+            ((try? FileManager.default.contentsOfDirectory(atPath: archive.path)) ?? []).contains { $0.hasPrefix(prefix) }
+        }
+        XCTAssertTrue(unique, "statement archived under a unique name")
+        XCTAssertEqual(try Data(contentsOf: taken), Data("other device".utf8), "existing file not overwritten")
+        XCTAssertFalse(app.staticTexts["archiveWarning"].exists)
     }
 
     // MARK: Steps

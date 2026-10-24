@@ -88,7 +88,8 @@ final class StatementPDFWriter {
         let x = Style.marginX, width = Style.contentWidth
         let rightWidth: CGFloat = 220
         let created = Self.dateFormatter.string(from: statement.createdAt)
-        let job = settings.jobName.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Ruling R26: the job as frozen in the statement, so an archived PDF equals the statement as created.
+        let job = statement.headerJobName
         let right = pageNumber == 1
             ? "Erstellt mit Toki am \(created) · Version \(statement.revision)\n\(pageLabel)"
             : [job.isEmpty ? nil : job, pageLabel].compactMap { $0 }.joined(separator: "\n")

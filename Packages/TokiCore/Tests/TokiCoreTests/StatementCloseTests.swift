@@ -121,4 +121,39 @@ final class StatementCloseTests: XCTestCase {
         off.switchOff(today: LocalDate(2027, 6, 2))
         XCTAssertEqual(ChangeLog.policyNote(old: policy, new: off), "Nachweis beendet nach 01.06.2027")
     }
+
+    func testImportChangingAprilInvalidatesConfirmedMay() throws {
+        let (settings, days) = ReferenceMonth.make()
+        var may = referenceStatement()
+        may.confirmedAt = june1
+        let before = Dictionary(days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
+        // An import (myTime merge) that brings a vacation day in April.
+        let april = DayRecord(date: LocalDate(2027, 4, 20), targetSeconds: t(8, 15), entries: [TimeEntry(kind: .vacation)])
+        let merged = DayMerge.merge(existing: days, incoming: [april])
+        XCTAssertEqual(ChangeLog.changedDates(before: before, after: merged), [LocalDate(2027, 4, 20)])
+        let result = ChangeLog.invalidated([may], before: before, after: merged)
+        XCTAssertEqual(result.first?.invalidatedBy, LocalDate(2027, 4, 20))
+        // Re-importing identical days changes nothing.
+        XCTAssertEqual(ChangeLog.invalidated([may], before: before, after: days), [may])
+
+        let record = try XCTUnwrap(ChangeLog.importRecord(count: 1, settings: settings, now: june1, calendar: calendar))
+        XCTAssertEqual(record.note, "Import aus myTime: 1 Tag")
+        XCTAssertTrue(record.isPolicyChange)
+        XCTAssertEqual(ChangeLog.importRecord(count: 3, settings: settings, now: june1, calendar: calendar)?.note,
+                       "Import aus myTime: 3 Tage")
+        XCTAssertNil(ChangeLog.importRecord(count: 0, settings: settings, now: june1, calendar: calendar))
+        XCTAssertNil(ChangeLog.importRecord(count: 2, settings: .default, now: june1, calendar: calendar))
+    }
+
+    func testUniqueFileNameAndFrozenJobName() {
+        var statement = referenceStatement()
+        XCTAssertEqual(statement.uniqueFileName(extension: "pdf", calendar: calendar),
+                       "Toki-Nachweis-2027-05-v1-20270601-1200.pdf")
+        XCTAssertEqual(statement.headerJobName, "", "the reference month has no job name")
+        statement.header = "Arbeitszeitnachweis Mai 2027 · Montage · Nord · Soll Mo–Fr 8:00 h (40:00 h/Woche) · "
+            + "Feiertage Bayern · Anfangssaldo +40:00 h"
+        XCTAssertEqual(statement.headerJobName, "Montage · Nord")
+        statement.header = "Arbeitszeitnachweis Mai 2027 · Feiertage Bayern · Anfangssaldo 0:00 h"
+        XCTAssertEqual(statement.headerJobName, "")
+    }
 }

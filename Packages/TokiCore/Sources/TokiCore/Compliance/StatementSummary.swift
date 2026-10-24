@@ -27,6 +27,24 @@ extension MonthStatement {
         String(format: "Toki-Nachweis-%04d-%02d-v%d.", month.year, month.month, revision) + ext
     }
 
+    /// "Toki-Nachweis-2027-05-v1-20270601-1200.pdf": used when the plain name is already taken in
+    /// the archive folder by a different file (e.g. another device's revision), so nothing is overwritten.
+    public func uniqueFileName(extension ext: String, calendar: Calendar = .current) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: createdAt)
+        return String(format: "Toki-Nachweis-%04d-%02d-v%d-%04d%02d%02d-%02d%02d.", month.year, month.month, revision,
+                      parts.year ?? 0, parts.month ?? 0, parts.day ?? 0, parts.hour ?? 0, parts.minute ?? 0) + ext
+    }
+
+    /// The job name as frozen in `header` ("" when there was none): what lies between the title
+    /// and the generated parts (schedule, holidays, opening balance).
+    public var headerJobName: String {
+        var parts = Array(header.components(separatedBy: " · ").dropFirst())
+        guard parts.count >= 2 else { return "" }
+        parts.removeLast(2) // holidays, opening balance
+        if let last = parts.last, last.hasPrefix("Soll "), last.hasSuffix("/Woche)") { parts.removeLast() }
+        return parts.joined(separator: " · ")
+    }
+
     /// Day of the reminder and the deadline of the close: `reminderDay` of the following month.
     public var dueDate: LocalDate { StatementReport.dueDate(month: month, reminderDay: rules.reminderDay) }
 

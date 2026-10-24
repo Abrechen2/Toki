@@ -62,6 +62,32 @@ public enum ChangeLog {
         }.reversed()
     }
 
+    /// Dates whose stored content differs between `before` and `records` (a blank day = not stored).
+    public static func changedDates(before: [LocalDate: DayRecord], after records: [DayRecord]) -> [LocalDate] {
+        var latest: [LocalDate: DayRecord] = [:]
+        for record in records { latest[record.date] = record }
+        return latest.values.filter { record in
+            before[record.date].flatMap { $0.isBlank ? nil : $0 } != (record.isBlank ? nil : record)
+        }.map(\.date).sorted()
+    }
+
+    /// `statements` with every confirmed statement of a month after a changed date invalidated.
+    public static func invalidated(_ statements: [MonthStatement], before: [LocalDate: DayRecord],
+                                   after records: [DayRecord]) -> [MonthStatement] {
+        guard !statements.isEmpty else { return statements }
+        return changedDates(before: before, after: records).reduce(statements) {
+            StatementReport.invalidate(statements: $0, changedDate: $1)
+        }
+    }
+
+    /// One note record for an import that changed `count` days; nil without the mode or changes.
+    /// Imports are logged as a whole, not day by day (ruling R25).
+    public static func importRecord(count: Int, settings: Settings, now: Date, calendar: Calendar) -> ChangeRecord? {
+        guard settings.compliance != nil, count > 0 else { return nil }
+        return ChangeRecord(at: now, date: LocalDate(date: now, calendar: calendar), before: nil, after: nil,
+                            note: "Import aus myTime: \(count) \(count == 1 ? "Tag" : "Tage")")
+    }
+
     /// German description of what changed in the rules or the opening balance; empty when neither changed.
     public static func policyNote(old: CompliancePolicy?, new: CompliancePolicy?) -> String {
         var parts: [String] = []

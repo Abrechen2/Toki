@@ -107,6 +107,7 @@ final class AutoBackup {
     /// for it. Without a folder nothing is written; `archiveWarning` then says so.
     func archive(_ statement: MonthStatement, pdf: Data) {
         let name = statement.fileName(extension: "pdf")
+        let fallback = statement.uniqueFileName(extension: "pdf")
         guard statement.rules.archiveStatements, isEnabled, !archivedNames.contains(name), !archiving.contains(name)
         else { return }
         let folder: URL
@@ -119,7 +120,7 @@ final class AutoBackup {
         archiving.insert(name)
         let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Toki statement")
         Task.detached(priority: .utility) {
-            let result = Result { try Self.writeStatement(pdf, name: name, to: folder) }
+            let result = Result { try Self.writeStatement(pdf, name: name, fallback: fallback, to: folder) }
             await MainActor.run {
                 self.archiving.remove(name)
                 UIApplication.shared.endBackgroundTask(backgroundTask)
@@ -154,8 +155,10 @@ final class AutoBackup {
         return String(localized: "Nicht im Sicherungsordner abgelegt: \(reason). Die Version bleibt in Toki gespeichert.")
     }
 
-    /// Never replaces a file: an existing one with the same name is the same revision.
-    nonisolated private static func writeStatement(_ data: Data, name: String, to folder: URL) throws {
+    /// Never replaces a file. When `name` is taken by a different file (another device, a restore),
+    /// the PDF goes under `fallback`, which adds the creation time; an existing fallback file or
+    /// identical content counts as written.
+    nonisolated private static func writeStatement(_ data: Data, name: String, fallback: String, to folder: URL) throws {
         guard folder.startAccessingSecurityScopedResource() else {
             throw CocoaError(.fileReadNoPermission)
         }
@@ -166,8 +169,13 @@ final class AutoBackup {
             throw CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: directory.path])
         }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let target = directory.appendingPathComponent(name)
-        if FileManager.default.fileExists(atPath: target.path) { return }
+        var target = directory.appendingPathComponent(name)
+        if FileManager.default.fileExists(atPath: target.path) {
+            if FileManager.default.contents(atPath: target.path) == data { return }
+            target = directory.appendingPathComponent(fallback)
+            // Revision and creation minute identify the statement: this one is archived already.
+            if FileManager.default.fileExists(atPath: target.path) { return }
+        }
         var coordinationError: NSError?
         var writeError: Error?
         NSFileCoordinator().coordinate(writingItemAt: target, options: [], error: &coordinationError) { url in

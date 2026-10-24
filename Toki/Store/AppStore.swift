@@ -245,14 +245,17 @@ final class AppStore {
     /// Merges imported days (same date replaced, credits kept) and optionally takes the import's
     /// settings — saved together, so a failure never leaves half an import.
     func applyImport(_ imported: MyTimeImport, takeSettings: Bool) {
+        // Captured before the merge replaces `days`, so the journal sees what the import changed.
+        let before = days
         let merged = DayMerge.merge(existing: sortedDays, incoming: imported.days)
         days = Dictionary(merged.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
-        let before = days
         if takeSettings { settings = imported.settings }
         transaction {
             try replaceDayModels(merged)
             if takeSettings { try writeSettings(imported.settings) }
-            try journal(merged, before: before)
+            // Ruling R25: one note record for the whole import instead of one per day; confirmed
+            // statements after any changed date are still invalidated.
+            try journal(merged, before: before, asImport: true)
         }
     }
 
@@ -469,18 +472,23 @@ final class AppStore {
         model.entries = record.entries.enumerated().map { EntryModel($1, order: $0) }
     }
 
-    /// Inside a transaction: logs documented days that changed after their end, and marks confirmed
-    /// statements of later months as no longer valid when an earlier day changed.
-    private func journal(_ records: [DayRecord], before: [LocalDate: DayRecord], now: Date = Date()) throws {
-        for record in ChangeLog.dayChanges(before: before, after: records, settings: settings, now: now,
-                                           calendar: .current) {
-            try insert(record)
+    /// Inside a transaction: logs documented days that changed after their end (an import as one
+    /// note record), and marks confirmed statements of later months as no longer valid when an
+    /// earlier day changed.
+    private func journal(_ records: [DayRecord], before: [LocalDate: DayRecord], asImport: Bool = false,
+                         now: Date = Date()) throws {
+        if asImport {
+            let count = ChangeLog.changedDates(before: before, after: records).count
+            if let record = ChangeLog.importRecord(count: count, settings: settings, now: now, calendar: .current) {
+                try insert(record)
+            }
+        } else {
+            for record in ChangeLog.dayChanges(before: before, after: records, settings: settings, now: now,
+                                               calendar: .current) {
+                try insert(record)
+            }
         }
-        guard !settings.statements.isEmpty else { return }
-        let changed = records.filter { before[$0.date].flatMap { $0.isBlank ? nil : $0 } != ($0.isBlank ? nil : $0) }
-        let statements = changed.reduce(settings.statements) {
-            StatementReport.invalidate(statements: $0, changedDate: $1.date)
-        }
+        let statements = ChangeLog.invalidated(settings.statements, before: before, after: records)
         guard statements != settings.statements else { return }
         settings.statements = statements
         try writeSettings(settings)
