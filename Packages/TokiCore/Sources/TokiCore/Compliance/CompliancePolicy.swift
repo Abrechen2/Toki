@@ -124,6 +124,14 @@ public struct CompliancePolicy: Codable, Hashable, Sendable {
 
     public func documents(_ date: LocalDate) -> Bool { version(on: date) != nil }
 
+    /// Whether the mode documents at least one day of `period`, e.g. a shown year.
+    public func documentsAny(in period: ClosedRange<LocalDate>) -> Bool {
+        versions.contains { version in
+            !version.isEmptySpan && version.documentationFrom <= period.upperBound
+                && (version.until.map { $0 >= period.lowerBound } ?? true)
+        }
+    }
+
     public func governsAccount(_ date: LocalDate) -> Bool {
         guard let version = version(on: date) else { return false }
         return date >= version.accountRulesFrom

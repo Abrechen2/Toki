@@ -57,7 +57,9 @@ struct OverviewView: View {
                     countRow("Kind krank", Calculator.count(.childSick, in: days))
                     countRow("Feiertage", Calculator.count(.publicHoliday, in: days))
                     countRow("Sonderurlaub", Calculator.count(.specialLeave, in: days))
-                    countRow("Überstundenabbau", Calculator.count(.overtimeReduction, in: days))
+                    // Already localized: "Ausgleichstag" in a documented year.
+                    LabeledContent(EntryKind.overtimeReduction.name(documented: documented),
+                                   value: "\(Calculator.count(.overtimeReduction, in: days))")
                 }
             }
             .navigationTitle("Übersicht")
@@ -67,6 +69,11 @@ struct OverviewView: View {
                 }
             }
         }
+    }
+
+    /// The shown year uses the documentation mode's names when the mode documents any day of it.
+    private var documented: Bool {
+        store.settings.compliance?.documentsAny(in: LocalDate(year, 1, 1)...LocalDate(year, 12, 31)) ?? false
     }
 
     private func countRow(_ title: LocalizedStringKey, _ count: Int) -> some View {

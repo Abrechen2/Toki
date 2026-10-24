@@ -76,7 +76,7 @@ enum PDFExporter {
             }
             let event = entry.kind == .work ? (store.category(entry.categoryID)?.name ?? "")
                 : entry.kind == .separateTime ? "\(store.category(entry.categoryID)?.name ?? entry.kind.localizedName) (getrennt)"
-                : entry.kind.localizedName
+                : entry.kind.name(documented: store.settings.compliance?.documents(day.date) == true)
             result.append((index == 0 ? [date] + dayValues : ["", "", "", ""]) + [times, event, entry.note])
         }
         if let credit = day.credit {

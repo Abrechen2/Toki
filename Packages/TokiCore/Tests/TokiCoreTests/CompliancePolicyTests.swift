@@ -142,6 +142,21 @@ final class CompliancePolicyTests: XCTestCase {
         XCTAssertTrue(policy.governsAccount(LocalDate(2027, 1, 1)))
     }
 
+    /// Whether a shown period (e.g. the overview's year) uses the mode's names (W7).
+    func testDocumentsAnyDayOfAPeriod() {
+        var policy = policy()
+        let year2026 = LocalDate(2026, 1, 1)...LocalDate(2026, 12, 31)
+        XCTAssertTrue(policy.documentsAny(in: year2026), "from 01.11.2026")
+        XCTAssertFalse(policy.documentsAny(in: LocalDate(2025, 1, 1)...LocalDate(2025, 12, 31)))
+        policy.switchOff(today: LocalDate(2027, 3, 10))
+        XCTAssertTrue(policy.documentsAny(in: LocalDate(2027, 1, 1)...LocalDate(2027, 12, 31)))
+        XCTAssertFalse(policy.documentsAny(in: LocalDate(2027, 3, 10)...LocalDate(2027, 12, 31)))
+        XCTAssertFalse(CompliancePolicy(versions: [
+            PolicyVersion(documentationFrom: LocalDate(2027, 5, 2), accountRulesFrom: LocalDate(2027, 5, 2),
+                          until: LocalDate(2027, 5, 1)),
+        ]).documentsAny(in: year2026.lowerBound...LocalDate(2027, 12, 31)), "empty version")
+    }
+
     func testSwitchOffEndsVersionOnly() {
         var policy = policy()
         policy.switchOff(today: LocalDate(2027, 3, 10))
