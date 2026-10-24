@@ -154,7 +154,13 @@ private struct MonthCloseList: View {
                     NavigationLink {
                         MonthCloseView(month: month)
                     } label: {
-                        LabeledContent(DateText.monthYear(month), value: status(month))
+                        let status = store.closeStatus(of: month)
+                        LabeledContent {
+                            Text(Self.text(status))
+                                .foregroundStyle(status.isOverdue ? Theme.negative : Theme.secondaryText)
+                        } label: {
+                            Text(DateText.monthYear(month))
+                        }
                     }
                     .accessibilityIdentifier("close-\(month.iso.prefix(7))")
                 }
@@ -166,18 +172,16 @@ private struct MonthCloseList: View {
         }
     }
 
-    private func status(_ month: LocalDate) -> String {
-        guard let latest = store.latestStatement(of: month) else {
-            let reminderDay = store.settings.compliance?.rules(forMonth: month)?.reminderDay ?? 5
-            return String(localized: "offen · fällig bis \(DateText.dayMonth(StatementReport.dueDate(month: month, reminderDay: reminderDay)))")
+    static func text(_ status: CloseStatus) -> String {
+        switch status {
+        case .open(let due): return String(localized: "offen · fällig bis \(DateText.dayMonth(due))")
+        case .overdue(nil, let since): return String(localized: "überfällig seit \(DateText.dayMonth(since))")
+        case .overdue(let revision?, let since):
+            return String(localized: "V\(revision) erstellt · überfällig seit \(DateText.dayMonth(since))")
+        case .created(let revision): return String(localized: "V\(revision) erstellt")
+        case .sent(let revision, let on): return String(localized: "V\(revision) gesendet \(DateText.dayMonth(on))")
+        case .confirmed(let revision, let on): return String(localized: "V\(revision) bestätigt \(DateText.dayMonth(on))")
+        case .invalidated: return String(localized: "Bestätigung ungültig")
         }
-        if latest.isInvalidated { return String(localized: "Bestätigung ungültig") }
-        if let confirmed = latest.confirmedAt {
-            return String(localized: "V\(latest.revision) bestätigt \(DateText.dayMonth(LocalDate(date: confirmed, calendar: .current)))")
-        }
-        if let sent = latest.sentAt {
-            return String(localized: "V\(latest.revision) gesendet \(DateText.dayMonth(LocalDate(date: sent, calendar: .current)))")
-        }
-        return String(localized: "V\(latest.revision) erstellt")
     }
 }

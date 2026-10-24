@@ -5320,6 +5320,36 @@
           }
         }
       }
+    },
+    "überfällig seit %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "overdue since %@"
+          }
+        }
+      }
+    },
+    "V%lld erstellt · überfällig seit %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V%lld created · overdue since %@"
+          }
+        }
+      }
+    },
+    "%@ · überfällig seit %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · overdue since %2$@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

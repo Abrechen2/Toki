@@ -4,6 +4,8 @@ import TokiCore
 /// Soll / Gutschrift / Saldo of the month, the split of the credit and the account before and after.
 struct MonthCloseSummary: View {
     let statement: MonthStatement
+    /// Overdue months say so in the header instead of the due date.
+    var status: CloseStatus? = nil
 
     var body: some View {
         let totals = statement.totals
@@ -20,7 +22,13 @@ struct MonthCloseSummary: View {
             LabeledContent("Zeitkonto", value: "\(StatementFormat.signed(statement.openingBalanceSeconds)) → \(StatementFormat.signed(statement.closingBalanceSeconds))")
                 .accessibilityIdentifier("closeAccount")
         } header: {
-            Text("\(DateText.monthYear(statement.month)) · fällig bis \(DateText.dayMonth(statement.dueDate))")
+            if case .overdue(_, let since)? = status {
+                Text("\(DateText.monthYear(statement.month)) · überfällig seit \(DateText.dayMonth(since))")
+                    .foregroundStyle(Theme.negative)
+                    .accessibilityIdentifier("closeOverdue")
+            } else {
+                Text("\(DateText.monthYear(statement.month)) · fällig bis \(DateText.dayMonth(statement.dueDate))")
+            }
         }
     }
 }

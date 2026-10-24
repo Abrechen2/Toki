@@ -161,6 +161,10 @@ extension View {
     }
 }
 
+extension CloseStatus {
+    var isOverdue: Bool { if case .overdue = self { true } else { false } }
+}
+
 enum TimeOfDay {
     /// DatePicker binding for seconds from midnight on `date`. Sets hour/minute instead of adding
     /// seconds, so DST change days show the right time; values past midnight wrap.

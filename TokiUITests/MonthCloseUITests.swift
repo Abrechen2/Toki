@@ -15,6 +15,12 @@ final class MonthCloseUITests: XCTestCase {
     func testCloseMonth() throws {
         let export = try folder("export"), backup = try folder("backup")
         let app = launch(["TOKI_EXPORT_DIR": export.path, "TOKI_BACKUP_FOLDER": backup.path])
+        // Due on the 5th (neutral reminder day): after that, last month is overdue (owner decision D2).
+        app.tabBars.buttons["Export"].tap()
+        let listRow = app.buttons["close-\(Self.lastMonthKey)"]
+        XCTAssertTrue(listRow.waitForExistence(timeout: 5))
+        let pastDue = Calendar(identifier: .gregorian).component(.day, from: Date()) > 5
+        XCTAssertTrue(listRow.label.contains(pastDue ? "überfällig seit" : "fällig bis"), listRow.label)
         openClose(app)
 
         app.buttons["createStatement"].tap()
@@ -39,6 +45,7 @@ final class MonthCloseUITests: XCTestCase {
         let sent = app.staticTexts["sentDate"]
         XCTAssertTrue(sent.waitForExistence(timeout: 5))
         XCTAssertEqual(sent.label, Self.dayMonth(Date()))
+        XCTAssertFalse(app.staticTexts["closeOverdue"].exists, "sent: no longer overdue")
 
         // Change a day of the closed month afterwards: a weekday in its middle gets a vacation day.
         app.tabBars.buttons["Monat"].tap()

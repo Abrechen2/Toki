@@ -25,7 +25,7 @@ struct MonthCloseView: View {
     var body: some View {
         List {
             if let shown {
-                MonthCloseSummary(statement: shown)
+                MonthCloseSummary(statement: shown, status: store.closeStatus(of: month))
                 warnings
                 MonthCloseCheck(statement: shown)
             }

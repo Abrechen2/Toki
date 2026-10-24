@@ -46,6 +46,39 @@ final class StatementCloseTests: XCTestCase {
                        HandedInStatement(month: may, on: LocalDate(2027, 6, 3), confirmed: true))
     }
 
+    /// Owner decision D2: a month not sent by its due date is overdue from the next day on.
+    func testCloseStatusMarksOverdueMonths() {
+        let settings = ReferenceMonth.make().0
+        func status(_ latest: MonthStatement?, today: LocalDate) -> CloseStatus {
+            StatementReport.closeStatus(month: may, latest: latest, settings: settings, homeZone: berlin, today: today)
+        }
+        // Reminder day 5 (neutral default): due 05.06.
+        XCTAssertEqual(status(nil, today: LocalDate(2027, 6, 5)), .open(due: LocalDate(2027, 6, 5)))
+        XCTAssertEqual(status(nil, today: LocalDate(2027, 6, 6)), .overdue(revision: nil, since: LocalDate(2027, 6, 6)))
+
+        var created = referenceStatement()
+        XCTAssertEqual(status(created, today: LocalDate(2027, 6, 2)), .created(revision: 1))
+        XCTAssertEqual(status(created, today: LocalDate(2027, 6, 20)), .overdue(revision: 1, since: LocalDate(2027, 6, 6)))
+
+        created.sentAt = Timeline.instant(t(23, 30), on: LocalDate(2027, 6, 10), zone: berlin)
+        XCTAssertEqual(status(created, today: LocalDate(2027, 6, 20)), .sent(revision: 1, on: LocalDate(2027, 6, 10)),
+                       "sent late is no longer overdue")
+        created.confirmedAt = Timeline.instant(t(9), on: LocalDate(2027, 6, 12), zone: berlin)
+        XCTAssertEqual(status(created, today: LocalDate(2027, 6, 20)), .confirmed(revision: 1, on: LocalDate(2027, 6, 12)))
+        created.invalidatedBy = LocalDate(2027, 4, 2)
+        XCTAssertEqual(status(created, today: LocalDate(2027, 6, 20)), .invalidated)
+
+        // Version 2 not sent yet while version 1 was: a correction, not overdue.
+        var handedIn = settings
+        var first = referenceStatement()
+        first.sentAt = Timeline.instant(t(9), on: LocalDate(2027, 6, 3), zone: berlin)
+        var second = referenceStatement()
+        second.revision = 2
+        handedIn.statements = [first, second]
+        XCTAssertEqual(StatementReport.closeStatus(month: may, latest: second, settings: handedIn, homeZone: berlin,
+                                                   today: LocalDate(2027, 6, 20)), .created(revision: 2))
+    }
+
     func testTotalsOfReferenceMonth() {
         let totals = referenceStatement().totals
         XCTAssertEqual(totals.target, t(110, 45))

@@ -55,7 +55,42 @@ extension MonthStatement {
     public var okWorkdays: Int { rows.filter { $0.legalWork != nil && $0.style != .violation }.count }
 }
 
+/// State of a month's close, as the export list shows it.
+public enum CloseStatus: Hashable, Sendable {
+    /// No statement yet, due date not passed.
+    case open(due: LocalDate)
+    /// Not sent by the due date; `since` is the day after it. `revision` of a statement created
+    /// but not sent, nil when none exists.
+    case overdue(revision: Int?, since: LocalDate)
+    case created(revision: Int)
+    case sent(revision: Int, on: LocalDate)
+    case confirmed(revision: Int, on: LocalDate)
+    /// Confirmed, then a day or the settings changed.
+    case invalidated
+}
+
 extension StatementReport {
+    /// The close state of `month` from its latest statement; dates of sending and confirming in the
+    /// home zone. A month not sent by its due date (reminder day of the month after) is overdue;
+    /// `settings.statements` tells whether an earlier revision was handed in.
+    public static func closeStatus(month: LocalDate, latest: MonthStatement?, settings: Settings, homeZone: TimeZone,
+                                   today: LocalDate) -> CloseStatus {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = homeZone
+        let reminderDay = latest?.rules.reminderDay ?? settings.compliance?.rules(forMonth: month)?.reminderDay ?? 5
+        let due = dueDate(month: month, reminderDay: reminderDay)
+        guard let latest else { return today > due ? .overdue(revision: nil, since: due.adding(days: 1)) : .open(due: due) }
+        if latest.isInvalidated { return .invalidated }
+        if let confirmed = latest.confirmedAt {
+            return .confirmed(revision: latest.revision, on: LocalDate(date: confirmed, calendar: calendar))
+        }
+        if let sent = latest.sentAt { return .sent(revision: latest.revision, on: LocalDate(date: sent, calendar: calendar)) }
+        // A correction (newer revision) of a month already handed in is not overdue.
+        let handedIn = settings.handedInStatement(covering: month, homeZone: homeZone) != nil
+        return today > due && !handedIn ? .overdue(revision: latest.revision, since: due.adding(days: 1))
+            : .created(revision: latest.revision)
+    }
+
     public static func monthTitle(_ month: LocalDate) -> String { "\(monthNames[month.month - 1]) \(month.year)" }
 
     public static func monthName(_ month: LocalDate) -> String { monthNames[month.month - 1] }

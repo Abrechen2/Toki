@@ -17,6 +17,12 @@ extension AppStore {
 
     func latestStatement(of month: LocalDate) -> MonthStatement? { statements(of: month).last }
 
+    /// Open, overdue, created, sent, confirmed or invalidated, for the list and the close screen.
+    func closeStatus(of month: LocalDate) -> CloseStatus {
+        StatementReport.closeStatus(month: month.firstOfMonth, latest: latestStatement(of: month), settings: settings,
+                                    homeZone: homeZone, today: LocalDate(date: Date(), calendar: homeCalendar))
+    }
+
     /// The statement as it would be created now (not stored).
     func draftStatement(of month: LocalDate, now: Date = Date()) -> MonthStatement {
         StatementReport.make(month: month, days: sortedDays, settings: settings, homeZone: homeZone,
