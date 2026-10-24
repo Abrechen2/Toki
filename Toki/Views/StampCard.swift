@@ -80,11 +80,11 @@ private struct RunningStampView: View {
     private var activityMenu: some View {
         Menu {
             ForEach([Activity.work, .travel, .meal], id: \.self) { activity in
-                Button(activity.stampName) { store.switchActivity(activity, at: Date()) }
+                Button(activity.localizedName) { store.switchActivity(activity, at: Date()) }
             }
         } label: {
             HStack(spacing: 4) {
-                Text(running.activity.stampName)
+                Text(running.activity.localizedName)
                 Image(systemName: "chevron.down").font(.caption2).accessibilityHidden(true)
             }
             .font(.subheadline)
@@ -113,16 +113,5 @@ private struct RunningStampView: View {
         guard !breaks.isEmpty else { return nil }
         return breaks.map { "\(HoursFormat.clock($0.startSeconds))–\(HoursFormat.clock($0.endSeconds))" }
             .joined(separator: ", ")
-    }
-}
-
-extension Activity {
-    /// Name on the stamping card.
-    var stampName: String {
-        switch self {
-        case .work: return String(localized: "Arbeit")
-        case .travel: return String(localized: "Reise passiv")
-        case .meal: return String(localized: "Geschäftsessen")
-        }
     }
 }

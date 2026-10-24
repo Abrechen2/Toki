@@ -18,16 +18,25 @@ struct DayEditorView: View {
     @State private var quickEnd = 16 * 3600 + 1800
     @State private var quickBreak = 0
     @State private var quickEntry = TimeEntry(kind: .work)
+    @State private var addingBreak = false
 
     var body: some View {
         NavigationStack {
             Form {
                 if let record {
-                    if record.entries.isEmpty {
-                        quickSection
+                    if documented {
+                        DocumentedSummarySection(record: previewRecord(record))
+                        TimelineSection(record: recordBinding(record), edit: { editing = EntryEditing(entry: $0, isNew: false) },
+                                        addBlock: { editing = EntryEditing(entry: newBlock(record), isNew: true) },
+                                        addBreak: { addingBreak = true },
+                                        addDayType: { editing = EntryEditing(entry: TimeEntry(kind: $0), isNew: true) })
+                    } else {
+                        if record.entries.isEmpty {
+                            quickSection
+                        }
+                        summary(record)
+                        entriesSection(record)
                     }
-                    summary(record)
-                    entriesSection(record)
                     creditSection
                     correctionSection
                     targetSection
@@ -42,8 +51,21 @@ struct DayEditorView: View {
                 }
             }
             .sheet(item: $editing) { editing in
-                EntryEditorView(date: date, entry: editing.entry, isNew: editing.isNew) { result in
-                    apply(result, isNew: editing.isNew)
+                if documented && TimelineBlock.isBlock(editing.entry) {
+                    BlockEditorView(date: date, entry: editing.entry, isNew: editing.isNew) { result in
+                        apply(result, isNew: editing.isNew)
+                    }
+                } else {
+                    EntryEditorView(date: date, entry: editing.entry, isNew: editing.isNew, documented: documented) { result in
+                        apply(result, isNew: editing.isNew)
+                    }
+                }
+            }
+            .sheet(isPresented: $addingBreak) {
+                if let record {
+                    BreakEditorView(record: record, preferredStart: store.settings.compliance?.version(on: date)?.rules.autoBreakStartSeconds) {
+                        self.record = $0
+                    }
                 }
             }
             .onAppear(perform: load)
@@ -215,6 +237,28 @@ struct DayEditorView: View {
         copy.credit = creditOn ? Credit(note: creditNote, days: creditDays) : nil
         copy.vacationCorrection = correctionDays == 0 ? nil : VacationCorrection(days: correctionDays, note: correctionNote)
         return copy
+    }
+
+    /// Documented days show the timeline instead of the quick section and the plain entry list.
+    private var documented: Bool { store.settings.compliance?.documents(date) == true }
+
+    private func recordBinding(_ fallback: DayRecord) -> Binding<DayRecord> {
+        Binding(get: { record ?? fallback }, set: { record = $0 })
+    }
+
+    /// A new block starts where the last one ended, or at the schedule's start; it is written down now,
+    /// in the iPhone's zone.
+    private func newBlock(_ record: DayRecord) -> TimeEntry {
+        let template = store.settings.schedule(on: date).workEntry(for: date)
+        let lastEnd = TimelineRow.rows(for: record).compactMap { row -> Date? in
+            if case .block(let block) = row { return block.end }
+            return nil
+        }.max()
+        let start = lastEnd.map { Timeline.seconds(of: $0, on: date, zone: .current) } ?? template.startSeconds ?? 8 * 3600
+        let end = lastEnd == nil ? (template.endSeconds ?? start + 3600) : start + 3600
+        var entry = TimeEntry(kind: .work, startSeconds: start, endSeconds: end)
+        entry.details = EntryDetails(startZoneID: TimeZone.current.identifier, recordedAt: Date())
+        return entry
     }
 
     private func newEntry(_ kind: EntryKind) -> TimeEntry {

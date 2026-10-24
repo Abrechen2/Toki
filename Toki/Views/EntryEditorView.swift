@@ -6,12 +6,16 @@ struct EntryEditorView: View {
     @Environment(AppStore.self) private var store
     let date: LocalDate
     let isNew: Bool
+    /// Documented days edit blocks elsewhere; here they offer only the day types.
+    let documented: Bool
     let onSave: (TimeEntry) -> Void
     @State private var entry: TimeEntry
 
-    init(date: LocalDate, entry: TimeEntry, isNew: Bool, onSave: @escaping (TimeEntry) -> Void) {
+    init(date: LocalDate, entry: TimeEntry, isNew: Bool, documented: Bool = false,
+         onSave: @escaping (TimeEntry) -> Void) {
         self.date = date
         self.isNew = isNew
+        self.documented = documented
         self.onSave = onSave
         _entry = State(initialValue: entry)
     }
@@ -21,8 +25,8 @@ struct EntryEditorView: View {
             Form {
                 Picker("Eintragstyp", selection: kindBinding) {
                     // Separate time is not chosen directly; it follows from the category.
-                    ForEach(EntryKind.legacyPickable, id: \.self) { kind in
-                        Label(kind.localizedName, systemImage: kind.symbol).tag(kind)
+                    ForEach(pickable, id: \.self) { kind in
+                        Label(kind.name(documented: documented), systemImage: kind.symbol).tag(kind)
                     }
                 }
                 if entry.kind.hasTimes {
@@ -73,14 +77,29 @@ struct EntryEditorView: View {
     /// Day types carry no times; work times go through the core's overnight rule.
     private var normalized: TimeEntry {
         guard entry.kind.hasTimes else {
-            return TimeEntry(id: entry.id, kind: entry.kind, note: entry.note, dayFraction: entry.dayFraction)
+            var dayType = TimeEntry(id: entry.id, kind: entry.kind, note: entry.note, dayFraction: entry.dayFraction)
+            dayType.details = entry.details
+            return dayType
         }
         var result = TimeEntry.work(start: entry.startSeconds ?? 8 * 3600, end: entry.endSeconds ?? 8 * 3600,
                                     breakSeconds: entry.breakSeconds, note: entry.note)
         result.id = entry.id
         result.kind = entry.kind
         result.categoryID = entry.categoryID
+        // Facts of the documentation mode stay; positioned breaks only while the plain total still matches them.
+        result.details = entry.details
+        if let breaks = entry.details?.breaks, breaks.reduce(0, { $0 + $1.seconds }) != entry.breakSeconds {
+            result.details?.breaks = nil
+        }
         return result
+    }
+
+    /// The offered kinds, plus the entry's own kind when it is not among them (e.g. passive travel),
+    /// so the picker always shows what is stored.
+    private var pickable: [EntryKind] {
+        let base = documented ? EntryKind.legacyPickable.filter { !$0.hasTimes } : EntryKind.legacyPickable
+        let current = kindBinding.wrappedValue
+        return base.contains(current) ? base : base + [current]
     }
 
     /// Shows separate time as "Arbeit"; choosing another type drops the category.

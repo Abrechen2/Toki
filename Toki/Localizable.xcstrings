@@ -3600,6 +3600,376 @@
           }
         }
       }
+    },
+    "Art": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type"
+          }
+        }
+      }
+    },
+    "automatisch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "automatic"
+          }
+        }
+      }
+    },
+    "Automatisch eingetragene Pausen zählen sofort, bleiben aber als unbestätigt markiert, bis du sie bestätigst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breaks added automatically count at once but stay marked as unconfirmed until you confirm them."
+          }
+        }
+      }
+    },
+    "Bestätigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm"
+          }
+        }
+      }
+    },
+    "bis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "to"
+          }
+        }
+      }
+    },
+    "Block": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block"
+          }
+        }
+      }
+    },
+    "Die Pause muss innerhalb eines Arbeitsblocks liegen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The break must lie within a work block."
+          }
+        }
+      }
+    },
+    "Eine Pause mit Uhrzeit ersetzt die Pause ohne Uhrzeit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A break with times replaces the break without times."
+          }
+        }
+      }
+    },
+    "Ende offen (läuft noch)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open end (still running)"
+          }
+        }
+      }
+    },
+    "Geschäftsessen zählen immer als Arbeitszeit nach ArbZG.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Business meals always count as working time under the ArbZG."
+          }
+        }
+      }
+    },
+    "Lücke %@–%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gap %@–%@"
+          }
+        }
+      }
+    },
+    "Lücke %@–%@ · Pause": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gap %@–%@ · break"
+          }
+        }
+      }
+    },
+    "Lücke %@–%@ · keine Pause": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gap %@–%@ · no break"
+          }
+        }
+      }
+    },
+    "Nur wenn die Reise selbst Arbeit ist, etwa selbst gefahren oder unterwegs gearbeitet. Passive Reise wird nach den Regeln des Arbeitgebers gutgeschrieben.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only when the travel itself is work, e.g. you drove yourself or worked on the way. Passive travel is credited according to the employer's rules."
+          }
+        }
+      }
+    },
+    "Ort, z. B. Büro oder Kunde": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place, e.g. office or customer"
+          }
+        }
+      }
+    },
+    "Pause hinzufügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add break"
+          }
+        }
+      }
+    },
+    "Pause %@–%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break %@–%@"
+          }
+        }
+      }
+    },
+    "Pause %@ ohne Uhrzeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break %@ without times"
+          }
+        }
+      }
+    },
+    "Pausen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breaks"
+          }
+        }
+      }
+    },
+    "Pause ohne Uhrzeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break without times"
+          }
+        }
+      }
+    },
+    "Pause von": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break from"
+          }
+        }
+      }
+    },
+    "Reise passiv %@, gutgeschrieben %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passive travel %@, credited %@"
+          }
+        }
+      }
+    },
+    "Tagesart": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day type"
+          }
+        }
+      }
+    },
+    "Zählt als Arbeitszeit (ArbZG)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counts as working time (ArbZG)"
+          }
+        }
+      }
+    },
+    "Zeiten in der Zeitzone des iPhones (%@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Times in the iPhone's time zone (%@)."
+          }
+        }
+      }
+    },
+    "Zeiten in Ortszeit; die Zeitzone kommt vom iPhone und ist pro Block änderbar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Times in local time; the time zone comes from the iPhone and can be changed per block."
+          }
+        }
+      }
+    },
+    "Zeitleiste": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timeline"
+          }
+        }
+      }
+    },
+    "Zeitzone": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time zone"
+          }
+        }
+      }
+    },
+    "Zeitzone Beginn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start time zone"
+          }
+        }
+      }
+    },
+    "Zeitzone Ende": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End time zone"
+          }
+        }
+      }
+    },
+    "Neuer Block": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New block"
+          }
+        }
+      }
+    },
+    "Ausgleichstag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compensation day"
+          }
+        }
+      }
+    },
+    "zählt als Arbeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "counts as work"
+          }
+        }
+      }
+    },
+    "zählt als Arbeitszeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "counts as working time"
+          }
+        }
+      }
+    },
+    "Stadt oder Region": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "City or region"
+          }
+        }
+      }
+    },
+    "Arbeit ArbZG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work ArbZG"
+          }
+        }
+      }
+    },
+    "Saldo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balance"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

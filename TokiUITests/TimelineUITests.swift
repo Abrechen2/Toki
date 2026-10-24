@@ -1,0 +1,141 @@
+import XCTest
+
+/// Documentation mode: a past day built from three blocks in two time zones (work abroad,
+/// passive travel home, work after arrival) shows legal working time and credit separately.
+final class TimelineUITests: XCTestCase {
+    func testMixedTravelDay() {
+        let day = Self.testDay
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchEnvironment = ["TOKI_COMPLIANCE": "1", "TOKI_COMPLIANCE_FROM": Self.iso(day)]
+        app.launch()
+
+        let row = app.buttons["day-\(Self.iso(day))"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        reveal(row, in: app)
+        row.tap()
+        XCTAssertTrue(app.buttons["addBlock"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["quickWorkday"].exists, "documented days use the timeline")
+
+        addBlock(app, kind: nil, start: (8, 0), startZone: "Asia/Dubai", end: (12, 0), endZone: nil)
+        addBlock(app, kind: "Reise passiv", start: (12, 0), startZone: "Asia/Dubai", end: (19, 30),
+                 endZone: "Europe/Berlin")
+        addBlock(app, kind: nil, start: (19, 45), startZone: nil, end: (21, 0), endZone: nil)
+
+        let travel = Self.travelSeconds(on: day)
+        let credit = Self.format(5 * 3600 + 15 * 60 + travel)
+        XCTAssertEqual(app.staticTexts["dayLegalWork"].label, "5h 15m")
+        XCTAssertEqual(app.staticTexts["dayCredit"].label, credit)
+        snapshot(app, "timeline-travel-day")
+        app.buttons["Sichern"].tap()
+
+        reveal(row, in: app)
+        row.tap()
+        XCTAssertTrue(app.staticTexts["dayLegalWork"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["dayLegalWork"].label, "5h 15m")
+        XCTAssertEqual(app.staticTexts["dayCredit"].label, credit)
+    }
+
+    func testLegacyDayKeepsQuickSection() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        let row = app.buttons["day-\(Self.iso(Date()))"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(app.buttons["quickWorkday"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["addBlock"].exists)
+    }
+
+    // MARK: Steps
+
+    private func addBlock(_ app: XCUIApplication, kind: String?, start: (Int, Int), startZone: String?,
+                          end: (Int, Int), endZone: String?) {
+        let add = app.buttons["addBlock"]
+        reveal(add, in: app)
+        add.tap()
+        XCTAssertTrue(app.buttons["blockKind"].waitForExistence(timeout: 5))
+        if let kind {
+            app.buttons["blockKind"].tap()
+            app.buttons[kind].firstMatch.tap()
+        }
+        if let startZone { chooseZone(app, "blockStartZone", startZone) }
+        setTime(app, "blockStart", start)
+        if let endZone { chooseZone(app, "blockEndZone", endZone) }
+        setTime(app, "blockEnd", end)
+        app.buttons["blockSave"].tap()
+        XCTAssertTrue(app.buttons["addBlock"].waitForExistence(timeout: 5))
+    }
+
+    private func chooseZone(_ app: XCUIApplication, _ id: String, _ zone: String) {
+        let button = app.buttons[id]
+        reveal(button, in: app)
+        button.tap()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText(String(zone.split(separator: "/").last!))
+        let cell = app.buttons["zone-\(zone)"]
+        XCTAssertTrue(cell.waitForExistence(timeout: 5))
+        cell.tap()
+        XCTAssertTrue(app.buttons["blockSave"].waitForExistence(timeout: 5))
+    }
+
+    /// Compact time picker: the tap opens hour and minute wheels in a popover.
+    private func setTime(_ app: XCUIApplication, _ id: String, _ time: (Int, Int)) {
+        let picker = app.datePickers[id]
+        reveal(picker, in: app)
+        picker.tap()
+        let hour = app.pickerWheels.element(boundBy: 0)
+        XCTAssertTrue(hour.waitForExistence(timeout: 5))
+        hour.adjust(toPickerWheelValue: String(format: "%02d", time.0))
+        app.pickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: String(format: "%02d", time.1))
+        app.buttons["PopoverDismissRegion"].tap()
+        XCTAssertTrue(app.buttons["blockSave"].waitForExistence(timeout: 5))
+    }
+
+    /// The Form is lazy: scroll until the element is on screen.
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+        var tries = 0
+        while !(element.exists && element.isHittable) && tries < 8 {
+            app.swipeUp()
+            tries += 1
+        }
+    }
+
+    // MARK: Expected values
+
+    /// Yesterday when it is in the current month (a past day), otherwise today.
+    private static var testDay: Date {
+        let calendar = Calendar.current
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: Date())!
+        return calendar.component(.month, from: yesterday) == calendar.component(.month, from: Date()) ? yesterday : Date()
+    }
+
+    /// 12:00 in Dubai to 19:30 in Berlin on `day`; depends on Berlin's daylight saving time.
+    private static func travelSeconds(on day: Date) -> Int {
+        let parts = Calendar.current.dateComponents([.year, .month, .day], from: day)
+        func instant(_ hour: Int, _ minute: Int, _ zone: String) -> Date {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: zone)!
+            return calendar.date(from: DateComponents(year: parts.year, month: parts.month, day: parts.day,
+                                                      hour: hour, minute: minute))!
+        }
+        return Int(instant(19, 30, "Europe/Berlin").timeIntervalSince(instant(12, 0, "Asia/Dubai")))
+    }
+
+    private static func format(_ seconds: Int) -> String {
+        String(format: "%dh %02dm", seconds / 3600, seconds % 3600 / 60)
+    }
+
+    private static func iso(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
+    private func snapshot(_ app: XCUIApplication, _ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] else { return }
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
+    }
+}

@@ -64,13 +64,15 @@ struct TokiApp: App {
                                              since: office.count > 3 ? Date().addingTimeInterval(-60) : nil)
             store.saveSettings(settings)
         }
-        // UI tests: documentation mode from today with the automatic break at 12:00.
+        // UI tests: documentation mode from today (or TOKI_COMPLIANCE_FROM, yyyy-MM-dd) with the
+        // automatic break at 12:00.
         if inMemory, ProcessInfo.processInfo.environment["TOKI_COMPLIANCE"] == "1" {
             var settings = store.settings
             var rules = ComplianceRules()
             rules.autoBreakStartSeconds = 43200
+            let from = ProcessInfo.processInfo.environment["TOKI_COMPLIANCE_FROM"].flatMap(LocalDate.init(iso:)) ?? .today()
             settings.compliance = CompliancePolicy(versions: [
-                PolicyVersion(documentationFrom: .today(), accountRulesFrom: .today(), rules: rules),
+                PolicyVersion(documentationFrom: from, accountRulesFrom: from, rules: rules),
             ])
             store.saveSettings(settings)
         }

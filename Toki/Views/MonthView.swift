@@ -107,7 +107,7 @@ struct DayRow: View {
                     Text(day.credit == nil ? "–" : "Kein Eintrag").foregroundStyle(Theme.secondaryText)
                 }
                 ForEach(day.entries) { entry in
-                    EntrySummary(entry: entry)
+                    EntrySummary(entry: entry, documented: store.settings.compliance?.documents(day.date) == true)
                 }
                 if let credit = day.credit {
                     let text = credit.note.isEmpty ? String(localized: "Urlaubstag-Gutschrift") : credit.note
@@ -143,6 +143,8 @@ struct DayRow: View {
 struct EntrySummary: View {
     @Environment(AppStore.self) private var store
     let entry: TimeEntry
+    /// Documented days use the documentation mode's names ("Ausgleichstag").
+    var documented = false
 
     var body: some View {
         if entry.kind.hasTimes, let start = entry.startSeconds {
@@ -182,7 +184,8 @@ struct EntrySummary: View {
                 Text(entry.note).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
             }
         } else {
-            let name = entry.dayFraction == 0.5 ? "½ \(entry.kind.localizedName)" : entry.kind.localizedName
+            let kindName = entry.kind.name(documented: documented)
+            let name = entry.dayFraction == 0.5 ? "½ \(kindName)" : kindName
             Label(entry.note.isEmpty ? name : "\(name) · \(entry.note)",
                   systemImage: entry.kind.symbol)
                 .font(.subheadline)

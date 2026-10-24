@@ -9,6 +9,8 @@ enum Theme {
     static let weekend = Color(red: 0xF0 / 255, green: 0x94 / 255, blue: 0x3A / 255)
     static let card = Color(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255)
     static let secondaryText = Color(red: 0xA1 / 255, green: 0xA1 / 255, blue: 0xA6 / 255)
+    /// Passive travel blocks in the timeline of documented days.
+    static let travel = Color(red: 0x9B / 255, green: 0x7B / 255, blue: 0xFF / 255)
 
     /// Palette for categories (index stored in `EntryCategory.colorIndex`).
     static let categoryColors: [Color] = [.red, .orange, .yellow, .green, .teal, .blue, .purple, .pink]
@@ -37,6 +39,11 @@ extension EntryKind {
         }
     }
 
+    /// The name on a day: documented days call a day of overtime reduction "Ausgleichstag".
+    func name(documented: Bool) -> String {
+        documented && self == .overtimeReduction ? String(localized: "Ausgleichstag") : localizedName
+    }
+
     var symbol: String {
         switch self {
         case .work: return "clock"
@@ -49,6 +56,25 @@ extension EntryKind {
         case .separateTime: return "tag"
         case .passiveTravel: return "airplane"
         case .replacementRest: return "bed.double"
+        }
+    }
+}
+
+extension Activity {
+    var localizedName: String {
+        switch self {
+        case .work: return String(localized: "Arbeit")
+        case .meal: return String(localized: "Geschäftsessen")
+        case .travel: return String(localized: "Reise passiv")
+        }
+    }
+
+    /// Bar colour in the timeline: work blue, travel violet, business meal orange.
+    var color: Color {
+        switch self {
+        case .work: return Theme.accent
+        case .meal: return Theme.weekend
+        case .travel: return Theme.travel
         }
     }
 }

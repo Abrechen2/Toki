@@ -1,0 +1,223 @@
+import SwiftUI
+import TokiCore
+
+/// Day summary of a documented day: target, working time by law, credit and balance.
+struct DocumentedSummarySection: View {
+    @Environment(AppStore.self) private var store
+    /// The day as it would be saved (credit and corrections applied).
+    let record: DayRecord
+
+    var body: some View {
+        let account = DayAccounting.account(record, settings: store.settings, homeZone: .current)
+        let delta = store.overtime(record)
+        Section("Zusammenfassung Tag") {
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
+                GridRow {
+                    SummaryValue(title: "Soll", value: HoursFormat.plain(store.target(record)), id: "dayTarget")
+                    SummaryValue(title: "Arbeit ArbZG", value: HoursFormat.plain(account.legalWorkSeconds), id: "dayLegalWork")
+                }
+                GridRow {
+                    SummaryValue(title: "Gutschrift", value: HoursFormat.plain(account.creditSeconds), id: "dayCredit")
+                    SummaryValue(title: "Saldo", value: HoursFormat.signed(delta), id: "dayDelta",
+                                 color: Theme.overtimeColor(delta))
+                }
+            }
+            if account.travelSeconds > 0 {
+                Text("Reise passiv \(HoursFormat.plain(account.travelSeconds)), gutgeschrieben \(HoursFormat.plain(account.creditedTravelSeconds))")
+                    .font(.caption).foregroundStyle(Theme.secondaryText)
+            }
+            if record.credit != nil {
+                Text("Gutschrift: +1 Urlaubstag, der Tag zählt 0 Überstunden.")
+                    .font(.caption).foregroundStyle(Theme.positive)
+            }
+        }
+    }
+}
+
+private struct SummaryValue: View {
+    let title: LocalizedStringKey
+    let value: String
+    let id: String
+    var color: Color = .primary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(Theme.secondaryText)
+            Text(value).font(.headline.monospacedDigit()).foregroundStyle(color).accessibilityIdentifier(id)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Timeline of a documented day: blocks with coloured bars, their breaks, free time between blocks
+/// and the gaps of a first-to-last location entry, which the user answers as work or pause.
+struct TimelineSection: View {
+    @Environment(AppStore.self) private var store
+    @Binding var record: DayRecord
+    let edit: (TimeEntry) -> Void
+    let addBlock: () -> Void
+    let addBreak: () -> Void
+    let addDayType: (EntryKind) -> Void
+
+    var body: some View {
+        let rows = TimelineRow.rows(for: record)
+        Section {
+            ForEach(rows) { row in
+                switch row {
+                case .block(let block): blockRow(block)
+                case .gap(let start, let end): gapRow(start, end)
+                case .other(let entry):
+                    Button { edit(entry) } label: { otherRow(entry).foregroundStyle(.primary) }
+                        .swipeActions { deleteButton(entry.id) }
+                }
+            }
+            HStack(spacing: 8) {
+                Button(action: addBlock) { Label("Block", systemImage: "plus") }
+                    .accessibilityIdentifier("addBlock")
+                Button(action: addBreak) { Label("Pause", systemImage: "plus") }
+                    .accessibilityIdentifier("addBreak")
+                    .disabled(!rows.contains { if case .block(let block) = $0 { return block.end != nil } else { return false } })
+                Menu {
+                    ForEach(EntryKind.legacyPickable.filter { !$0.hasTimes }, id: \.self) { kind in
+                        Button { addDayType(kind) } label: {
+                            Label(kind.name(documented: true), systemImage: kind.symbol)
+                        }
+                    }
+                } label: {
+                    Label("Tagesart", systemImage: "plus")
+                }
+                .accessibilityIdentifier("addDayType")
+            }
+            .buttonStyle(.bordered)
+            .font(.subheadline)
+            .lineLimit(1)
+        } header: {
+            Text("Zeitleiste")
+        } footer: {
+            Text("Zeiten in Ortszeit; die Zeitzone kommt vom iPhone und ist pro Block änderbar.")
+        }
+    }
+
+    private func blockRow(_ block: TimelineBlock) -> some View {
+        let entry = block.entry
+        return VStack(alignment: .leading, spacing: 6) {
+            Button { edit(entry) } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    RoundedRectangle(cornerRadius: 2).fill(block.activity.color).frame(width: 4)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(block.timeText).font(.subheadline.monospacedDigit())
+                        Text(subtitle(block)).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(2)
+                    }
+                    Spacer()
+                    if let net = block.netSeconds {
+                        Text(HoursFormat.plain(net)).font(.subheadline.monospacedDigit())
+                    } else {
+                        Text("Ende fehlt").font(.caption).foregroundStyle(Theme.weekend)
+                    }
+                }
+                .foregroundStyle(.primary)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("block-\(entry.id.uuidString)")
+            ForEach(Array((entry.details?.breaks ?? []).sorted { $0.startSeconds < $1.startSeconds }.enumerated()),
+                    id: \.offset) { _, pause in
+                breakRow(pause)
+            }
+            if entry.details?.breaks == nil, entry.breakSeconds > 0 {
+                indented(Text("Pause \(HoursFormat.plain(entry.breakSeconds)) ohne Uhrzeit"))
+            }
+            ForEach(Array((entry.details?.gaps ?? []).enumerated()), id: \.offset) { index, gap in
+                stayGapRow(gap, entryID: entry.id, index: index)
+            }
+            if entry.isUnconfirmedAutomatic, let reasons = entry.origin?.uncertain, !reasons.isEmpty, entry.endSeconds != nil {
+                Button {
+                    update(entry.id) { $0.confirm(keepProvenance: true) }
+                } label: {
+                    Label("Passt so", systemImage: "checkmark.circle")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("confirmEntry")
+            }
+        }
+        .swipeActions { deleteButton(entry.id) }
+    }
+
+    private func subtitle(_ block: TimelineBlock) -> String {
+        let entry = block.entry
+        var parts = [block.activity.localizedName]
+        if block.activity == .meal { parts[0] += " · " + String(localized: "zählt als Arbeit") }
+        if block.activity == .travel, entry.details?.countsAsLegalWork == true {
+            parts[0] += " · " + String(localized: "zählt als Arbeitszeit")
+        }
+        if let place = entry.details?.place, !place.isEmpty { parts.append(place) }
+        if !entry.note.isEmpty { parts.append(entry.note) }
+        if let category = store.category(entry.categoryID) { parts.append(category.name) }
+        return parts.joined(separator: " · ")
+    }
+
+    private func breakRow(_ pause: BreakInterval) -> some View {
+        indented(HStack {
+            Text("Pause \(HoursFormat.clock(pause.startSeconds))–\(HoursFormat.clock(pause.endSeconds))")
+            if pause.isAutomatic && !pause.confirmed {
+                Text("automatisch").foregroundStyle(Theme.weekend)
+            }
+            Spacer()
+            Text(HoursFormat.plain(pause.seconds)).monospacedDigit()
+        })
+    }
+
+    /// Free time between two blocks; it counts as a break only from 15 minutes on.
+    private func gapRow(_ start: Date, _ end: Date) -> some View {
+        let from = HoursFormat.clock(Timeline.seconds(of: start, on: record.date, zone: .current))
+        let to = HoursFormat.clock(Timeline.seconds(of: end, on: record.date, zone: .current))
+        let counts = end.timeIntervalSince(start) >= TimelineRow.minimumBreak
+        return HStack {
+            Text(counts ? String(localized: "Lücke \(from)–\(to) · Pause") : String(localized: "Lücke \(from)–\(to) · keine Pause"))
+            Spacer()
+            Text(HoursFormat.plain(Int(end.timeIntervalSince(start)))).monospacedDigit()
+        }
+        .font(.caption)
+        .foregroundStyle(Theme.secondaryText)
+        .padding(.leading, 14)
+    }
+
+    /// An absence between two stays of a location entry: unanswered it counts as work.
+    private func stayGapRow(_ gap: StayGap, entryID: UUID, index: Int) -> some View {
+        indented(HStack(spacing: 8) {
+            Text("Lücke \(HoursFormat.clock(gap.startSeconds))–\(HoursFormat.clock(gap.endSeconds))")
+            Spacer()
+            ForEach([GapAnswer.work, .pause], id: \.self) { answer in
+                let chosen = gap.answer == answer
+                Button(answer == .work ? String(localized: "Arbeit") : String(localized: "Pause")) {
+                    update(entryID) { $0.details?.gaps?[index].answer = answer }
+                }
+                .buttonStyle(.bordered)
+                .tint(chosen ? Theme.accent : .gray)
+                .accessibilityIdentifier(answer == .work ? "gapWork" : "gapPause")
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+            }
+        })
+    }
+
+    private func otherRow(_ entry: TimeEntry) -> some View {
+        EntrySummary(entry: entry, documented: true)
+    }
+
+    private func indented<Content: View>(_ content: Content) -> some View {
+        content.font(.caption).foregroundStyle(Theme.secondaryText).padding(.leading, 14)
+    }
+
+    private func deleteButton(_ id: UUID) -> some View {
+        Button(role: .destructive) {
+            record.entries.removeAll { $0.id == id }
+        } label: {
+            Label("Löschen", systemImage: "trash")
+        }
+    }
+
+    private func update(_ id: UUID, _ change: (inout TimeEntry) -> Void) {
+        guard let index = record.entries.firstIndex(where: { $0.id == id }) else { return }
+        change(&record.entries[index])
+    }
+}
