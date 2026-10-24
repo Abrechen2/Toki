@@ -5320,6 +5320,16 @@
           }
         }
       }
+    },
+    "Bestätigung ungültig – neu senden (Einstellungen geändert am %@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmation no longer valid – send again (settings changed on %@)"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

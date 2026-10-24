@@ -110,8 +110,9 @@ final class PolicyLifecycleTests: XCTestCase {
 
     private func invalidated(old: Settings, new: Settings, also extra: [MonthStatement] = []) -> [LocalDate] {
         guard let date = ChangeLog.earliestAffectedDate(old: old, new: new) else { return [] }
-        return StatementReport.invalidate(statements: new.statements + extra, changedDate: date)
-            .filter { $0.invalidatedBy != nil }.map(\.month)
+        return StatementReport.invalidate(statements: new.statements + extra, changedDate: date,
+                                          settingsChangedOn: LocalDate(2027, 5, 10))
+            .filter(\.isInvalidated).map(\.month)
     }
 
     func testRecipientOnlyEditAffectsNoDate() {
@@ -197,6 +198,31 @@ final class PolicyLifecycleTests: XCTestCase {
         var withBalance = confirmedSpring
         withBalance.initialOvertimeSeconds += t(2)
         XCTAssertNil(ChangeLog.earliestAffectedDate(old: confirmedSpring, new: withBalance))
+    }
+
+    /// Walkthrough 2, W2-B1: a settings change names itself and its day, not the internal date
+    /// before the first documented month; day edits keep the changed date. Older data decodes.
+    func testInvalidationRemembersItsCause() throws {
+        let old = confirmedSpring
+        var new = old
+        new.schedule.days[6] = nil
+        let date = try XCTUnwrap(ChangeLog.earliestAffectedDate(old: old, new: new))
+        let bySettings = StatementReport.invalidate(statements: new.statements, changedDate: date,
+                                                    settingsChangedOn: LocalDate(2027, 5, 10))
+        XCTAssertEqual(bySettings.map(\.settingsChangedOn), [LocalDate(2027, 5, 10), LocalDate(2027, 5, 10)])
+        XCTAssertEqual(bySettings.map(\.invalidatedBy), [nil, nil])
+        XCTAssertTrue(bySettings.allSatisfy(\.isInvalidated))
+
+        let byDay = StatementReport.invalidate(statements: bySettings, changedDate: LocalDate(2027, 3, 20))
+        XCTAssertEqual(byDay[1].invalidatedBy, LocalDate(2027, 3, 20))
+        XCTAssertEqual(byDay[1].settingsChangedOn, LocalDate(2027, 5, 10), "both causes kept")
+
+        // A statement stored before the field existed decodes without it.
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(byDay[1])) as? [String: Any])
+        json.removeValue(forKey: "settingsChangedOn")
+        let decoded = try JSONDecoder().decode(MonthStatement.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertNil(decoded.settingsChangedOn)
+        XCTAssertEqual(decoded.invalidatedBy, LocalDate(2027, 3, 20))
     }
 
     // MARK: Finding 9

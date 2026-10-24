@@ -53,13 +53,19 @@ struct MonthCloseView: View {
     }
 
     @ViewBuilder private var warnings: some View {
-        if let latest, latest.invalidatedBy != nil || autoBackup.archiveWarning(for: latest) != nil {
+        if let latest, latest.isInvalidated || autoBackup.archiveWarning(for: latest) != nil {
             Section {
                 if let date = latest.invalidatedBy {
                     Label("Bestätigung ungültig – neu senden (\(DateText.dayMonth(date)) wurde geändert)",
                           systemImage: "exclamationmark.arrow.circlepath")
                         .foregroundStyle(Severity.violation.color)
                         .accessibilityIdentifier("invalidated")
+                }
+                if let date = latest.settingsChangedOn {
+                    Label("Bestätigung ungültig – neu senden (Einstellungen geändert am \(DateText.dayMonth(date)))",
+                          systemImage: "exclamationmark.arrow.circlepath")
+                        .foregroundStyle(Severity.violation.color)
+                        .accessibilityIdentifier("invalidatedBySettings")
                 }
                 if let warning = autoBackup.archiveWarning(for: latest) {
                     Text(warning)

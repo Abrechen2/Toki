@@ -69,6 +69,9 @@ public struct MonthStatement: Codable, Hashable, Sendable {
     public var rows: [StatementRow]
     /// Set when a day of an earlier month changed after this statement was confirmed.
     public var invalidatedBy: LocalDate?
+    /// Set (to the day of the change) when a settings change altered its numbers after it was
+    /// confirmed; nil in older data.
+    public var settingsChangedOn: LocalDate?
     /// Replacement rest days still owed at the end of the month for work up to then; nil in
     /// statements written before this was frozen.
     public var openObligations: [RestObligation]?
@@ -91,6 +94,9 @@ public struct MonthStatement: Codable, Hashable, Sendable {
         self.invalidatedBy = invalidatedBy
         self.openObligations = openObligations
     }
+
+    /// The confirmation no longer holds: a day or the settings changed afterwards.
+    public var isInvalidated: Bool { invalidatedBy != nil || settingsChangedOn != nil }
 
     /// Month balance: closing − opening.
     public var monthBalanceSeconds: Int { closingBalanceSeconds - openingBalanceSeconds }

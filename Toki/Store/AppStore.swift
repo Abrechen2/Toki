@@ -255,7 +255,8 @@ final class AppStore {
         let oldSettings = settings
         var new = new
         if let date = ChangeLog.earliestAffectedDate(old: oldSettings, new: new) {
-            new.statements = StatementReport.invalidate(statements: new.statements, changedDate: date)
+            new.statements = StatementReport.invalidate(statements: new.statements, changedDate: date,
+                                                        settingsChangedOn: LocalDate(date: Date(), calendar: homeCalendar))
         }
         let now = Date()
         let edit = policyEdit.flatMap { edit in

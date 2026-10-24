@@ -108,15 +108,23 @@ public enum StatementReport {
         return result
     }
 
-    /// Marks every confirmed statement of a month after `changedDate`'s month as invalidated by it
-    /// (its opening balance no longer holds). An earlier invalidating date is kept.
-    public static func invalidate(statements: [MonthStatement], changedDate: LocalDate) -> [MonthStatement] {
+    /// Marks every confirmed statement of a month after `changedDate`'s month as invalidated (its
+    /// opening balance no longer holds). A day edit records `changedDate` in `invalidatedBy`; a
+    /// settings change passes the day it was made as `settingsChangedOn`, recorded instead, because
+    /// `changedDate` may then be an internal date before the first documented month. Earlier dates
+    /// are kept.
+    public static func invalidate(statements: [MonthStatement], changedDate: LocalDate,
+                                  settingsChangedOn: LocalDate? = nil) -> [MonthStatement] {
         statements.map { statement in
             guard statement.month.firstOfMonth > changedDate.firstOfMonth, statement.confirmedAt != nil else {
                 return statement
             }
             var result = statement
-            result.invalidatedBy = min(statement.invalidatedBy ?? changedDate, changedDate)
+            if let settingsChangedOn {
+                result.settingsChangedOn = min(statement.settingsChangedOn ?? settingsChangedOn, settingsChangedOn)
+            } else {
+                result.invalidatedBy = min(statement.invalidatedBy ?? changedDate, changedDate)
+            }
             return result
         }
     }

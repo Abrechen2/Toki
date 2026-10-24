@@ -171,7 +171,7 @@ private struct MonthCloseList: View {
             let reminderDay = store.settings.compliance?.rules(forMonth: month)?.reminderDay ?? 5
             return String(localized: "offen · fällig bis \(DateText.dayMonth(StatementReport.dueDate(month: month, reminderDay: reminderDay)))")
         }
-        if latest.invalidatedBy != nil { return String(localized: "Bestätigung ungültig") }
+        if latest.isInvalidated { return String(localized: "Bestätigung ungültig") }
         if let confirmed = latest.confirmedAt {
             return String(localized: "V\(latest.revision) bestätigt \(DateText.dayMonth(LocalDate(date: confirmed, calendar: .current)))")
         }
