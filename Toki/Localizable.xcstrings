@@ -3990,6 +3990,556 @@
           }
         }
       }
+    },
+    "Arbeitszeit %@ – über 10 h (§ 3)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working time %@ – over 10 h (§ 3)"
+          }
+        }
+      }
+    },
+    "Arbeitszeit %@ – über 8 h, braucht Ausgleich (§ 3)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working time %@ – over 8 h, needs to be offset (§ 3)"
+          }
+        }
+      }
+    },
+    "Pausen %@ – nötig sind %@ (§ 4)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breaks %1$@ – %2$@ required (§ 4)"
+          }
+        }
+      }
+    },
+    "%@ am Stück ohne Pause – höchstens 6 h (§ 4)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in a row without a break – at most 6 h (§ 4)"
+          }
+        }
+      }
+    },
+    "Pausen ohne Uhrzeit – Lage nicht prüfbar (§ 4)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breaks without times – placement cannot be checked (§ 4)"
+          }
+        }
+      }
+    },
+    "Ruhezeit %@ – unter 11 h (§ 5)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest period %@ – under 11 h (§ 5)"
+          }
+        }
+      }
+    },
+    "Blöcke überschneiden sich um %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocks overlap by %@"
+          }
+        }
+      }
+    },
+    "Kein Eintrag an einem Arbeitstag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No entry on a working day"
+          }
+        }
+      }
+    },
+    "Automatischer Eintrag noch nicht bestätigt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic entry not confirmed yet"
+          }
+        }
+      }
+    },
+    "Automatische Pause noch nicht bestätigt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic break not confirmed yet"
+          }
+        }
+      }
+    },
+    "Lücke noch nicht beantwortet – zählt als Arbeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gap not answered yet – counts as work"
+          }
+        }
+      }
+    },
+    "Uhrzeit liegt in der Zeitumstellung – bitte prüfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time falls in the clock change – please check"
+          }
+        }
+      }
+    },
+    "Nachträglich aufgezeichnet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded afterwards"
+          }
+        }
+      }
+    },
+    "War ein Teil davon passive Reise, also Flug oder Bahn als Passagier?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was part of it passive travel, i.e. a flight or train ride as a passenger?"
+          }
+        }
+      }
+    },
+    "Lange Reise, danach nur %@ bis zur nächsten Arbeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long journey, then only %@ until the next work"
+          }
+        }
+      }
+    },
+    "Sonntagsarbeit %@ – Ersatzruhetag fällig (§ 11)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunday work %@ – replacement rest day due (§ 11)"
+          }
+        }
+      }
+    },
+    "Feiertagsarbeit %@ – Ersatzruhetag fällig (§ 11)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holiday work %@ – replacement rest day due (§ 11)"
+          }
+        }
+      }
+    },
+    "Grundlage für Sonn- oder Feiertagsarbeit fehlt (§ 10)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legal basis for Sunday or holiday work missing (§ 10)"
+          }
+        }
+      }
+    },
+    "Arbeit im Ausland – geprüft nach deutschem Recht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work abroad – checked under German law"
+          }
+        }
+      }
+    },
+    "Konto %@ – über der Obergrenze": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account %@ – above the upper limit"
+          }
+        }
+      }
+    },
+    "Konto %@ – unter der Untergrenze": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account %@ – below the lower limit"
+          }
+        }
+      }
+    },
+    "Schnitt 24 Wochen %@ pro Werktag – über 8 h (§ 3)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24-week average %@ per working day – over 8 h (§ 3)"
+          }
+        }
+      }
+    },
+    "Weniger als 15 freie Sonntage im Jahr möglich (§ 11)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fewer than 15 free Sundays possible this year (§ 11)"
+          }
+        }
+      }
+    },
+    "Ersatzruhetag fällig bis %@ (§ 11)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replacement rest day due by %@ (§ 11)"
+          }
+        }
+      }
+    },
+    "Ersatzruhetag nicht bis %@ genommen (§ 11)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replacement rest day not taken by %@ (§ 11)"
+          }
+        }
+      }
+    },
+    "Pausenlage fehlt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break times missing"
+          }
+        }
+      }
+    },
+    "Überschneidung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overlap"
+          }
+        }
+      }
+    },
+    "unbestätigt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "unconfirmed"
+          }
+        }
+      }
+    },
+    "Zeitumstellung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clock change"
+          }
+        }
+      }
+    },
+    "Reise?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel?"
+          }
+        }
+      }
+    },
+    "Grundlage fehlt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basis missing"
+          }
+        }
+      }
+    },
+    "Konto über Grenze": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account above limit"
+          }
+        }
+      }
+    },
+    "Konto unter Grenze": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account below limit"
+          }
+        }
+      }
+    },
+    "Schnitt über 8 h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average over 8 h"
+          }
+        }
+      }
+    },
+    "Sonntage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sundays"
+          }
+        }
+      }
+    },
+    "Ersatzruhe fällig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest day due"
+          }
+        }
+      }
+    },
+    "Verstoß": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Violation"
+          }
+        }
+      }
+    },
+    "1 Verstoß gegen das ArbZG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 violation of the ArbZG"
+          }
+        }
+      }
+    },
+    "%lld Verstöße gegen das ArbZG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld violations of the ArbZG"
+          }
+        }
+      }
+    },
+    "Bitte prüfen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please check"
+          }
+        }
+      }
+    },
+    "Grundlage, z. B. Montage im Ausland, § 10": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basis, e.g. installation abroad, § 10"
+          }
+        }
+      }
+    },
+    "Begründung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reason"
+          }
+        }
+      }
+    },
+    "Ausnahme nach § 14 (Notfall)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exception under § 14 (emergency)"
+          }
+        }
+      }
+    },
+    "Nur für Notfälle und außergewöhnliche Fälle, die nicht vorhersehbar waren – keine Freigabe.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only for emergencies and exceptional cases that could not be foreseen – not an approval."
+          }
+        }
+      }
+    },
+    "Arbeitgeber informiert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Employer informed"
+          }
+        }
+      }
+    },
+    "am": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on"
+          }
+        }
+      }
+    },
+    "Passive Reise wird nach den Regeln des Arbeitgebers gutgeschrieben, zählt aber nicht als Arbeitszeit nach ArbZG.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passive travel is credited by the employer's rules but does not count as working time under the ArbZG."
+          }
+        }
+      }
+    },
+    "Reiseabschnitt markieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark travel segment"
+          }
+        }
+      }
+    },
+    "Nein, war Arbeit – Begründung angeben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No, it was work – give a reason"
+          }
+        }
+      }
+    },
+    "nachgetragen %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "added %@"
+          }
+        }
+      }
+    },
+    "Arbeitsblock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work block"
+          }
+        }
+      }
+    },
+    "Reise ab": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel from"
+          }
+        }
+      }
+    },
+    "Reise bis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel until"
+          }
+        }
+      }
+    },
+    "Reiseabschnitt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel segment"
+          }
+        }
+      }
+    },
+    "Der Rest des Blocks bleibt Arbeit. Zeiten in Ortszeit des Blocks.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The rest of the block stays work. Times in the block's local time."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

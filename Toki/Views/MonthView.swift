@@ -11,6 +11,8 @@ struct MonthView: View {
     @State private var month = LocalDate.today().firstOfMonth
     @State private var selection: DaySelection?
     @State private var showQuickVacation = false
+    /// ArbZG findings of the visible month, computed once per month and saved change.
+    @State private var findings: [LocalDate: [Finding]] = [:]
 
     var body: some View {
         NavigationStack {
@@ -18,7 +20,7 @@ struct MonthView: View {
                 List {
                     ForEach(store.days(in: month)) { day in
                         Button { selection = DaySelection(date: day.date) } label: {
-                            DayRow(day: day)
+                            DayRow(day: day, findings: findings[day.date] ?? [])
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("day-\(day.date.iso)")
@@ -56,6 +58,9 @@ struct MonthView: View {
                 if store.settings.compliance?.documents(.today()) == true { StampCard() }
             }
             .safeAreaInset(edge: .bottom) { MonthSummaryCard(month: month) }
+            .task(id: FindingsKey(month: month, revision: store.revision)) {
+                findings = store.findings(in: month.firstOfMonth...month.lastOfMonth)
+            }
             .navigationTitle(DateText.monthYear(month))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -86,9 +91,16 @@ struct MonthView: View {
     }
 }
 
+private struct FindingsKey: Hashable {
+    let month: LocalDate
+    let revision: Int
+}
+
 struct DayRow: View {
     @Environment(AppStore.self) private var store
     let day: DayRecord
+    /// ArbZG findings of the day; empty outside the documentation mode.
+    var findings: [Finding] = []
 
     private var isStored: Bool { store.days[day.date] != nil }
 
@@ -122,6 +134,7 @@ struct DayRow: View {
                         .font(.caption)
                         .foregroundStyle(Theme.accent)
                 }
+                if !findings.isEmpty { FindingBadges(date: day.date, day: day, findings: findings) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -219,4 +232,34 @@ struct MonthSummaryCard: View {
         .padding(.horizontal, 12)
         .padding(.bottom, 4)
     }
+}
+
+/// At most one badge for the most serious finding of a day, plus a grey chip for a late record.
+private struct FindingBadges: View {
+    let date: LocalDate
+    let day: DayRecord
+    let findings: [Finding]
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let violation = findings.first(where: { $0.severity == .violation }) {
+                badge(FindingBadge(text: violation.code.shortLabel, color: Severity.violation.color))
+            } else if let warning = findings.first(where: { $0.severity == .warning && $0.code != .missingRecord }) {
+                badge(FindingBadge(text: warning.code.shortLabel, color: Severity.warning.color))
+            } else if findings.contains(where: { $0.code == .missingRecord }) {
+                badge(FindingBadge(text: FindingCode.missingRecord.shortLabel, color: Theme.secondaryText, filled: false))
+            }
+            if findings.contains(where: { $0.code == .lateEntry }), let recorded = lastRecorded {
+                FindingBadge(text: String(localized: "nachgetragen \(recorded.formatted(.dateTime.day().month(.defaultDigits)))"),
+                             color: Theme.secondaryText, filled: false)
+                    .accessibilityIdentifier("dayLate-\(date.iso)")
+            }
+        }
+    }
+
+    private func badge(_ view: FindingBadge) -> some View {
+        view.accessibilityIdentifier("dayBadge-\(date.iso)")
+    }
+
+    private var lastRecorded: Date? { day.entries.compactMap { $0.details?.recordedAt }.max() }
 }

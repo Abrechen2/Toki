@@ -19,6 +19,8 @@ struct DayEditorView: View {
     @State private var quickBreak = 0
     @State private var quickEntry = TimeEntry(kind: .work)
     @State private var addingBreak = false
+    @State private var splittingTravel = false
+    @FocusState private var findingsFocus: FindingsField?
 
     var body: some View {
         NavigationStack {
@@ -26,6 +28,7 @@ struct DayEditorView: View {
                 if let record {
                     if documented {
                         DocumentedSummarySection(record: previewRecord(record))
+                        findingsCard(record)
                         TimelineSection(record: recordBinding(record), edit: { editing = EntryEditing(entry: $0, isNew: false) },
                                         addBlock: { editing = EntryEditing(entry: newBlock(record), isNew: true) },
                                         addBreak: { addingBreak = true },
@@ -66,6 +69,11 @@ struct DayEditorView: View {
                     BreakEditorView(record: record, preferredStart: store.settings.compliance?.version(on: date)?.rules.autoBreakStartSeconds) {
                         self.record = $0
                     }
+                }
+            }
+            .sheet(isPresented: $splittingTravel) {
+                if let record {
+                    TravelSplitView(record: record) { self.record = $0 }
                 }
             }
             .onAppear(perform: load)
@@ -232,8 +240,27 @@ struct DayEditorView: View {
         Binding(get: { record?.adjustmentSeconds ?? 0 }, set: { record?.adjustmentSeconds = $0 })
     }
 
+    /// ArbZG findings of the day as it would be saved; shown only when there are any.
+    @ViewBuilder private func findingsCard(_ record: DayRecord) -> some View {
+        let preview = previewRecord(record)
+        let found = store.findings(in: date...date, replacing: preview)[date] ?? []
+        if !found.isEmpty {
+            FindingsCard(findings: found,
+                         legalWorkSeconds: DayAccounting.account(preview, settings: store.settings,
+                                                                 homeZone: .current).legalWorkSeconds,
+                         review: reviewBinding, focus: $findingsFocus,
+                         markTravel: { splittingTravel = true })
+        }
+    }
+
+    private var reviewBinding: Binding<DayReview> {
+        Binding(get: { record?.review ?? DayReview() }, set: { record?.review = $0 })
+    }
+
     private func previewRecord(_ record: DayRecord) -> DayRecord {
         var copy = record
+        // An untouched review is not stored, so the day stays blank when nothing else is recorded.
+        if copy.review == DayReview() { copy.review = nil }
         copy.credit = creditOn ? Credit(note: creditNote, days: creditDays) : nil
         copy.vacationCorrection = correctionDays == 0 ? nil : VacationCorrection(days: correctionDays, note: correctionNote)
         return copy
