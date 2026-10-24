@@ -113,7 +113,7 @@ struct StatementRowBuilder {
         }
         parts.append(day.review?.reason ?? "")
         if findings[day.date]?.contains(where: { $0.code == .lateEntry }) == true, let recorded = lastRecorded(day) {
-            parts.append("nachgetragen am \(StatementFormat.dayMonth(recorded))")
+            parts.append(StatementReport.lateMarkPrefix + StatementFormat.dayMonth(recorded))
         }
         var unique: [String] = []
         for part in parts.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })

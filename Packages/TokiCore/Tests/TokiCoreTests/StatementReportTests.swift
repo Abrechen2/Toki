@@ -188,6 +188,30 @@ final class StatementReportTests: XCTestCase {
         XCTAssertEqual(row(statement(may, sameDay, settings), 5)?.remark, "")
     }
 
+    /// Statements created before the late-entry mark existed must not list every late day as a
+    /// correction (review round 2).
+    func testLateMarkOnOneSideIsNoCorrection() throws {
+        let (settings, days) = ReferenceMonth.make()
+        let old = statement(may, days, settings)
+        var new = old
+        new.revision = 2
+        let index = try XCTUnwrap(new.rows.firstIndex { $0.date == LocalDate(2027, 5, 5) })
+        new.rows[index].remark = "nachgetragen am 07.05."
+        XCTAssertTrue(StatementReport.corrections(old: old, new: new).isEmpty)
+
+        // A real change next to the new mark still counts, shown without the mark.
+        new.rows[index].remark = "Kundentermin; nachgetragen am 07.05."
+        let corrections = StatementReport.corrections(old: old, new: new)
+        XCTAssertEqual(corrections.count, 1)
+        XCTAssertEqual(corrections.first?.2, "Kundentermin")
+
+        // Both sides marked with different dates: a change.
+        var older = old
+        older.rows[index].remark = "nachgetragen am 06.05."
+        new.rows[index].remark = "nachgetragen am 07.05."
+        XCTAssertEqual(StatementReport.corrections(old: older, new: new).count, 1)
+    }
+
     func testEarlierMonthChangeInvalidatesLaterConfirmation() {
         let (settings, days) = ReferenceMonth.make()
         var april = statement(LocalDate(2027, 4, 1), days, settings)

@@ -82,6 +82,7 @@ public enum StatementReport {
         return Set(before.keys).union(after.keys).sorted().compactMap { date in
             switch (before[date], after[date]) {
             case let (old?, new?):
+                let (old, new) = withoutOneSidedLateMark(old, new)
                 let changed = columns.filter { old[keyPath: $0] != new[keyPath: $0] }
                 return changed.isEmpty ? nil : (date, text(old, changed), text(new, changed))
             case let (old?, nil): return (date, text(old, columns), "")
@@ -89,6 +90,22 @@ public enum StatementReport {
             case (nil, nil): return nil
             }
         }
+    }
+
+    static let lateMarkPrefix = "nachgetragen am "
+
+    /// Statements created before rows carried the late-entry mark would show it as a correction on
+    /// every late day: a mark on only one side is left out of the comparison.
+    private static func withoutOneSidedLateMark(_ old: StatementRow, _ new: StatementRow) -> (StatementRow, StatementRow) {
+        func parts(_ remark: String) -> [String] { remark.components(separatedBy: "; ") }
+        func isMark(_ part: String) -> Bool { part.hasPrefix(lateMarkPrefix) }
+        guard parts(old.remark).contains(where: isMark) != parts(new.remark).contains(where: isMark) else {
+            return (old, new)
+        }
+        var result = (old, new)
+        result.0.remark = parts(old.remark).filter { !isMark($0) }.joined(separator: "; ")
+        result.1.remark = parts(new.remark).filter { !isMark($0) }.joined(separator: "; ")
+        return result
     }
 
     /// Marks every confirmed statement of a month after `changedDate`'s month as invalidated by it
