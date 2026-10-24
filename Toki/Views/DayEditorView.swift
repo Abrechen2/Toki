@@ -30,6 +30,7 @@ struct DayEditorView: View {
         NavigationStack {
             Form {
                 if let record {
+                    sentMonthNotice
                     if documented {
                         if record.entries.isEmpty {
                             DocumentedQuickSection(date: date, finish: { dismiss() }, chooseRest: { choosingRest = true })
@@ -141,6 +142,27 @@ struct DayEditorView: View {
             }
         } header: {
             Text("Schnell eintragen")
+        }
+    }
+
+    /// Not blocking: the employer already has this month, so a change becomes a correction.
+    @ViewBuilder private var sentMonthNotice: some View {
+        if let handedIn = store.settings.handedInStatement(covering: date, homeZone: store.homeZone) {
+            let month = DateText.monthYear(handedIn.month), day = DateText.dayMonth(handedIn.on)
+            Section {
+                Label {
+                    if handedIn.confirmed {
+                        Text("Der Nachweis für \(month) wurde am \(day) bestätigt. Änderungen erscheinen im nächsten Abschluss als Korrektur.")
+                    } else {
+                        Text("Der Nachweis für \(month) wurde am \(day) gesendet. Änderungen erscheinen im nächsten Abschluss als Korrektur.")
+                    }
+                } icon: {
+                    Image(systemName: "info.circle")
+                }
+                    .font(.footnote)
+                    .foregroundStyle(Theme.secondaryText)
+                    .accessibilityIdentifier("sentMonthNotice")
+            }
         }
     }
 

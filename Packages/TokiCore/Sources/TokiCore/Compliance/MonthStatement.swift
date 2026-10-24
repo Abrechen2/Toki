@@ -95,3 +95,39 @@ public struct MonthStatement: Codable, Hashable, Sendable {
     /// Month balance: closing − opening.
     public var monthBalanceSeconds: Int { closingBalanceSeconds - openingBalanceSeconds }
 }
+
+/// A statement the employer already has: sent, or confirmed (which wins).
+public struct HandedInStatement: Hashable, Sendable {
+    /// First day of the month.
+    public var month: LocalDate
+    /// Home-zone date it was confirmed, else sent.
+    public var on: LocalDate
+    public var confirmed: Bool
+
+    public init(month: LocalDate, on: LocalDate, confirmed: Bool) {
+        self.month = month
+        self.on = on
+        self.confirmed = confirmed
+    }
+}
+
+extension Settings {
+    /// The newest statement of `date`'s month that was sent or confirmed; edits of that month then
+    /// appear as a correction in the next statement. Nil when none was handed in.
+    public func handedInStatement(covering date: LocalDate, homeZone: TimeZone) -> HandedInStatement? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = homeZone
+        let revisions = statements.filter { $0.month == date.firstOfMonth }.sorted { $0.revision > $1.revision }
+        for statement in revisions {
+            if let confirmed = statement.confirmedAt {
+                return HandedInStatement(month: statement.month, on: LocalDate(date: confirmed, calendar: calendar),
+                                         confirmed: true)
+            }
+            if let sent = statement.sentAt {
+                return HandedInStatement(month: statement.month, on: LocalDate(date: sent, calendar: calendar),
+                                         confirmed: false)
+            }
+        }
+        return nil
+    }
+}

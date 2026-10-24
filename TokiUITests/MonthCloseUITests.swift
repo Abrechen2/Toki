@@ -46,6 +46,10 @@ final class MonthCloseUITests: XCTestCase {
         XCTAssertTrue(previous.waitForExistence(timeout: 5))
         previous.tap()
         open(day: Self.midMonthWeekday(), in: app)
+        // The editor says the month was already sent; saving stays possible.
+        let notice = app.staticTexts["sentMonthNotice"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 5), "notice about the sent month")
+        XCTAssertTrue(notice.label.contains("am \(Self.dayMonth(Date())) gesendet"), notice.label)
         let vacation = app.buttons["quick-vacation"]
         XCTAssertTrue(vacation.waitForExistence(timeout: 5))
         vacation.tap()

@@ -19,6 +19,33 @@ final class StatementCloseTests: XCTestCase {
                                     now: june1)
     }
 
+    /// The day editor tells when the day's month was already sent or confirmed (W6).
+    func testHandedInStatementOfADay() {
+        var settings = ReferenceMonth.make().0
+        XCTAssertNil(settings.handedInStatement(covering: LocalDate(2027, 5, 12), homeZone: berlin))
+
+        var first = referenceStatement()
+        settings.statements = [first]
+        XCTAssertNil(settings.handedInStatement(covering: LocalDate(2027, 5, 12), homeZone: berlin), "created only")
+
+        // Sent late in the evening of 01.06.: the home-zone date counts.
+        first.sentAt = Timeline.instant(t(23, 30), on: LocalDate(2027, 6, 1), zone: berlin)
+        settings.statements = [first]
+        XCTAssertEqual(settings.handedInStatement(covering: LocalDate(2027, 5, 12), homeZone: berlin),
+                       HandedInStatement(month: may, on: LocalDate(2027, 6, 1), confirmed: false))
+        XCTAssertNil(settings.handedInStatement(covering: LocalDate(2027, 6, 1), homeZone: berlin), "other month")
+
+        first.confirmedAt = Timeline.instant(t(9), on: LocalDate(2027, 6, 3), zone: berlin)
+        // A newer revision not yet sent: the employer still has the confirmed one.
+        var second = first
+        second.revision = 2
+        second.sentAt = nil
+        second.confirmedAt = nil
+        settings.statements = [first, second]
+        XCTAssertEqual(settings.handedInStatement(covering: LocalDate(2027, 5, 31), homeZone: berlin),
+                       HandedInStatement(month: may, on: LocalDate(2027, 6, 3), confirmed: true))
+    }
+
     func testTotalsOfReferenceMonth() {
         let totals = referenceStatement().totals
         XCTAssertEqual(totals.target, t(110, 45))

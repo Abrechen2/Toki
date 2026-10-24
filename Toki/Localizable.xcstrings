@@ -5270,6 +5270,26 @@
           }
         }
       }
+    },
+    "Der Nachweis für %@ wurde am %@ gesendet. Änderungen erscheinen im nächsten Abschluss als Korrektur.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The record for %1$@ was sent on %2$@. Changes appear as a correction in the next statement."
+          }
+        }
+      }
+    },
+    "Der Nachweis für %@ wurde am %@ bestätigt. Änderungen erscheinen im nächsten Abschluss als Korrektur.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The record for %1$@ was confirmed on %2$@. Changes appear as a correction in the next statement."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
