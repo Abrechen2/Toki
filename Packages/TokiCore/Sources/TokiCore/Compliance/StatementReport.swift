@@ -182,13 +182,15 @@ public enum StatementReport {
     }
 
     /// "Arbeitszeitnachweis Mai 2027 · Mitarbeiter: <Name> · Arbeitgeber: <Firma> · Soll Mo–Do 8:15 h,
-    /// Fr 5:00 h (38:00 h/Woche) · Feiertage Bayern · Anfangssaldo +40:00 h"; the job instead of the
-    /// names when neither is set; "… h am 15.05.2027" when the opening balance is set inside or
+    /// Fr 5:00 h (38:00 h/Woche) · Feiertage Bayern · Anfangssaldo +40:00 h" with the current names; the
+    /// job instead of the names when neither is set; "… h am 15.05.2027" when the opening balance is set inside or
     /// after the month.
     static func header(month: LocalDate, settings: Settings, opening: Int, openingDate: LocalDate? = nil) -> String {
         let region = settings.holidayRegion == .nationwide
             ? "Feiertage nur bundesweit" : "Feiertage \(settings.holidayRegion.germanName)"
-        let rules = settings.compliance?.rules(forMonth: month)
+        // Names are metadata, not rules of a period: the current ones head every statement, so a name
+        // entered today also reaches the statement of an earlier month.
+        let rules = settings.compliance?.currentRules
         let persons = [("Mitarbeiter: ", rules?.employeeName ?? ""), ("Arbeitgeber: ", rules?.employerName ?? "")]
             .compactMap { label, name -> String? in
                 let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)

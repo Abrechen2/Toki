@@ -96,4 +96,18 @@ final class StatementDesignTests: XCTestCase {
         XCTAssertEqual(try row(report, 4).check, "ok (über 9 h: 45 min Pause)", "14:30 h rest: not named")
         XCTAssertEqual(try row(report, 3).check, "ok")
     }
+
+    /// Review round 2, item 1: names are metadata; a name entered after the month (a new rule
+    /// version from today) still heads that month's statement.
+    func testNamesEnteredLaterHeadEarlierMonths() {
+        var (settings, days) = ReferenceMonth.make()
+        var rules = settings.compliance!.currentRules
+        rules.employeeName = "Erika Muster"
+        rules.employerName = "Beispiel GmbH"
+        settings.compliance?.updateRules(rules, today: LocalDate(2027, 6, 20))
+        XCTAssertEqual(settings.compliance?.versions.count, 2, "the edit starts a new version")
+        let report = statement(settings, days)
+        XCTAssertTrue(report.header.contains("Mitarbeiter: Erika Muster · Arbeitgeber: Beispiel GmbH"), report.header)
+        XCTAssertEqual(report.headerPersons, "Erika Muster · Beispiel GmbH")
+    }
 }
