@@ -4,6 +4,7 @@ import TokiCore
 /// Marks part of a work block as passive travel: pick the block, then the travel's start and end
 /// inside it, each in the block's local time. The block is split into work and travel parts.
 struct TravelSplitView: View {
+    @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     let record: DayRecord
     let onSplit: (DayRecord) -> Void
@@ -13,7 +14,7 @@ struct TravelSplitView: View {
     @State private var end = Date()
 
     private var blocks: [Block] {
-        Timeline.blocks(of: record, homeZone: .current).filter { $0.activity == .work }
+        Timeline.blocks(of: record, homeZone: store.homeZone).filter { $0.activity == .work }
     }
 
     private var selected: Block? { blocks.first { $0.entryID == entryID } }
@@ -57,7 +58,7 @@ struct TravelSplitView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Übernehmen") {
                         if let entryID {
-                            onSplit(record.splitIntoTravel(entryID: entryID, start: start, end: end, homeZone: .current))
+                            onSplit(record.splitIntoTravel(entryID: entryID, start: start, end: end, homeZone: store.homeZone))
                         }
                         dismiss()
                     }
@@ -80,7 +81,7 @@ struct TravelSplitView: View {
 
     private func zone(_ block: Block, _ key: KeyPath<EntryDetails, String?>) -> TimeZone {
         let details = record.entries.first { $0.id == block.entryID }?.details
-        let startZone = details?.startZoneID.flatMap(TimeZone.init(identifier:)) ?? .current
+        let startZone = details?.startZoneID.flatMap(TimeZone.init(identifier:)) ?? store.homeZone
         return details?[keyPath: key].flatMap(TimeZone.init(identifier:)) ?? startZone
     }
 

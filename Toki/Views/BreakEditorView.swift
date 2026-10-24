@@ -84,6 +84,7 @@ struct BlockBreaksSection: View {
 
 /// Adds a break at a time of day (home zone) to the work block that contains it.
 struct BreakEditorView: View {
+    @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     let record: DayRecord
     let onSave: (DayRecord) -> Void
@@ -113,7 +114,7 @@ struct BreakEditorView: View {
                     if target == nil {
                         Text("Die Pause muss innerhalb eines Arbeitsblocks liegen.").foregroundStyle(Theme.negative)
                     } else if let problem = updated?.entries.first(where: { $0.id == target?.entry.id })?
-                        .breakProblem(on: record.date, homeZone: .current) {
+                        .breakProblem(on: record.date, homeZone: store.homeZone) {
                         Text(problem.message).foregroundStyle(Theme.negative)
                     } else {
                         Text("Zeiten in der Zeitzone des iPhones (\(ZoneText.short(.current))).")
@@ -146,7 +147,7 @@ struct BreakEditorView: View {
     /// The work or meal block that contains the whole break.
     private var target: TimelineBlock? {
         guard let interval else { return nil }
-        return record.entries.compactMap { TimelineBlock(entry: $0, on: record.date, home: .current) }.first { block in
+        return record.entries.compactMap { TimelineBlock(entry: $0, on: record.date, home: store.homeZone) }.first { block in
             guard block.activity != .travel, let blockEnd = block.end else { return false }
             return block.start <= interval.start && interval.end <= blockEnd
         }
@@ -166,7 +167,7 @@ struct BreakEditorView: View {
     /// Inside a block and not overlapping the block's other breaks.
     private var canSave: Bool {
         guard let target, let day = updated else { return false }
-        return day.entries.first { $0.id == target.entry.id }?.breakProblem(on: record.date, homeZone: .current) == nil
+        return day.entries.first { $0.id == target.entry.id }?.breakProblem(on: record.date, homeZone: store.homeZone) == nil
     }
 
     private func save() {

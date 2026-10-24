@@ -23,14 +23,12 @@ struct QuickVacationView: View {
     }
 
     private var plan: [PlannedDay] {
-        let settings = store.settings
+        // Planned schedule changes and the holiday options apply per date.
         switch mode {
         case .until:
-            return VacationPlanner.plan(from: start, to: end, schedule: settings.schedule,
-                                        region: settings.holidayRegion, existing: store.days)
+            return VacationPlanner.plan(from: start, to: end, settings: store.settings, existing: store.days)
         case .count:
-            return VacationPlanner.plan(from: start, workdays: workdays, schedule: settings.schedule,
-                                        region: settings.holidayRegion, existing: store.days)
+            return VacationPlanner.plan(from: start, workdays: workdays, settings: store.settings, existing: store.days)
         }
     }
 

@@ -8,7 +8,7 @@ struct DocumentedSummarySection: View {
     let record: DayRecord
 
     var body: some View {
-        let account = DayAccounting.account(record, settings: store.settings, homeZone: .current)
+        let account = store.account(record)
         let delta = store.overtime(record)
         Section("Zusammenfassung Tag") {
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
@@ -60,7 +60,7 @@ struct TimelineSection: View {
     let addDayType: (EntryKind) -> Void
 
     var body: some View {
-        let rows = TimelineRow.rows(for: record)
+        let rows = TimelineRow.rows(for: record, home: store.homeZone)
         Section {
             ForEach(rows) { row in
                 switch row {
@@ -130,7 +130,9 @@ struct TimelineSection: View {
             ForEach(Array((entry.details?.gaps ?? []).enumerated()), id: \.offset) { index, gap in
                 stayGapRow(gap, entryID: entry.id, index: index)
             }
-            if entry.isUnconfirmedAutomatic, let reasons = entry.origin?.uncertain, !reasons.isEmpty, entry.endSeconds != nil {
+            // A template proposal (swipe "Arbeit") has no doubt to show but still waits for "Passt so".
+            if entry.isUnconfirmedAutomatic, let origin = entry.origin, !origin.uncertain.isEmpty || origin.source == .template,
+               entry.endSeconds != nil {
                 Button {
                     update(entry.id) { $0.confirm(keepProvenance: true) }
                 } label: {
@@ -169,8 +171,8 @@ struct TimelineSection: View {
 
     /// Free time between two blocks; it counts as a break only from 15 minutes on.
     private func gapRow(_ start: Date, _ end: Date) -> some View {
-        let from = HoursFormat.clock(Timeline.seconds(of: start, on: record.date, zone: .current))
-        let to = HoursFormat.clock(Timeline.seconds(of: end, on: record.date, zone: .current))
+        let from = HoursFormat.clock(Timeline.seconds(of: start, on: record.date, zone: store.homeZone))
+        let to = HoursFormat.clock(Timeline.seconds(of: end, on: record.date, zone: store.homeZone))
         let counts = end.timeIntervalSince(start) >= TimelineRow.minimumBreak
         return HStack {
             Text(counts ? String(localized: "Lücke \(from)–\(to) · Pause") : String(localized: "Lücke \(from)–\(to) · keine Pause"))

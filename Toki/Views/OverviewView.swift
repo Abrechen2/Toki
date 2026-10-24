@@ -27,7 +27,7 @@ struct OverviewView: View {
             List {
                 Section {
                     HStack {
-                        StatTile(title: "Ist", value: HoursFormat.plain(days.reduce(0) { $0 + Calculator.worked($1) }))
+                        StatTile(title: "Ist", value: HoursFormat.plain(days.reduce(0) { $0 + store.actual($1) }))
                         StatTile(title: "Soll", value: HoursFormat.plain(target))
                         StatTile(title: "Überstunden", value: HoursFormat.signed(overtime), color: Theme.overtimeColor(overtime))
                     }
@@ -50,7 +50,7 @@ struct OverviewView: View {
                     .frame(height: 180)
                 }
                 Section("Tage") {
-                    countRow("Arbeitstage", days.filter { Calculator.worked($0) > 0 }.count)
+                    countRow("Arbeitstage", days.filter { store.actual($0) > 0 }.count)
                     countRow("Urlaub", Calculator.count(.vacation, in: days))
                     countRow("Gutschriften", days.filter { $0.credit != nil }.count)
                     countRow("Krankheit", Calculator.count(.sick, in: days))

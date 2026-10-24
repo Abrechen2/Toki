@@ -11,8 +11,11 @@ struct MonthView: View {
     @State private var month = LocalDate.today().firstOfMonth
     @State private var selection: DaySelection?
     @State private var showQuickVacation = false
-    /// ArbZG findings of the visible month, computed once per month and saved change.
-    @State private var findings: [LocalDate: [Finding]] = [:]
+    /// ArbZG findings per month with the store revision they were computed for; a month is
+    /// checked again only after a saved change, and off the main actor.
+    @State private var findingsCache: [LocalDate: (revision: Int, findings: [LocalDate: [Finding]])] = [:]
+
+    private var findings: [LocalDate: [Finding]] { findingsCache[month]?.findings ?? [:] }
 
     var body: some View {
         NavigationStack {
@@ -58,9 +61,7 @@ struct MonthView: View {
                 if store.settings.compliance?.documents(.today()) == true { StampCard() }
             }
             .safeAreaInset(edge: .bottom) { MonthSummaryCard(month: month) }
-            .task(id: FindingsKey(month: month, revision: store.revision)) {
-                findings = store.findings(in: month.firstOfMonth...month.lastOfMonth)
-            }
+            .task(id: FindingsKey(month: month, revision: store.revision)) { await refreshFindings() }
             .navigationTitle(DateText.monthYear(month))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -88,6 +89,23 @@ struct MonthView: View {
             .sheet(item: $selection) { DayEditorView(date: $0.date) }
             .sheet(isPresented: $showQuickVacation) { QuickVacationView(start: month == LocalDate.today().firstOfMonth ? .today() : month) }
         }
+    }
+
+    private func refreshFindings() async {
+        let month = self.month, revision = store.revision
+        guard findingsCache[month]?.revision != revision else { return }
+        guard store.settings.compliance != nil else {
+            findingsCache[month] = (revision, [:])
+            return
+        }
+        let days = store.days, settings = store.settings
+        let found = await Task.detached(priority: .userInitiated) {
+            AppStore.findings(in: month.firstOfMonth...month.lastOfMonth, days: days, settings: settings, now: Date())
+        }.value
+        guard !Task.isCancelled else { return }
+        // Results of other revisions are stale; keep only this one.
+        findingsCache = findingsCache.filter { $0.value.revision == revision }
+        findingsCache[month] = (revision, found)
     }
 }
 
@@ -138,10 +156,11 @@ struct DayRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
-            let overtime = store.overtime(day)
-            if isStored && (Calculator.worked(day) > 0 || overtime != 0) {
+            let account = store.account(day)
+            let overtime = account.deltaSeconds
+            if isStored && (account.legalWorkSeconds > 0 || overtime != 0) {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(HoursFormat.plain(Calculator.worked(day))).font(.subheadline.monospacedDigit())
+                    Text(HoursFormat.plain(account.legalWorkSeconds)).font(.subheadline.monospacedDigit())
                     Text(HoursFormat.signed(overtime))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(Theme.overtimeColor(overtime))
@@ -163,8 +182,13 @@ struct EntrySummary: View {
         if entry.kind.hasTimes, let start = entry.startSeconds {
             HStack(spacing: 6) {
                 if entry.isUnconfirmedAutomatic {
-                    Image(systemName: "location.fill").font(.caption2).foregroundStyle(Theme.accent)
-                        .accessibilityLabel("Automatisch per Ort")
+                    if entry.origin?.source == .template {
+                        Image(systemName: "calendar.badge.clock").font(.caption2).foregroundStyle(Theme.accent)
+                            .accessibilityLabel("Vorschlag aus dem Wochenplan")
+                    } else {
+                        Image(systemName: "location.fill").font(.caption2).foregroundStyle(Theme.accent)
+                            .accessibilityLabel("Automatisch per Ort")
+                    }
                 }
                 if let end = entry.endSeconds {
                     Text("\(HoursFormat.clock(start))–\(HoursFormat.clock(end))").font(.subheadline.monospacedDigit())
@@ -217,7 +241,7 @@ struct MonthSummaryCard: View {
         let today = LocalDate.today()
         VStack(spacing: 8) {
             HStack {
-                StatTile(title: "Ist Monat", value: HoursFormat.plain(days.reduce(0) { $0 + Calculator.worked($1) }))
+                StatTile(title: "Ist Monat", value: HoursFormat.plain(days.reduce(0) { $0 + store.actual($1) }))
                 StatTile(title: "Überstunden Monat", value: HoursFormat.signed(monthOvertime),
                          color: Theme.overtimeColor(monthOvertime))
             }

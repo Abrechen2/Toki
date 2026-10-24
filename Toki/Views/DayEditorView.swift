@@ -22,6 +22,9 @@ struct DayEditorView: View {
     @State private var splittingTravel = false
     @State private var choosingRest = false
     @FocusState private var findingsFocus: FindingsField?
+    /// ArbZG findings of the day as it would be saved, recomputed (debounced) when the preview changes.
+    @State private var dayFindings: [Finding] = []
+    @State private var findingsLoaded = false
 
     var body: some View {
         NavigationStack {
@@ -32,6 +35,7 @@ struct DayEditorView: View {
                             DocumentedQuickSection(date: date, finish: { dismiss() }, chooseRest: { choosingRest = true })
                         }
                         DocumentedSummarySection(record: previewRecord(record))
+                            .task(id: previewRecord(record)) { await refreshFindings() }
                         findingsCard(record)
                         TimelineSection(record: recordBinding(record), edit: { editing = EntryEditing(entry: $0, isNew: false) },
                                         addBlock: { editing = EntryEditing(entry: newBlock(record), isNew: true) },
@@ -145,7 +149,7 @@ struct DayEditorView: View {
         return Section("Zusammenfassung Tag") {
             HStack {
                 StatTile(title: "Soll", value: HoursFormat.plain(store.target(preview)))
-                StatTile(title: "Ist", value: HoursFormat.plain(Calculator.worked(preview)))
+                StatTile(title: "Ist", value: HoursFormat.plain(store.actual(preview)))
                 StatTile(title: "Überstunden", value: HoursFormat.signed(store.overtime(preview)),
                          color: Theme.overtimeColor(store.overtime(preview)))
             }
@@ -249,15 +253,32 @@ struct DayEditorView: View {
 
     /// ArbZG findings of the day as it would be saved; shown only when there are any.
     @ViewBuilder private func findingsCard(_ record: DayRecord) -> some View {
-        let preview = previewRecord(record)
-        let found = store.findings(in: date...date, replacing: preview)[date] ?? []
-        if !found.isEmpty {
-            FindingsCard(findings: found,
-                         legalWorkSeconds: DayAccounting.account(preview, settings: store.settings,
-                                                                 homeZone: .current).legalWorkSeconds,
+        if !dayFindings.isEmpty {
+            FindingsCard(findings: dayFindings,
+                         legalWorkSeconds: store.actual(previewRecord(record)),
                          review: reviewBinding, focus: $findingsFocus,
                          markTravel: { splittingTravel = true })
         }
+    }
+
+    /// Checks the preview off the main actor: at once when the sheet opens, then 0.3 s after the
+    /// last change, so typing a reason does not run the checks on every keystroke.
+    private func refreshFindings() async {
+        guard let record else { return }
+        if findingsLoaded {
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+        }
+        let preview = previewRecord(record)
+        var all = store.days
+        all[date] = preview.isBlank ? nil : preview
+        let settings = store.settings, date = self.date
+        let found = await Task.detached(priority: .userInitiated) {
+            AppStore.findings(in: date...date, days: all, settings: settings, now: Date())[date] ?? []
+        }.value
+        guard !Task.isCancelled else { return }
+        dayFindings = found
+        findingsLoaded = true
     }
 
     private var reviewBinding: Binding<DayReview> {
@@ -284,7 +305,7 @@ struct DayEditorView: View {
     /// in the iPhone's zone.
     private func newBlock(_ record: DayRecord) -> TimeEntry {
         let template = store.settings.schedule(on: date).workEntry(for: date)
-        let lastEnd = TimelineRow.rows(for: record).compactMap { row -> Date? in
+        let lastEnd = TimelineRow.rows(for: record, home: store.homeZone).compactMap { row -> Date? in
             if case .block(let block) = row { return block.end }
             return nil
         }.max()

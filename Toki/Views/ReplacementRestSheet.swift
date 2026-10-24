@@ -95,7 +95,7 @@ struct ReplacementRestSheet: View {
 
     private func row(_ obligation: RestObligation) -> some View {
         let day = store.day(obligation.workDate)
-        let work = DayAccounting.account(day, settings: store.settings, homeZone: .current).legalWorkSeconds
+        let work = DayAccounting.account(day, settings: store.settings, homeZone: store.homeZone).legalWorkSeconds
         let kind = obligation.isHoliday ? String(localized: "Feiertagsarbeit") : String(localized: "Sonntagsarbeit")
         return Button { selected = obligation.workDate } label: {
             HStack(alignment: .top) {
@@ -123,10 +123,10 @@ struct ReplacementRestSheet: View {
         record.entries.append(AppStore.replacementRestEntry(for: obligation.workDate))
         var all = store.days
         all[date] = record
-        let afterBooking = RestObligations.all(days: Array(all.values), settings: store.settings, homeZone: .current)
+        let afterBooking = RestObligations.all(days: Array(all.values), settings: store.settings, homeZone: store.homeZone)
         let fulfils = afterBooking.first { $0.workDate == obligation.workDate }?.fulfilledOn == date
         let stillOpen = afterBooking.filter { $0.fulfilledOn == nil }.count
-        let free = RestPreview.contiguousFree(around: date, days: Array(store.days.values), homeZone: .current)
+        let free = RestPreview.contiguousFree(around: date, days: Array(store.days.values), homeZone: store.homeZone)
         let freeEnough = Int(free.duration) >= RestPreview.requiredFreeSeconds
         let delta = store.overtime(record)
         return Section("Vorschau") {
@@ -155,7 +155,7 @@ struct ReplacementRestSheet: View {
 
     private var freeSundaysRow: some View {
         let result = RestPreview.freeSundays(year: date.year, through: date, days: Array(store.days.values),
-                                             settings: store.settings, homeZone: .current)
+                                             settings: store.settings, homeZone: store.homeZone)
         let min = RestPreview.requiredFreeSundays
         return Section {
             Label("Freie Sonntage \(String(date.year)): \(result.free) (mindestens \(min))",

@@ -4,6 +4,7 @@ import TokiCore
 /// Editor for one block of a documented day: work, business meal or passive travel, with local
 /// times in their own time zones, place, positioned breaks and note.
 struct BlockEditorView: View {
+    @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     let date: LocalDate
     let isNew: Bool
@@ -119,7 +120,7 @@ struct BlockEditorView: View {
     }
 
     private var startZone: TimeZone {
-        entry.details?.startZoneID.flatMap(TimeZone.init(identifier:)) ?? .current
+        entry.details?.startZoneID.flatMap(TimeZone.init(identifier:)) ?? store.homeZone
     }
 
     private var endZone: TimeZone {
@@ -134,7 +135,7 @@ struct BlockEditorView: View {
 
     /// Breaks outside the block or overlapping each other would silently shorten it; saving waits for a fix.
     private var breakProblem: BreakProblem? {
-        normalized.breakProblem(on: date, homeZone: .current)
+        normalized.breakProblem(on: date, homeZone: store.homeZone)
     }
 
     private var durationSeconds: Int {
