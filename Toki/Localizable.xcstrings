@@ -2760,6 +2760,726 @@
           }
         }
       }
+    },
+    "Arbeitszeitnachweis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working-time record"
+          }
+        }
+      }
+    },
+    "Nachweis nach ArbZG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record per Working Time Act (ArbZG)"
+          }
+        }
+      }
+    },
+    "Nachweis ab": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record from"
+          }
+        }
+      }
+    },
+    "Kontoregeln ab": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account rules from"
+          }
+        }
+      }
+    },
+    "Aus: Toki arbeitet wie bisher. Tage vor dem Startdatum behalten ihre alten Regeln.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: Toki works as before. Days before the start date keep their old rules."
+          }
+        }
+      }
+    },
+    "Vereinbarung mit dem Arbeitgeber": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agreement with the employer"
+          }
+        }
+      }
+    },
+    "Wochenplan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly schedule"
+          }
+        }
+      }
+    },
+    "Regeln": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules"
+          }
+        }
+      }
+    },
+    "Zeitkonto, Prüfung, Abschluss": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account, checks, close"
+          }
+        }
+      }
+    },
+    "Die gesetzlichen Grenzen (10 h, Pausen, 11 h Ruhezeit) sind fest. Alles andere stellst du so ein, wie es mit deinem Arbeitgeber vereinbart ist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The statutory limits (10 h, breaks, 11 h rest) are fixed. You set everything else as agreed with your employer."
+          }
+        }
+      }
+    },
+    "%@ · ab %@: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · from %2$@: %3$@"
+          }
+        }
+      }
+    },
+    "Startsaldo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening balance"
+          }
+        }
+      }
+    },
+    "Zeitkonto am": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account on"
+          }
+        }
+      }
+    },
+    "Stand in Stunden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balance in hours"
+          }
+        }
+      }
+    },
+    "bestätigt am": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed on"
+          }
+        }
+      }
+    },
+    "Als bestätigt markieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as confirmed"
+          }
+        }
+      }
+    },
+    "noch nicht bestätigt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not confirmed yet"
+          }
+        }
+      }
+    },
+    "Startsaldo festlegen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set opening balance"
+          }
+        }
+      }
+    },
+    "Stand des Zeitkontos am Tag vor den Kontoregeln. Nach Prüfung bestätigen; eine Änderung nimmt die Bestätigung zurück.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balance of the account on the day before the account rules start. Confirm after checking; a change withdraws the confirmation."
+          }
+        }
+      }
+    },
+    "Gilt ab": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies from"
+          }
+        }
+      }
+    },
+    "Aktuell": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current"
+          }
+        }
+      }
+    },
+    "Ab %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From %@"
+          }
+        }
+      }
+    },
+    "Geplante Änderung hinzufügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add planned change"
+          }
+        }
+      }
+    },
+    "Ab dem Datum gilt der neue Wochenplan; frühere Tage behalten ihren Plan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From that date the new weekly schedule applies; earlier days keep their schedule."
+          }
+        }
+      }
+    },
+    "Wochenplan-Änderungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schedule changes"
+          }
+        }
+      }
+    },
+    "Zeitkonto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        }
+      }
+    },
+    "Passive Reisezeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passive travel time"
+          }
+        }
+      }
+    },
+    "1:1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1:1"
+          }
+        }
+      }
+    },
+    "höchstens … h/Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "at most … h/day"
+          }
+        }
+      }
+    },
+    "50 %": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "50 %"
+          }
+        }
+      }
+    },
+    "gar nicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not at all"
+          }
+        }
+      }
+    },
+    "Höchstens pro Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At most per day"
+          }
+        }
+      }
+    },
+    "Geschäftsessen fürs Konto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Business meals count toward the account"
+          }
+        }
+      }
+    },
+    "dienstlich veranlasst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "business-related"
+          }
+        }
+      }
+    },
+    "Mindestgutschrift": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimum credit"
+          }
+        }
+      }
+    },
+    "je Einsatz am Wochenende/Feiertag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "per assignment on weekend/holiday"
+          }
+        }
+      }
+    },
+    "Zuschlag Sonntag/Feiertag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunday/holiday surcharge"
+          }
+        }
+      }
+    },
+    "keiner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "none"
+          }
+        }
+      }
+    },
+    "belastet das Konto mit dem Tagessoll": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "charges the account with the daily target"
+          }
+        }
+      }
+    },
+    "Obergrenze": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper limit"
+          }
+        }
+      }
+    },
+    "Hinweis: Abbau vereinbaren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notice: agree on a reduction"
+          }
+        }
+      }
+    },
+    "Untergrenze": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lower limit"
+          }
+        }
+      }
+    },
+    "Minusstunden erlaubt bis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negative hours allowed down to"
+          }
+        }
+      }
+    },
+    "Prüfung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks"
+          }
+        }
+      }
+    },
+    "Nach Reisezeit fragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask about travel time"
+          }
+        }
+      }
+    },
+    "immer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "always"
+          }
+        }
+      }
+    },
+    "nur wenn nötig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "only if needed"
+          }
+        }
+      }
+    },
+    "nie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "never"
+          }
+        }
+      }
+    },
+    "Pause automatisch eintragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter break automatically"
+          }
+        }
+      }
+    },
+    "gesetzliche Mindestpause, Beginn änderbar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "statutory minimum break, start adjustable"
+          }
+        }
+      }
+    },
+    "Stempeln per Standort": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clocking by location"
+          }
+        }
+      }
+    },
+    "erster bis letzter Aufenthalt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "first to last stay"
+          }
+        }
+      }
+    },
+    "jeder Aufenthalt ein Block": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "each stay one block"
+          }
+        }
+      }
+    },
+    "Mariä Himmelfahrt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assumption Day"
+          }
+        }
+      }
+    },
+    "Feiertag am Arbeitsort (Bayern)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holiday at the workplace (Bavaria)"
+          }
+        }
+      }
+    },
+    "Aufenthalte speichern für": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep stays for"
+          }
+        }
+      }
+    },
+    "%lld Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days"
+          }
+        }
+      }
+    },
+    "Gesetzliche Grenzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statutory limits"
+          }
+        }
+      }
+    },
+    "10 h · Pausen 30/45 min · 11 h Ruhe · 15 freie Sonntage · Ersatzruhetag binnen 2 bzw. 8 Wochen inkl. Einsatztag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 h · breaks 30/45 min · 11 h rest · 15 free Sundays · replacement rest day within 2 or 8 weeks incl. the work day"
+          }
+        }
+      }
+    },
+    "Fest, nicht einstellbar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixed, not adjustable."
+          }
+        }
+      }
+    },
+    "Monatsabschluss": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly close"
+          }
+        }
+      }
+    },
+    "Erinnerung bis zum": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminder by the"
+          }
+        }
+      }
+    },
+    "%lld. des Folgemonats": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld. of the following month"
+          }
+        }
+      }
+    },
+    "Empfänger": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recipient"
+          }
+        }
+      }
+    },
+    "Name, E-Mail": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name, email"
+          }
+        }
+      }
+    },
+    "Unterschriftsfelder im PDF": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signature fields in the PDF"
+          }
+        }
+      }
+    },
+    "Abschlüsse aufbewahren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep statements"
+          }
+        }
+      }
+    },
+    "jedes PDF dauerhaft im Sicherungsordner": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "every PDF kept permanently in the backup folder"
+          }
+        }
+      }
+    },
+    "ab %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from %@"
+          }
+        }
+      }
+    },
+    "Wert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Value"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Vorgaben beim ersten Einschalten: Reisezeit 1:1, keine Mindestgutschrift, kein Zuschlag, keine Grenzen, Pause nicht automatisch. Automatische Pausen und Lücken bestätigst du mit einem Tipp. Änderungen gelten ab heute.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defaults when first switched on: travel time 1:1, no minimum credit, no surcharge, no limits, break not automatic. You confirm automatic breaks and gaps with a tap. Changes apply from today."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

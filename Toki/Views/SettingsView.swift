@@ -25,6 +25,7 @@ struct SettingsView: View {
                         ForEach(HolidayRegion.allCases, id: \.self) { Text($0.germanName).tag($0) }
                     }
                 }
+                ComplianceSettingsSections(settings: settingsBinding)
                 Section {
                     LabeledContent("Anfängliche Überstunden") {
                         TextField("0", value: hoursBinding, format: .number.precision(.fractionLength(0...2)))
@@ -76,6 +77,10 @@ struct SettingsView: View {
         }
     }
 
+    private var settingsBinding: Binding<Settings> {
+        Binding(get: { draft ?? store.settings }, set: { draft = $0 })
+    }
+
     private func binding<Value>(_ path: WritableKeyPath<Settings, Value>) -> Binding<Value> {
         Binding(get: { (draft ?? store.settings)[keyPath: path] }, set: { draft?[keyPath: path] = $0 })
     }
@@ -101,12 +106,20 @@ struct SettingsView: View {
 /// Applies to every day without entries; days with entries keep their target.
 struct ScheduleView: View {
     @Binding var schedule: WeekSchedule
+    /// Set when editing a planned change: the day the schedule starts to apply.
+    var from: Binding<LocalDate>?
 
     /// Monday first, Apple weekday numbers.
     private let order = [2, 3, 4, 5, 6, 7, 1]
 
     var body: some View {
         Form {
+            if let from {
+                Section {
+                    DatePicker("Gilt ab", selection: LocalDate.binding(from), displayedComponents: .date)
+                        .accessibilityIdentifier("scheduleChangeFrom")
+                }
+            }
             Section {
                 LabeledContent("Soll pro Woche", value: HoursFormat.plain(schedule.weeklyTargetSeconds))
                     .accessibilityIdentifier("weeklyTarget")
