@@ -15,6 +15,9 @@ final class FindingsUITests: XCTestCase {
         let row = app.buttons["day-\(iso)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["arbzgBadge"].exists, "the header shows the mode is on")
+        let title = app.staticTexts["monthTitle"]
+        XCTAssertTrue(title.exists && title.isHittable, "the month name stays next to the badge")
+        XCTAssertEqual(title.label, Self.monthTitle(Date()))
         XCTAssertTrue(app.descendants(matching: .any)["average24Weeks"].exists, "24-week average tile")
         reveal(row, in: app)
         row.tap()
@@ -134,6 +137,14 @@ final class FindingsUITests: XCTestCase {
         let calendar = Calendar.current
         let yesterday = calendar.date(byAdding: .day, value: -1, to: Date())!
         return calendar.component(.month, from: yesterday) == calendar.component(.month, from: Date()) ? yesterday : Date()
+    }
+
+    /// "Oktober 2026".
+    private static func monthTitle(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "LLLL yyyy"
+        return formatter.string(from: date)
     }
 
     private static func iso(_ date: Date) -> String {

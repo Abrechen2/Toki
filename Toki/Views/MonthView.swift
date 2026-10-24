@@ -62,8 +62,14 @@ struct MonthView: View {
             }
             .safeAreaInset(edge: .bottom) { MonthSummaryCard(month: month) }
             .task(id: FindingsKey(month: month, revision: store.revision)) { await refreshFindings() }
-            .compactTitle(DateText.monthYear(month))
+            .navigationTitle(DateText.monthYear(month))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // The month stays visible with the mode on: the badge sits next to it (or under
+                // it) instead of pushing the title out of the toolbar.
+                ToolbarItem(placement: .principal) {
+                    MonthTitle(text: DateText.monthYear(month), badge: store.settings.compliance?.isOn == true)
+                }
                 ToolbarItemGroup(placement: .topBarLeading) {
                     Button { month = month.addingMonths(-1) } label: { Image(systemName: "chevron.left") }
                         .accessibilityLabel("Vorheriger Monat")
@@ -71,7 +77,6 @@ struct MonthView: View {
                         .accessibilityLabel("Nächster Monat")
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    if store.settings.compliance?.isOn == true { ArbZGBadge() }
                     Button("Heute") { month = LocalDate.today().firstOfMonth }
                     Menu {
                         Button { selection = DaySelection(date: .today()) } label: {
@@ -109,15 +114,50 @@ struct MonthView: View {
     }
 }
 
+/// "Mai 2027", with the green "ArbZG" badge next to it while the documentation mode is on. When
+/// the toolbar buttons leave too little room (long month names), the badge moves under the name in
+/// a smaller size, so the month is never cut off.
+private struct MonthTitle: View {
+    let text: String
+    let badge: Bool
+
+    var body: some View {
+        if badge {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    title
+                    ArbZGBadge(compact: false)
+                }
+                VStack(spacing: 1) {
+                    title
+                    ArbZGBadge(compact: true)
+                }
+            }
+        } else {
+            title
+        }
+    }
+
+    private var title: some View {
+        Text(text)
+            .font(.headline)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .accessibilityIdentifier("monthTitle")
+    }
+}
+
 /// Green "ArbZG" label in the header while the documentation mode is on.
 private struct ArbZGBadge: View {
+    let compact: Bool
+
     var body: some View {
         Label("ArbZG", systemImage: "shield")
-            .font(.caption.weight(.semibold))
+            .font(compact ? .caption2.weight(.semibold) : .caption.weight(.semibold))
             .labelStyle(.titleAndIcon)
             .foregroundStyle(Theme.positiveText)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, compact ? 6 : 8)
+            .padding(.vertical, compact ? 1 : 4)
             .background(Theme.positiveBackground, in: Capsule())
             .fixedSize()
             .accessibilityLabel("Nachweis nach ArbZG an")
