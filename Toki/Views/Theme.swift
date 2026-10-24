@@ -163,7 +163,8 @@ enum TimeOfDay {
 
 extension LocalDate {
     /// Numeric date in the user's language (16.11.2026 / 11/16/2026); files keep the German form.
-    var display: String { date().formatted(date: .numeric, time: .omitted) }
+    /// Two-digit day and month like the date pickers, e.g. "01.09.2026" (German).
+    var display: String { date().formatted(.dateTime.day(.twoDigits).month(.twoDigits).year()) }
 
     /// Bridge for SwiftUI DatePicker bindings.
     static func binding(_ source: Binding<LocalDate>) -> Binding<Date> {

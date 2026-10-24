@@ -136,7 +136,7 @@ struct MonthCloseView: View {
             Section("Nachträgliche Änderungen") {
                 ForEach(Array(logged.prefix(10).enumerated()), id: \.offset) { _, record in
                     LabeledContent(ChangeText.kind(record) + " · " + DateText.dayMonth(record.date),
-                                   value: record.at.formatted(date: .numeric, time: .shortened))
+                                   value: record.at.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year().hour().minute()))
                 }
             }
             .accessibilityIdentifier("changeLog")
