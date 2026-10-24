@@ -37,6 +37,8 @@ final class ReplacementRestUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["freeSundays"].exists)
         obligation.tap()
         XCTAssertTrue(app.staticTexts["restPreviewDebit"].label.hasSuffix("-5h 00m"), "Friday's target debits the account")
+        XCTAssertTrue(app.staticTexts["restPreviewRemaining"].label.hasSuffix("0 Ersatzruhetage"),
+                      "nothing else stays open after this booking")
         app.buttons["restBook"].tap()
 
         // Like the other quick buttons, booking closes the editor; the day shows the rest day.

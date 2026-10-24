@@ -123,8 +123,9 @@ struct ReplacementRestSheet: View {
         record.entries.append(AppStore.replacementRestEntry(for: obligation.workDate))
         var all = store.days
         all[date] = record
-        let fulfils = RestObligations.all(days: Array(all.values), settings: store.settings, homeZone: .current)
-            .first { $0.workDate == obligation.workDate }?.fulfilledOn == date
+        let afterBooking = RestObligations.all(days: Array(all.values), settings: store.settings, homeZone: .current)
+        let fulfils = afterBooking.first { $0.workDate == obligation.workDate }?.fulfilledOn == date
+        let stillOpen = afterBooking.filter { $0.fulfilledOn == nil }.count
         let free = RestPreview.contiguousFree(around: date, days: Array(store.days.values), homeZone: .current)
         let freeEnough = Int(free.duration) >= RestPreview.requiredFreeSeconds
         let delta = store.overtime(record)
@@ -137,7 +138,7 @@ struct ReplacementRestSheet: View {
                     .accessibilityIdentifier("restPreviewFree")
             }
             LabeledContent("Danach offen") {
-                Text(openAfter(obligations.count - 1)).accessibilityIdentifier("restPreviewRemaining")
+                Text(openAfter(stillOpen)).accessibilityIdentifier("restPreviewRemaining")
             }
             if !fulfils {
                 Label("Dieser Tag erfüllt die Pflicht nicht: nach der Frist, ein Sonntag oder Feiertag, oder es wurde gearbeitet.",
