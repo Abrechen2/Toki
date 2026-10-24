@@ -163,6 +163,48 @@ final class AccountRulesTests: XCTestCase {
                                              homeZone: berlin, today: LocalDate(2027, 5, 4)), 0)
     }
 
+    func testMissingWorkdaysExplainTheDropOfAnEarlierStart() {
+        let today = LocalDate(2027, 5, 12)
+        let days = [
+            day(LocalDate(2027, 5, 3), [work(t(7, 45), t(16, 30), breakSeconds: t(0, 30))]),
+            day(LocalDate(2027, 5, 5), [], credit: Credit(note: "Gutschrift")),
+            day(LocalDate(2027, 5, 10), [work(t(7, 45), t(16, 30), breakSeconds: t(0, 30))]),
+        ]
+        let later = settings(from: LocalDate(2027, 5, 10)), earlier = settings(from: LocalDate(2027, 5, 3))
+        func missing(_ settings: Settings) -> [MissingWorkday] {
+            OvertimeAccount.missingWorkdays(days: days, settings: settings, homeZone: berlin, today: today)
+        }
+        func total(_ settings: Settings) -> Int {
+            OvertimeAccount.total(days: days, settings: settings, homeZone: berlin, today: today)
+        }
+        XCTAssertEqual(missing(later), [MissingWorkday(date: LocalDate(2027, 5, 11), seconds: -t(8, 15))])
+        // 04.05. Tuesday and 07.05. Friday are missing; 05.05. is credited, 06.05. is Ascension Day,
+        // the weekend has no target and today (12.05.) is not past yet.
+        XCTAssertEqual(missing(earlier), [MissingWorkday(date: LocalDate(2027, 5, 4), seconds: -t(8, 15)),
+                                          MissingWorkday(date: LocalDate(2027, 5, 7), seconds: -t(5)),
+                                          MissingWorkday(date: LocalDate(2027, 5, 11), seconds: -t(8, 15))])
+        XCTAssertEqual(total(earlier) - total(later), -t(13, 15))
+        XCTAssertEqual(total(earlier) - total(later),
+                       missing(earlier).map(\.seconds).reduce(0, +) - missing(later).map(\.seconds).reduce(0, +))
+
+        // Nothing up to the opening balance; without the mode nothing at all.
+        let opened = settings(from: LocalDate(2027, 5, 3), opening: OpeningBalance(date: LocalDate(2027, 5, 9), seconds: 0))
+        XCTAssertEqual(missing(opened).map(\.date), [LocalDate(2027, 5, 11)])
+        XCTAssertEqual(missing(.default), [])
+
+        // The same rule for one day, as the month list shows it.
+        func debit(_ date: LocalDate, _ settings: Settings) -> Int? {
+            let record = days.first { $0.date == date } ?? day(date, [])
+            return OvertimeAccount.missingDebit(of: record, settings: settings, homeZone: berlin, today: today)
+        }
+        XCTAssertEqual(debit(LocalDate(2027, 5, 7), earlier), -t(5))
+        XCTAssertNil(debit(LocalDate(2027, 5, 7), later), "not governed yet")
+        XCTAssertNil(debit(LocalDate(2027, 5, 7), opened), "before the opening balance")
+        XCTAssertNil(debit(LocalDate(2027, 5, 5), earlier), "credited")
+        XCTAssertNil(debit(LocalDate(2027, 5, 6), earlier), "holiday")
+        XCTAssertNil(debit(LocalDate(2027, 5, 12), earlier), "today")
+    }
+
     func testModeOffMatchesLegacy() {
         let settings = Settings.default
         let days = [

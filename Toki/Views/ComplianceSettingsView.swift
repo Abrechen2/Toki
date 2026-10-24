@@ -4,6 +4,8 @@ import TokiCore
 /// Sections of "Job bearbeiten" for the optional "Arbeitszeitnachweis nach ArbZG" mode.
 struct ComplianceSettingsSections: View {
     @Binding var settings: Settings
+    /// Stored days, for the warning about past workdays without an entry.
+    var days: [DayRecord] = []
 
     var body: some View {
         Section {
@@ -14,6 +16,7 @@ struct ComplianceSettingsSections: View {
                              id: "documentationFrom")
                 lockableDate("Kontoregeln ab", accountRulesFrom, locked: settings.isAccountStartLocked,
                              id: "accountRulesFrom")
+                missingWorkdaysWarning
             }
         } header: {
             Text("Arbeitszeitnachweis")
@@ -81,6 +84,20 @@ struct ComplianceSettingsSections: View {
         } else {
             DatePicker(title, selection: LocalDate.binding(date), displayedComponents: .date)
                 .accessibilityIdentifier(id)
+        }
+    }
+
+    /// Past workdays without an entry count −target once the account rules start (ruling R3);
+    /// a start in the past would otherwise drop the balance without explanation.
+    @ViewBuilder private var missingWorkdaysWarning: some View {
+        let missing = OvertimeAccount.missingWorkdays(days: days, settings: settings, homeZone: settings.homeZone)
+        if let first = missing.first {
+            let total = missing.reduce(0) { $0 + $1.seconds }
+            Label("\(missing.count) Werktage ohne Eintrag seit \(first.date.display) werden mit \(HoursFormat.signed(total)) gezählt. Trag sie nach (z. B. Urlaub, Krank) oder wähle ein späteres Startdatum.",
+                  systemImage: "exclamationmark.triangle.fill")
+                .font(.footnote)
+                .foregroundStyle(Theme.weekend)
+                .accessibilityIdentifier("missingWorkdaysWarning")
         }
     }
 

@@ -52,6 +52,42 @@ final class ComplianceSettingsUITests: XCTestCase {
         XCTAssertTrue(shows(app, "37h 15m"))
     }
 
+    /// A start a week in the past without entries: the settings warn and the month list shows the
+    /// debit of each missing workday (wave 2, W2).
+    func testPastStartWarnsAboutMissingWorkdays() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        let today = calendar.startOfDay(for: Date())
+        let from = calendar.date(byAdding: .day, value: -7, to: today)!
+        // A past Monday–Friday in the current month (the default schedule has 8 h on these days).
+        guard let missing = (1...7).lazy.compactMap({ calendar.date(byAdding: .day, value: -$0, to: today) })
+            .first(where: { !calendar.isDateInWeekend($0) && calendar.isDate($0, equalTo: today, toGranularity: .month) })
+        else { throw XCTSkip("no past workday in this month") }
+
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchEnvironment = ["TOKI_COMPLIANCE": "1", "TOKI_COMPLIANCE_FROM": Self.iso(from)]
+        app.launch()
+
+        let row = app.buttons["day-\(Self.iso(missing))"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("Kein Eintrag"), row.label)
+        XCTAssertNotNil(row.label.range(of: "-[0-9]+h [0-9]{2}m", options: .regularExpression), row.label)
+
+        app.tabBars.buttons["Mehr"].tap()
+        app.buttons["editJob"].tap()
+        let warning = app.staticTexts["missingWorkdaysWarning"]
+        reveal(warning, in: app)
+        XCTAssertTrue(warning.label.contains("ohne Eintrag seit"), warning.label)
+    }
+
+    private static func iso(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
     /// A tap in the middle of a Form toggle hits the label; the switch sits at the trailing edge.
     private func flip(_ toggle: XCUIElement) {
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()

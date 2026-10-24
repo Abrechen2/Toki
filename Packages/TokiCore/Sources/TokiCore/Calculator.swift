@@ -38,6 +38,17 @@ public enum Calculator {
     }
 }
 
+/// A governed workday in the past without an entry and what it costs the account.
+public struct MissingWorkday: Hashable, Sendable {
+    public var date: LocalDate
+    public var seconds: Int
+
+    public init(date: LocalDate, seconds: Int) {
+        self.date = date
+        self.seconds = seconds
+    }
+}
+
 public enum OvertimeAccount {
     public static func total(days: [DayRecord], settings: Settings, through: LocalDate? = nil) -> Int {
         total(days: days, settings: settings, through: through, homeZone: .current)
@@ -75,6 +86,46 @@ public enum OvertimeAccount {
             date = date.adding(days: 1)
         }
         return result
+    }
+
+    /// The governed past workdays without an entry that `total` counts with their debit (−target):
+    /// before `today`, after the opening balance, not credited, holidays and free days left out.
+    /// Empty without the documentation mode.
+    public static func missingWorkdays(days: [DayRecord], settings: Settings, homeZone: TimeZone,
+                                       today: LocalDate = .today()) -> [MissingWorkday] {
+        guard let policy = settings.compliance else { return [] }
+        let starts = policy.versions.filter { !$0.isEmptySpan }.map { max($0.documentationFrom, $0.accountRulesFrom) }
+        guard var date = starts.min() else { return [] }
+        if let opening = policy.openingBalance { date = max(date, opening.date.adding(days: 1)) }
+        let stored = Dictionary(days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
+        var holidays = HolidayCache(settings: settings)
+        var result: [MissingWorkday] = []
+        while date < today {
+            let day = stored[date].flatMap { $0.isBlank ? nil : $0 } ?? blank(date, settings: settings)
+            if let seconds = missingDebit(of: day, settings: settings, homeZone: homeZone, today: today,
+                                          isHoliday: holidays.contains(date)) {
+                result.append(MissingWorkday(date: date, seconds: seconds))
+            }
+            date = date.adding(days: 1)
+        }
+        return result
+    }
+
+    /// What a day without an entry costs the account (the rules of `missingWorkdays`); nil when it
+    /// is not such a day or costs nothing. `day` is the stored day or a blank one.
+    public static func missingDebit(of day: DayRecord, settings: Settings, homeZone: TimeZone,
+                                    today: LocalDate = .today()) -> Int? {
+        missingDebit(of: day, settings: settings, homeZone: homeZone, today: today,
+                     isHoliday: DayAccounting.isHoliday(day.date, settings: settings))
+    }
+
+    private static func missingDebit(of day: DayRecord, settings: Settings, homeZone: TimeZone, today: LocalDate,
+                                     isHoliday: Bool) -> Int? {
+        guard let policy = settings.compliance, policy.governsAccount(day.date), day.date < today,
+              day.entries.isEmpty, day.credit == nil else { return nil }
+        if let opening = policy.openingBalance, day.date <= opening.date { return nil }
+        let seconds = overtime(of: day, settings: settings, homeZone: homeZone, today: today, isHoliday: isHoliday)
+        return seconds == 0 ? nil : seconds
     }
 
     /// What `date` adds to `total(through:)` compared with the day before: the same rules as

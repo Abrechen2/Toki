@@ -25,7 +25,7 @@ struct SettingsView: View {
                         ForEach(HolidayRegion.allCases, id: \.self) { Text($0.germanName).tag($0) }
                     }
                 }
-                ComplianceSettingsSections(settings: settingsBinding)
+                ComplianceSettingsSections(settings: settingsBinding, days: store.sortedDays)
                 Section {
                     LabeledContent("Anfängliche Überstunden") {
                         TextField("0", value: hoursBinding, format: .number.precision(.fractionLength(0...2)))

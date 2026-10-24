@@ -121,6 +121,9 @@ struct DayRow: View {
     var findings: [Finding] = []
 
     private var isStored: Bool { store.days[day.date] != nil }
+    /// A governed past workday without an entry: counted −target, so the row shows it next to the
+    /// "Kein Eintrag" badge.
+    private var missingDebit: Int? { store.missingDebit(day) }
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -158,7 +161,11 @@ struct DayRow: View {
 
             let account = store.account(day)
             let overtime = account.deltaSeconds
-            if isStored && (account.legalWorkSeconds > 0 || overtime != 0) {
+            if let missingDebit {
+                Text(HoursFormat.signed(missingDebit))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(Theme.overtimeColor(missingDebit))
+            } else if isStored && (account.legalWorkSeconds > 0 || overtime != 0) {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(HoursFormat.plain(account.legalWorkSeconds)).font(.subheadline.monospacedDigit())
                     Text(HoursFormat.signed(overtime))

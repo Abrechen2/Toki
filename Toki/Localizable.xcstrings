@@ -5210,6 +5210,46 @@
           }
         }
       }
+    },
+    "%lld Werktage ohne Eintrag seit %@ werden mit %@ gezählt. Trag sie nach (z. B. Urlaub, Krank) oder wähle ein späteres Startdatum.": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Werktag ohne Eintrag seit %@ wird mit %@ gezählt. Trag ihn nach (z. B. Urlaub, Krank) oder wähle ein späteres Startdatum."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Werktage ohne Eintrag seit %@ werden mit %@ gezählt. Trag sie nach (z. B. Urlaub, Krank) oder wähle ein späteres Startdatum."
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld workday without an entry since %@ counts as %@. Add it (e.g. vacation, sick) or choose a later start date."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld workdays without an entry since %@ count as %@. Add them (e.g. vacation, sick) or choose a later start date."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version": "1.0"
