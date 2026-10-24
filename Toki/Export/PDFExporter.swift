@@ -50,7 +50,8 @@ enum PDFExporter {
                 }
             }
             y += 6
-            let worked = days.reduce(0) { $0 + Calculator.worked($1) }
+            // "Ist" as in the app: the credit the balance is computed from (the worked time without the mode).
+            let worked = store.actualHours(days).actualSeconds
             let target = days.reduce(0) { $0 + store.target($1) }
             let overtime = store.overtimeSum(days)
             let credits = days.filter { $0.credit != nil }.count
@@ -63,7 +64,7 @@ enum PDFExporter {
     @MainActor
     private static func rows(for day: DayRecord, store: AppStore) -> [[String]] {
         let date = "\(DateText.weekdayShort(day.date)) \(day.date.german)"
-        let dayValues = [HoursFormat.plain(store.target(day)), HoursFormat.plain(Calculator.worked(day)),
+        let dayValues = [HoursFormat.plain(store.target(day)), HoursFormat.plain(store.actualHours([day]).actualSeconds),
                          HoursFormat.signed(store.overtime(day))]
         var result: [[String]] = []
         for (index, entry) in day.entries.enumerated() {
