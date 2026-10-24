@@ -68,8 +68,14 @@ final class ReplacementRestUITests: XCTestCase {
         // The list opens on today; scroll until the row sits clear of the bars at top and bottom.
         var tries = 0
         func placed() -> Bool { row.exists && row.isHittable && (280...620).contains(row.frame.midY) }
-        while !placed() && tries < 24 {
-            if row.exists && row.frame.midY > 620 { app.swipeUp(velocity: .slow) }
+        // Short drags once the row is near: a swipe overshoots the window below the stamping card.
+        func drag(_ from: CGFloat, _ to: CGFloat) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        }
+        while !placed() && tries < 30 {
+            if row.exists && row.frame.midY > 620 { drag(0.6, 0.45) }
+            else if row.exists && row.frame.midY > -300 { drag(0.45, 0.6) }
             else if tries < 8 || row.exists { app.swipeDown(velocity: .slow) }
             else { app.swipeUp() }
             tries += 1
