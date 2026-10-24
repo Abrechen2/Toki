@@ -56,11 +56,17 @@ public enum CSVExport {
         return lines.joined(separator: "\n") + "\n"
     }
 
-    /// Free text starting like a spreadsheet formula gets a leading `'` so it stays text. Only for
-    /// free-text cells; generated hour cells legitimately start with "+" or "−".
+    /// Free text that a spreadsheet could read as a formula gets a leading `'` so it stays text
+    /// (OWASP CSV injection): a first scalar tab or CR, or a first non-whitespace scalar `= + - @`
+    /// or its full-width form. Only for free-text cells; generated hour cells legitimately start
+    /// with "+" or "−".
     static func neutralised(_ field: String) -> String {
-        guard let first = field.unicodeScalars.first, "=+-@".unicodeScalars.contains(first) else { return field }
-        return "'" + field
+        let scalars = field.unicodeScalars
+        guard let first = scalars.first else { return field }
+        let triggers = "=+-@\u{FF1D}\u{FF0B}\u{FF0D}\u{FF20}".unicodeScalars
+        let leading = scalars.first { !$0.properties.isWhitespace }
+        if first == "\t" || first == "\r" || leading.map({ triggers.contains($0) }) == true { return "'" + field }
+        return field
     }
 
     static func escape(_ field: String) -> String {

@@ -126,6 +126,15 @@ final class StatementReportTests: XCTestCase {
         XCTAssertTrue(csv.contains(";Arbeit;'=HYPERLINK(1);ok\n"), csv)
         XCTAssertTrue(csv.contains(";Arbeit;\"Zeile 1\r\nZeile 2\";ok\n"), csv)
         XCTAssertTrue(csv.contains(";+1:15;"), csv)
+        for (input, output) in [("\t=1", "'\t=1"), ("  =1", "'  =1"), ("\u{FF1D}1", "'\u{FF1D}1"),
+                                ("\r=1", "\"'\r=1\""), ("@SUM(1)", "'@SUM(1)"), ("Kunde", "Kunde"),
+                                ("Pause 12:00-12:30", "Pause 12:00-12:30")] {
+            // Set on the row itself: the row builder trims remarks, the CSV must still be safe.
+            var report = statement(may, days, settings)
+            let row = try XCTUnwrap(report.rows.firstIndex { $0.date == LocalDate(2027, 5, 26) })
+            report.rows[row].remark = input
+            XCTAssertTrue(CSVExport.statement(report).contains(";Arbeit;\(output);ok\n"), input.debugDescription)
+        }
         XCTAssertTrue(csv.contains(";−1:45;"), csv)
     }
 
