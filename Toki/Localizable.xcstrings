@@ -1841,16 +1841,6 @@
         }
       }
     },
-    "Name (für den Nachweis)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name (for the record)"
-          }
-        }
-      }
-    },
     "Name, z. B. Schweiz": {
       "localizations": {
         "en": {

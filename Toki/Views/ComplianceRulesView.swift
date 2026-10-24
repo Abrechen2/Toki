@@ -5,6 +5,10 @@ import TokiCore
 /// on (a new policy version); earlier days keep the rules that covered them.
 struct ComplianceRulesView: View {
     @Binding var settings: Settings
+    /// The text field of the close section a tap anywhere on its row focuses.
+    @FocusState private var focused: CloseField?
+
+    private enum CloseField: Hashable { case employee, employer, recipient }
 
     var body: some View {
         Form {
@@ -115,7 +119,8 @@ struct ComplianceRulesView: View {
 
     private var closeSection: some View {
         Section("Monatsabschluss") {
-            LabeledContent("Name (für den Nachweis)") {
+            // A short label keeps each field on the label's line; a tap anywhere on the row focuses it.
+            LabeledContent("Name") {
                 TextField("Vor- und Nachname", text: field(\.employeeName))
                     .multilineTextAlignment(.trailing)
                     .textContentType(.name)
@@ -127,13 +132,19 @@ struct ComplianceRulesView: View {
                     .accessibilityIdentifier("employerName")
             }
             Stepper(value: field(\.reminderDay), in: 1...28) {
+                    .focused($focused, equals: .employee)
                 LabeledContent("Erinnerung bis zum", value: String(localized: "\(rules.wrappedValue.reminderDay). des Folgemonats"))
             }
+            .contentShape(Rectangle())
+            .onTapGesture { focused = .employee }
             .accessibilityIdentifier("reminderDay")
             LabeledContent("Empfänger") {
                 TextField("Name, E-Mail", text: field(\.recipient))
+                    .focused($focused, equals: .employer)
                     .multilineTextAlignment(.trailing).textInputAutocapitalization(.never)
             }
+            .contentShape(Rectangle())
+            .onTapGesture { focused = .employer }
             Toggle("Unterschriftsfelder im PDF", isOn: field(\.signatureFields))
             Toggle(isOn: field(\.archiveStatements)) {
                 Text("Abschlüsse aufbewahren")
@@ -143,7 +154,10 @@ struct ComplianceRulesView: View {
     }
 
     // MARK: Bindings
+                    .focused($focused, equals: .recipient)
 
+            .contentShape(Rectangle())
+            .onTapGesture { focused = .recipient }
     /// Reads the current rules; writes start a new policy version from today (or edit today's).
     private var rules: Binding<ComplianceRules> {
         Binding(get: { settings.compliance?.currentRules ?? ComplianceRules() },
