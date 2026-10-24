@@ -1,11 +1,12 @@
 import Foundation
 
 public enum HoursFormat {
-    /// `+12h 30m`, `-0h 30m`, `0h 00m` — rounded to the minute like myTime.
+    /// `+12h 30m`, `−0h 30m` (typographic minus, as in the statements), `0h 00m` — rounded to the
+    /// minute like myTime.
     public static func signed(_ seconds: Int) -> String {
         let minutes = Int((Double(seconds) / 60).rounded())
         if minutes == 0 { return "0h 00m" }
-        return (minutes > 0 ? "+" : "-") + hm(abs(minutes))
+        return (minutes > 0 ? "+" : "−") + hm(abs(minutes))
     }
 
     public static func plain(_ seconds: Int) -> String {

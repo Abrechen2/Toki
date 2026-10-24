@@ -92,7 +92,7 @@ final class ComplianceSettingsUITests: XCTestCase {
         let row = app.buttons["day-\(Self.iso(missing))"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Kein Eintrag"), row.label)
-        XCTAssertNotNil(row.label.range(of: "-[0-9]+h [0-9]{2}m", options: .regularExpression), row.label)
+        XCTAssertNotNil(row.label.range(of: "−[0-9]+h [0-9]{2}m", options: .regularExpression), row.label)
     }
 
     /// Compact date picker: opens a calendar popover; the day button's label is "<Wochentag>, <d>. <Monat>".

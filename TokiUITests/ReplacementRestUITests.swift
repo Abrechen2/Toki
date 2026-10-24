@@ -36,7 +36,7 @@ final class ReplacementRestUITests: XCTestCase {
                       "\(obligation.label) shows the deadline Sunday + 13 (\(Self.dayMonth(due)))")
         XCTAssertTrue(app.staticTexts["freeSundays"].exists)
         obligation.tap()
-        XCTAssertTrue(app.staticTexts["restPreviewDebit"].label.hasSuffix("-5h 00m"), "Friday's target debits the account")
+        XCTAssertTrue(app.staticTexts["restPreviewDebit"].label.hasSuffix("−5h 00m"), "Friday's target debits the account")
         XCTAssertTrue(app.staticTexts["restPreviewRemaining"].label.hasSuffix("0 Ersatzruhetage"),
                       "nothing else stays open after this booking")
         app.buttons["restBook"].tap()
@@ -45,7 +45,7 @@ final class ReplacementRestUITests: XCTestCase {
         XCTAssertFalse(app.buttons["restBook"].waitForExistence(timeout: 2))
         open(day: friday, in: app)
         XCTAssertTrue(app.staticTexts["Ersatzruhetag"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["dayDelta"].label, "-5h 00m")
+        XCTAssertEqual(app.staticTexts["dayDelta"].label, "−5h 00m")
         app.buttons["Abbrechen"].tap()
 
         // The obligation is fulfilled: another day finds none open.

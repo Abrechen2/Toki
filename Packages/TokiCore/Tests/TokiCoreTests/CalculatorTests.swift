@@ -75,7 +75,7 @@ final class CalculatorTests: XCTestCase {
 
     func testHoursFormat() {
         XCTAssertEqual(HoursFormat.signed(Int((12.4925 * 3600).rounded())), "+12h 30m")
-        XCTAssertEqual(HoursFormat.signed(-1800), "-0h 30m")
+        XCTAssertEqual(HoursFormat.signed(-1800), "−0h 30m", "typographic minus (U+2212)")
         XCTAssertEqual(HoursFormat.signed(0), "0h 00m")
         XCTAssertEqual(HoursFormat.plain(8 * 3600 + 1800), "8h 30m")
         XCTAssertEqual(HoursFormat.clock(8 * 3600 + 1800), "08:30")
