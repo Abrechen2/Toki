@@ -118,18 +118,23 @@ struct ComplianceSettingsSections: View {
         let change = OvertimeAccount.change(days: days, from: saved, to: settings, homeZone: settings.homeZone)
         if let first = change.newlyMissing.first {
             let total = change.newlyMissing.reduce(0) { $0 + $1.seconds }
-            Label("\(change.newlyMissing.count) Werktage ohne Eintrag seit \(first.date.display) werden mit \(HoursFormat.signed(total)) gezählt. Trag sie nach (z. B. Urlaub, Krank) oder wähle ein späteres Startdatum.",
+            Label("\(change.newlyMissing.count) Werktage ohne Eintrag seit \(first.date.display) werden mit \(hours(total)) gezählt. Trag sie nach (z. B. Urlaub, Krank) oder wähle ein späteres Startdatum.",
                   systemImage: "exclamationmark.triangle.fill")
                 .font(.footnote)
                 .foregroundStyle(Theme.weekend)
                 .accessibilityIdentifier("missingWorkdaysWarning")
         }
         if change.otherSeconds != 0 {
-            Text("Weitere Tage ändern sich durch die neuen Einstellungen um \(HoursFormat.signed(change.otherSeconds)).")
+            Text("Weitere Tage ändern sich durch die neuen Einstellungen um \(hours(change.otherSeconds)).")
                 .font(.footnote)
                 .foregroundStyle(Theme.secondaryText)
                 .accessibilityIdentifier("accountChangeNote")
         }
+    }
+
+    /// "−8:30 h" while the mode is on (its screens use clock values), else "−8h 30m".
+    private func hours(_ seconds: Int) -> String {
+        isOn ? "\(StatementFormat.signed(seconds)) h" : HoursFormat.signed(seconds)
     }
 
     @ViewBuilder private var lockHint: some View {
@@ -155,7 +160,7 @@ struct ComplianceSettingsSections: View {
                 lockableDate("Zeitkonto am", openingDateBinding(fallback: opening.date),
                              locked: settings.isOpeningBalanceLocked, id: "openingDate")
                 if settings.isOpeningBalanceLocked {
-                    LabeledContent("Stand in Stunden", value: HoursFormat.signed(opening.seconds))
+                    LabeledContent("Stand in Stunden", value: StatementFormat.signed(opening.seconds))
                         .accessibilityIdentifier("openingHours")
                 } else {
                     LabeledContent("Stand in Stunden") {

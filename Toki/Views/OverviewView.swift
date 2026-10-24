@@ -27,9 +27,10 @@ struct OverviewView: View {
             List {
                 Section {
                     HStack {
-                        StatTile(hours: store.actualHours(days), title: "Ist")
-                        StatTile(title: "Soll", value: HoursFormat.plain(target))
-                        StatTile(title: "Überstunden", value: HoursFormat.signed(overtime), color: Theme.overtimeColor(overtime))
+                        StatTile(hours: store.actualHours(days), title: "Ist", clock: clock)
+                        StatTile(title: "Soll", value: Hours.plain(target, clock: clock))
+                        StatTile(title: "Überstunden", value: Hours.signed(overtime, clock: clock),
+                                 color: Theme.overtimeColor(overtime))
                     }
                 }
                 Section("Überstunden je Monat") {
@@ -70,6 +71,9 @@ struct OverviewView: View {
             }
         }
     }
+
+    /// Hours as clock values ("1192:03") while the documentation mode is on, like the month card.
+    private var clock: Bool { store.settings.compliance?.isOn == true }
 
     /// The shown year uses the documentation mode's names when the mode documents any day of it.
     private var documented: Bool {

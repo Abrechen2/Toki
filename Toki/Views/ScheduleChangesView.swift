@@ -41,7 +41,7 @@ struct ScheduleChangesView: View {
         .navigationDestination(isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             if let index = editing, settings.scheduleChanges.indices.contains(index) {
                 ScheduleView(schedule: $settings.scheduleChanges[index].schedule, from: fromBinding(index),
-                             earliest: settings.firstUnlockedDate)
+                             earliest: settings.firstUnlockedDate, clock: settings.compliance?.isOn == true)
             }
         }
     }

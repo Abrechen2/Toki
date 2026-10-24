@@ -10,6 +10,9 @@ struct SettingsView: View {
     /// account looked like before them.
     @State private var opened: Settings?
 
+    /// Hours as clock values ("39:00") while the documentation mode is on, like its other screens.
+    private var clock: Bool { draft?.compliance?.isOn == true }
+
     var body: some View {
         Form {
             if draft != nil {
@@ -18,10 +21,10 @@ struct SettingsView: View {
                 }
                 Section("Standardwerte") {
                     NavigationLink {
-                        ScheduleView(schedule: binding(\.schedule))
+                        ScheduleView(schedule: binding(\.schedule), clock: clock)
                     } label: {
                         LabeledContent("Standardwerte für neue Einträge",
-                                       value: HoursFormat.plain(binding(\.schedule).wrappedValue.weeklyTargetSeconds))
+                                       value: Hours.plain(binding(\.schedule).wrappedValue.weeklyTargetSeconds, clock: clock))
                     }
                     .accessibilityIdentifier("defaultValues")
                     Picker("Bundesland (Feiertage)", selection: binding(\.holidayRegion)) {
@@ -121,6 +124,8 @@ struct ScheduleView: View {
     var from: Binding<LocalDate>?
     /// Earliest date `from` may take (after months with a statement); nil = any.
     var earliest: LocalDate?
+    /// Hours as clock values ("8:15") while the documentation mode is on.
+    var clock = false
 
     /// Monday first, Apple weekday numbers.
     private let order = [2, 3, 4, 5, 6, 7, 1]
@@ -141,7 +146,7 @@ struct ScheduleView: View {
                 }
             }
             Section {
-                LabeledContent("Soll pro Woche", value: HoursFormat.plain(schedule.weeklyTargetSeconds))
+                LabeledContent("Soll pro Woche", value: Hours.plain(schedule.weeklyTargetSeconds, clock: clock))
                     .accessibilityIdentifier("weeklyTarget")
             } footer: {
                 Text("Summe der Sollstunden aller Arbeitstage.")
@@ -151,7 +156,7 @@ struct ScheduleView: View {
                     Toggle("Arbeitstag", isOn: workdayBinding(weekday))
                     if let template = schedule.days[weekday] {
                         Stepper(value: field(weekday, \.targetSeconds), in: 0...(16 * 3600), step: 900) {
-                            LabeledContent("Sollstunden", value: HoursFormat.plain(template.targetSeconds))
+                            LabeledContent("Sollstunden", value: Hours.plain(template.targetSeconds, clock: clock))
                         }
                         .accessibilityIdentifier("target-\(weekday)")
                         DatePicker("Beginn", selection: TimeOfDay.binding(field(weekday, \.startSeconds), on: .today()),
@@ -159,12 +164,12 @@ struct ScheduleView: View {
                         DatePicker("Ende", selection: TimeOfDay.binding(field(weekday, \.endSeconds), on: .today()),
                                    displayedComponents: .hourAndMinute)
                         Stepper(value: field(weekday, \.breakSeconds), in: 0...(4 * 3600), step: 300) {
-                            LabeledContent("Pause", value: HoursFormat.plain(template.breakSeconds))
+                            LabeledContent("Pause", value: Hours.plain(template.breakSeconds, clock: clock))
                         }
                         let fromTimes = TimeEntry.work(start: template.startSeconds, end: template.endSeconds,
                                                        breakSeconds: template.breakSeconds).workedSeconds
                         if fromTimes != template.targetSeconds {
-                            Text("Zeiten ergeben \(HoursFormat.plain(fromTimes))")
+                            Text("Zeiten ergeben \(Hours.plain(fromTimes, clock: clock))")
                                 .font(.caption).foregroundStyle(Theme.secondaryText)
                         }
                     }
