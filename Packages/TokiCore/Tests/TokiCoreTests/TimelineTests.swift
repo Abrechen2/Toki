@@ -93,4 +93,32 @@ final class TimelineTests: XCTestCase {
         let utc = Calendar(identifier: .gregorian)
         XCTAssertEqual(utc.dateComponents(in: TimeZone(identifier: "UTC")!, from: first).hour, 0)
     }
+
+    func testOvernightAtMonthAndYearEnd() {
+        for date in [LocalDate(2027, 5, 31), LocalDate(2027, 12, 31)] {
+            let block = Timeline.blocks(of: day(date, [entry(.work, 22 * 3600, 93600)]), homeZone: berlin)[0]
+            XCTAssertEqual(block.interval.duration, 4 * 3600, accuracy: 0.5, "\(date)")
+        }
+    }
+
+    func testOvernightAcrossDSTNight() {
+        // 2027-10-30 22:00 to 2027-10-31 06:00 Berlin, with the autumn fold in between.
+        let block = Timeline.blocks(of: day(LocalDate(2027, 10, 30), [entry(.work, 22 * 3600, 30 * 3600)]),
+                                    homeZone: berlin)[0]
+        XCTAssertEqual(block.interval.duration, 9 * 3600, accuracy: 0.5)
+    }
+
+    func testDistinctEndZoneBeyondMidnight() {
+        let e = entry(.passiveTravel, 22 * 3600, 93600,
+                      details: EntryDetails(startZoneID: "Europe/Berlin", endZoneID: "Asia/Dubai"))
+        let block = Timeline.blocks(of: day(LocalDate(2027, 5, 12), [e]), homeZone: berlin)[0]
+        XCTAssertEqual(block.interval.duration, 2 * 3600, accuracy: 0.5)
+    }
+
+    func testInstantInSpringGapMovesForward() {
+        let resolved = Timeline.instant(2 * 3600 + 1800, on: LocalDate(2027, 3, 28), zone: berlin)
+        // 03:00 CEST = 01:00 UTC (first valid time after the gap)
+        XCTAssertEqual(resolved.timeIntervalSince1970,
+                       ISO8601DateFormatter().date(from: "2027-03-28T01:00:00Z")!.timeIntervalSince1970)
+    }
 }

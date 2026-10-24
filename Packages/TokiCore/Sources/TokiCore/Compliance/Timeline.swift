@@ -66,21 +66,23 @@ public enum Timeline {
         return calendar
     }
 
-    private static func components(_ seconds: Int, on date: LocalDate) -> DateComponents {
-        let extraDays = seconds / 86_400
+    /// Calendar day `seconds / 86400` days after `date`, plus the time of day, as components that never overflow.
+    private static func components(_ seconds: Int, on date: LocalDate, calendar cal: Calendar) -> DateComponents {
+        let midnight = cal.date(from: DateComponents(year: date.year, month: date.month, day: date.day))!
+        let target = cal.date(byAdding: .day, value: seconds / 86_400, to: midnight)!
+        let day = cal.dateComponents([.year, .month, .day], from: target)
         let rest = seconds % 86_400
-        return DateComponents(year: date.year, month: date.month, day: date.day + extraDays,
+        return DateComponents(year: day.year, month: day.month, day: day.day,
                               hour: rest / 3600, minute: rest % 3600 / 60, second: rest % 60)
     }
 
     /// The instant at wall-clock `seconds` (may exceed 86400) after midnight of `date` in `zone`.
-    /// On a DST fold the first occurrence wins; in a gap the next valid time.
+    /// Rule: on a DST fold (autumn) the first occurrence wins; in a gap (spring) the time jumps
+    /// to the first valid time after the gap, e.g. 02:30 on the spring change day becomes 03:00.
     public static func instant(_ seconds: Int, on date: LocalDate, zone: TimeZone) -> Date {
         let cal = calendar(zone)
-        let wanted = components(seconds, on: date)
-        // nextDate with .nextTime resolves gaps forward and .first picks the earlier fold.
-        let midnight = cal.date(from: DateComponents(year: date.year, month: date.month, day: date.day))!
-        let probe = cal.date(byAdding: .day, value: -1, to: midnight)!
+        let wanted = components(seconds, on: date, calendar: cal)
+        let probe = cal.date(byAdding: .day, value: -2, to: cal.date(from: wanted)!)!
         return cal.nextDate(after: probe, matching: wanted, matchingPolicy: .nextTime,
                             repeatedTimePolicy: .first, direction: .forward)
             ?? cal.date(from: wanted)!
@@ -89,20 +91,19 @@ public enum Timeline {
     /// True when the wall-clock time does not exist (spring gap) or exists twice (autumn fold) in `zone`.
     public static func isAmbiguous(_ seconds: Int, on date: LocalDate, zone: TimeZone) -> Bool {
         let cal = calendar(zone)
-        let wanted = components(seconds, on: date)
+        let wanted = components(seconds, on: date, calendar: cal)
         let resolved = instant(seconds, on: date, zone: zone)
-        let got = cal.dateComponents([.hour, .minute, .second], from: resolved)
-        let rest = seconds % 86_400
-        if got.hour != rest / 3600 || got.minute != rest % 3600 / 60 || got.second != rest % 60 { return true }
-        // Fold: the same wall-clock shows up once more within a day of the resolved instant.
-        for delta in [-7200.0, -3600.0, 3600.0, 7200.0] {
-            let other = resolved.addingTimeInterval(delta)
-            let c = cal.dateComponents([.year, .month, .day, .hour, .minute, .second], from: other)
-            if c.year == wanted.year, c.month == wanted.month, c.hour == got.hour,
-               c.minute == got.minute, c.second == got.second,
-               cal.dateComponents([.day], from: cal.startOfDay(for: other)).day == c.day,
-               c.day == cal.component(.day, from: resolved) { return true }
+        let keys: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+        let got = cal.dateComponents(keys, from: resolved)
+        if !matches(got, wanted) { return true }
+        // Fold: the same wall-clock shows up once more within two hours of the resolved instant.
+        return [-7200.0, -3600.0, 3600.0, 7200.0].contains {
+            matches(cal.dateComponents(keys, from: resolved.addingTimeInterval($0)), wanted)
         }
-        return false
+    }
+
+    private static func matches(_ a: DateComponents, _ b: DateComponents) -> Bool {
+        a.year == b.year && a.month == b.month && a.day == b.day
+            && a.hour == b.hour && a.minute == b.minute && a.second == b.second
     }
 }
