@@ -32,15 +32,30 @@ public enum StatementReport {
             date = date.adding(days: 1)
         }
 
-        let opening = OvertimeAccount.total(days: days, settings: settings, through: first.adding(days: -1),
-                                            homeZone: homeZone, today: today)
         let closing = OvertimeAccount.total(days: days, settings: settings, through: last,
                                             homeZone: homeZone, today: today)
+        var opening = OvertimeAccount.total(days: days, settings: settings, through: first.adding(days: -1),
+                                            homeZone: homeZone, today: today)
+        // An opening balance inside or after the month replaces every day up to its date, so those
+        // rows carry no day balance and the statement starts from the opening value.
+        let start = settings.compliance?.openingBalance.flatMap { $0.date >= first ? $0 : nil }
+        if let start {
+            opening = start.date > last ? closing : start.seconds
+            rows = rows.map { $0.date <= start.date ? beforeOpening($0) : $0 }
+        }
         let revision = previous.map { $0.month == first ? $0.revision + 1 : 1 } ?? 1
         return MonthStatement(
             month: first, revision: revision, createdAt: now, closingBalanceSeconds: closing,
-            openingBalanceSeconds: opening, header: header(month: first, settings: settings, opening: opening),
+            openingBalanceSeconds: opening,
+            header: header(month: first, settings: settings, opening: opening, openingDate: start?.date),
             rules: settings.compliance?.version(on: last)?.rules ?? ComplianceRules(), rows: rows)
+    }
+
+    private static func beforeOpening(_ row: StatementRow) -> StatementRow {
+        var result = row
+        result.delta = nil
+        result.remark = [row.remark, "vor Anfangssaldo"].filter { !$0.isEmpty }.joined(separator: "; ")
+        return result
     }
 
     /// Changed, added or removed days between two revisions: (date, old text, new text). Only the
@@ -78,15 +93,16 @@ public enum StatementReport {
     }
 
     /// "Arbeitszeitnachweis Mai 2027 · <Job> · Soll Mo–Do 8:15 h, Fr 5:00 h (38:00 h/Woche) ·
-    /// Feiertage Bayern · Anfangssaldo +40:00 h".
-    static func header(month: LocalDate, settings: Settings, opening: Int) -> String {
+    /// Feiertage Bayern · Anfangssaldo +40:00 h"; "… h am 15.05.2027" when the opening balance is
+    /// set inside or after the month.
+    static func header(month: LocalDate, settings: Settings, opening: Int, openingDate: LocalDate? = nil) -> String {
         let region = settings.holidayRegion == .nationwide
             ? "Feiertage nur bundesweit" : "Feiertage \(settings.holidayRegion.germanName)"
         return ["Arbeitszeitnachweis \(monthNames[month.month - 1]) \(month.year)",
                 settings.jobName.trimmingCharacters(in: .whitespacesAndNewlines),
                 scheduleSummary(settings.schedule(on: month.lastOfMonth)),
                 region,
-                "Anfangssaldo \(StatementFormat.signed(opening)) h"]
+                "Anfangssaldo \(StatementFormat.signed(opening)) h" + (openingDate.map { " am \($0.german)" } ?? "")]
             .filter { !$0.isEmpty }
             .joined(separator: " · ")
     }

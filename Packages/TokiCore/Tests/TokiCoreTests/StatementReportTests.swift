@@ -84,6 +84,51 @@ final class StatementReportTests: XCTestCase {
         XCTAssertTrue(report.header.contains("Anfangssaldo +40:00 h"), report.header)
     }
 
+    func testReferenceMonthColumnTotals() {
+        let (settings, days) = ReferenceMonth.make()
+        let rows = statement(may, days, settings).rows
+        XCTAssertEqual(rows.compactMap(\.target).reduce(0, +), t(110, 45))
+        XCTAssertEqual(rows.compactMap(\.legalWork).reduce(0, +), t(113))
+        XCTAssertEqual(rows.compactMap(\.travel).reduce(0, +), t(21, 15))
+        XCTAssertEqual(rows.compactMap(\.credit).reduce(0, +), t(140, 45))
+    }
+
+    func testOpeningBalanceInsideMonth() throws {
+        var (settings, days) = ReferenceMonth.make()
+        settings.compliance?.openingBalance = OpeningBalance(date: LocalDate(2027, 5, 15), seconds: t(40))
+        let report = statement(may, days, settings)
+        XCTAssertEqual(report.openingBalanceSeconds, t(40))
+        XCTAssertEqual(report.rows.compactMap(\.delta).reduce(0, +),
+                       report.closingBalanceSeconds - report.openingBalanceSeconds)
+        XCTAssertTrue(report.header.contains("Anfangssaldo +40:00 h am 15.05.2027"), report.header)
+        let third = try XCTUnwrap(row(report, 3))
+        XCTAssertNil(third.delta)
+        XCTAssertEqual(third.legalWork, t(8, 15))
+        XCTAssertTrue(third.remark.contains("vor Anfangssaldo"))
+        XCTAssertNil(row(report, 14)?.delta)
+        XCTAssertNotNil(row(report, 17)?.delta)
+
+        settings.compliance?.openingBalance = OpeningBalance(date: LocalDate(2027, 6, 10), seconds: t(12))
+        let before = statement(may, days, settings)
+        XCTAssertTrue(before.rows.allSatisfy { $0.delta == nil })
+        XCTAssertEqual(before.openingBalanceSeconds, before.closingBalanceSeconds)
+        XCTAssertEqual(before.closingBalanceSeconds, t(12))
+    }
+
+    func testCSVNeutralisesFormulasAndKeepsLineBreaksInOneCell() throws {
+        let (settings, reference) = ReferenceMonth.make()
+        var days = reference
+        let i26 = try XCTUnwrap(days.firstIndex { $0.date == LocalDate(2027, 5, 26) })
+        days[i26].entries[0].note = "=HYPERLINK(1)"
+        let i31 = try XCTUnwrap(days.firstIndex { $0.date == LocalDate(2027, 5, 31) })
+        days[i31].entries[0].note = "Zeile 1\r\nZeile 2"
+        let csv = CSVExport.statement(statement(may, days, settings))
+        XCTAssertTrue(csv.contains(";Arbeit;'=HYPERLINK(1);ok\n"), csv)
+        XCTAssertTrue(csv.contains(";Arbeit;\"Zeile 1\r\nZeile 2\";ok\n"), csv)
+        XCTAssertTrue(csv.contains(";+1:15;"), csv)
+        XCTAssertTrue(csv.contains(";−1:45;"), csv)
+    }
+
     func testCorrectionsBetweenRevisions() throws {
         let (settings, days) = ReferenceMonth.make()
         let first = statement(may, days, settings)

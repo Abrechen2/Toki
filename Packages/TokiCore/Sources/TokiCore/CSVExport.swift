@@ -43,21 +43,30 @@ public enum CSVExport {
     /// "8:15" and the day balance as "+1:15" / "−1:30"; empty where the PDF shows "–".
     public static func statement(_ statement: MonthStatement) -> String {
         let hours = { (value: Int?) in value.map(StatementFormat.hours) ?? "" }
-        let text = { (value: String) in value == "–" ? "" : value }
+        let text = { (value: String) in value == "–" ? "" : neutralised(value) }
         var lines = [statementHeader]
         for row in statement.rows {
             let fields = [
                 row.date.german, row.weekday, text(row.place), text(row.times), text(row.breaks),
                 hours(row.legalWork), hours(row.travel), hours(row.target), hours(row.credit),
-                row.delta.map(StatementFormat.signed) ?? "", row.kind, row.remark, text(row.check),
+                row.delta.map(StatementFormat.signed) ?? "", text(row.kind), text(row.remark), text(row.check),
             ]
             lines.append(fields.map(escape).joined(separator: ";"))
         }
         return lines.joined(separator: "\n") + "\n"
     }
 
+    /// Free text starting like a spreadsheet formula gets a leading `'` so it stays text. Only for
+    /// free-text cells; generated hour cells legitimately start with "+" or "−".
+    static func neutralised(_ field: String) -> String {
+        guard let first = field.unicodeScalars.first, "=+-@".unicodeScalars.contains(first) else { return field }
+        return "'" + field
+    }
+
     static func escape(_ field: String) -> String {
-        guard field.contains(where: { $0 == ";" || $0 == "\"" || $0 == "\n" }) else { return field }
+        // Scalars, not Characters: "\r\n" is a single Character that equals neither "\r" nor "\n".
+        let special = ";\"\n\r".unicodeScalars
+        guard field.unicodeScalars.contains(where: { special.contains($0) }) else { return field }
         return "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
 }
