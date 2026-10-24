@@ -67,7 +67,7 @@ final class ReplacementRestUITests: XCTestCase {
         let row = app.buttons["day-\(Self.iso(day))"]
         // The list opens on today; scroll until the row sits clear of the bars at top and bottom.
         var tries = 0
-        func placed() -> Bool { row.exists && row.isHittable && (200...620).contains(row.frame.midY) }
+        func placed() -> Bool { row.exists && row.isHittable && (280...620).contains(row.frame.midY) }
         while !placed() && tries < 24 {
             if row.exists && row.frame.midY > 620 { app.swipeUp(velocity: .slow) }
             else if tries < 8 || row.exists { app.swipeDown(velocity: .slow) }

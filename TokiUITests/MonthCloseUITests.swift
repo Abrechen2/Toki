@@ -150,7 +150,7 @@ final class MonthCloseUITests: XCTestCase {
         if toast.exists { _ = toast.waitForNonExistence(timeout: 6) }
         let row = app.buttons["day-\(Self.iso(day))"]
         var tries = 0
-        func placed() -> Bool { row.exists && row.isHittable && (200...620).contains(row.frame.midY) }
+        func placed() -> Bool { row.exists && row.isHittable && (280...620).contains(row.frame.midY) }
         while !placed() && tries < 24 {
             // The list keeps its offset when the month changes: towards the top first, then down.
             if row.exists {
