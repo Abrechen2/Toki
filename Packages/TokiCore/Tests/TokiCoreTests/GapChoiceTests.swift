@@ -1,9 +1,11 @@
 import XCTest
 @testable import TokiCore
 
-/// 4b.4: free time of at least 15 minutes between two blocks counts as a break (§ 4) unless the
-/// user marks it "keine Pause" (e.g. waiting for luggage); then it neither counts as a break nor
-/// interrupts the work at a stretch. The account does not change.
+/// 4b.4 / review round 2, item 3: free time of at least 15 minutes between two blocks counts as a
+/// break (§ 4) unless the user marks it "keine Pause". A marked gap is an interruption that is no
+/// rest break, i.e. working time (§ 2): it counts as ArbZG work and is credited like work. Next to
+/// passive travel it belongs to the trip (e.g. baggage after landing): no ArbZG work, credited like
+/// the travel.
 final class GapChoiceTests: XCTestCase {
     private let berlin = ReferenceMonth.berlin
     private let date = LocalDate(2027, 5, 3)
@@ -32,12 +34,53 @@ final class GapChoiceTests: XCTestCase {
         XCTAssertTrue(marked.contains(.continuousWork), "4 h + 3 h at a stretch")
     }
 
-    func testMarkedGapLeavesTheAccountAlone() {
+    func testMarkedGapIsWorkingTime() {
         let settings = ReferenceMonth.settings
         let plain = DayAccounting.account(day(notBreak: false), settings: settings, homeZone: berlin)
         let marked = DayAccounting.account(day(notBreak: true), settings: settings, homeZone: berlin)
-        XCTAssertEqual(plain, marked)
-        XCTAssertEqual(marked.legalWorkSeconds, t(7))
+        XCTAssertEqual(plain.legalWorkSeconds, t(7))
+        XCTAssertEqual(marked.legalWorkSeconds, t(7, 30), "the 30 min count as working time")
+        XCTAssertEqual(marked.creditSeconds, t(7, 30))
+        XCTAssertEqual(marked.travelSeconds, 0)
+    }
+
+    private func travelDay(marked: Bool) throws -> DayRecord {
+        var record = try XCTUnwrap(ReferenceMonth.days.first { $0.date == LocalDate(2027, 5, 12) })
+        let gap = try XCTUnwrap(Timeline.gaps(of: record, homeZone: berlin).last)
+        XCTAssertEqual(gap.duration, 900, "19:30–19:45 after landing")
+        if marked { record.setNotBreak(gap, true) }
+        return record
+    }
+
+    /// The design's travel day: the gap after the flight is part of the trip, so ArbZG stays 5:15 h
+    /// and the travel (1:1) grows to 9:45 h; credit 15:00 h instead of 14:45 h.
+    func testMarkedGapNextToTravelBelongsToTheTrip() throws {
+        let settings = ReferenceMonth.settings
+        let plain = DayAccounting.account(try travelDay(marked: false), settings: settings, homeZone: berlin)
+        let marked = DayAccounting.account(try travelDay(marked: true), settings: settings, homeZone: berlin)
+        XCTAssertEqual(plain.legalWorkSeconds, t(5, 15))
+        XCTAssertEqual(plain.creditSeconds, t(14, 45))
+        XCTAssertEqual(marked.legalWorkSeconds, t(5, 15))
+        XCTAssertEqual(marked.travelSeconds, t(9, 45))
+        XCTAssertEqual(marked.creditedTravelSeconds, t(9, 45))
+        XCTAssertEqual(marked.creditSeconds, t(15))
+        var halfTravel = settings
+        halfTravel.compliance?.versions[0].rules.travelCredit = .percent(50)
+        XCTAssertEqual(DayAccounting.account(try travelDay(marked: true), settings: halfTravel, homeZone: berlin)
+                        .creditedTravelSeconds, t(4, 52) + 30, "credited by the travel rule")
+    }
+
+    /// The mark shows in the statement remark, so toggling it in a sent month is a correction.
+    func testMarkedGapIsNamedInTheStatement() throws {
+        let (settings, days) = ReferenceMonth.make()
+        let may = LocalDate(2027, 5, 1)
+        let old = StatementReport.make(month: may, days: days, settings: settings, homeZone: berlin, previous: nil, now: now)
+        let changed = days.map { $0.date == LocalDate(2027, 5, 12) ? (try? travelDay(marked: true)) ?? $0 : $0 }
+        let new = StatementReport.make(month: may, days: changed, settings: settings, homeZone: berlin, previous: old, now: now)
+        let twelfth = try XCTUnwrap(new.rows.first { $0.date == LocalDate(2027, 5, 12) })
+        XCTAssertTrue(twelfth.remark.contains("Lücke 19:30–19:45 keine Pause"), twelfth.remark)
+        XCTAssertFalse(try XCTUnwrap(old.rows.first { $0.date == LocalDate(2027, 5, 12) }).remark.contains("Lücke"))
+        XCTAssertEqual(StatementReport.corrections(old: old, new: new).map(\.0), [LocalDate(2027, 5, 12)])
     }
 
     func testTimelineGapsAndTheirMarks() {

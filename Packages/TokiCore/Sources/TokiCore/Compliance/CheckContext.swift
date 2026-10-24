@@ -43,7 +43,7 @@ final class CheckContext {
         if let cached = prepared[date] { return cached }
         let record = days[date] ?? DayRecord(date: date, targetSeconds: 0, entries: [])
         let account = DayAccounting.account(record, settings: settings, homeZone: homeZone, isHoliday: isHoliday(date))
-        let day = WorkDay(record: record, blocks: Timeline.blocks(of: record, homeZone: homeZone),
+        let day = WorkDay(record: record, blocks: Timeline.countedBlocks(of: record, homeZone: homeZone),
                           entries: Dictionary(record.entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first }),
                           legalWork: account.legalWorkSeconds,
                           isRunning: record.entries.contains(where: \.isIncomplete))
@@ -82,8 +82,7 @@ struct BreakAnalysis {
     /// Longest legal work between two such breaks (shorter pauses do not reset it).
     private(set) var longestRun = 0
 
-    /// `notBreaks`: free time the user marked "keine Pause"; like travel it is left out of the gaps.
-    init(legal: [Block], travel: [Block], notBreaks: [DateInterval] = []) {
+    init(legal: [Block], travel: [Block]) {
         let pieces = Self.union(legal.flatMap { Self.subtract($0.breaks, from: $0.interval) })
         guard var previous = pieces.first else { return }
         var run = Self.seconds(previous.duration)
@@ -91,7 +90,7 @@ struct BreakAnalysis {
         for piece in pieces.dropFirst() {
             let gap = DateInterval(start: previous.end, end: piece.start)
             // Travel splits a gap; each free part counts on its own and only when it is long enough.
-            let parts = Self.subtract(travel.map(\.interval) + notBreaks, from: gap).map { Self.seconds($0.duration) }
+            let parts = Self.subtract(travel.map(\.interval), from: gap).map { Self.seconds($0.duration) }
                 .filter { $0 >= ComplianceCheck.minimumBreakPart }
             if !parts.isEmpty {
                 breakSeconds += parts.reduce(0, +)

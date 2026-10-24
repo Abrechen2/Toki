@@ -67,8 +67,8 @@ extension CheckContext {
     /// P (positioned breaks and free gaps, plus plain totals of at least 15 minutes) and the longest
     /// legal work at a stretch.
     func breaks(of day: WorkDay) -> (seconds: Int, longestRun: Int, unpositioned: Bool) {
-        let breaks = BreakAnalysis(legal: day.legal, travel: day.blocks.filter { $0.activity == .travel },
-                                   notBreaks: day.record.notBreakGaps(homeZone: homeZone))
+        // Gaps marked "keine Pause" are blocks of their own (`Timeline.countedBlocks`), so no break.
+        let breaks = BreakAnalysis(legal: day.legal, travel: day.blocks.filter { $0.activity == .travel })
         // A plain break total without positions counts as one part, so only when it reaches 15 minutes.
         let plain = day.legal.filter { !$0.breaksPositioned }
             .map { day.entries[$0.entryID]?.breakSeconds ?? 0 }

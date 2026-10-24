@@ -36,6 +36,10 @@ final class TimelineUITests: XCTestCase {
         XCTAssertFalse(notBreak.isSelected)
         notBreak.tap()
         XCTAssertTrue(app.buttons["gapNotBreak"].isSelected)
+        // Next to the flight the gap belongs to the trip: ArbZG stays, the travel credit grows (§ 2).
+        XCTAssertEqual(app.staticTexts["dayLegalWork"].label, "5:15")
+        XCTAssertEqual(app.staticTexts["dayCredit"].label, Self.format(5 * 3600 + 15 * 60 + travel + 900))
+        app.buttons["gapIsBreak"].tap()
         snapshot(app, "timeline-travel-day")
         app.buttons["Sichern"].tap()
 

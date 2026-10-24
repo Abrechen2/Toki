@@ -86,11 +86,11 @@ public enum DayAccounting {
         var result = DayAccount(targetSeconds: target)
 
         let entries = Dictionary(day.entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let blocks = Timeline.blocks(of: day, homeZone: homeZone)
+        let blocks = Timeline.countedBlocks(of: day, homeZone: homeZone)
         var legalTravel = 0
         for block in blocks {
-            guard let entry = entries[block.entryID] else { continue }
-            let seconds = netSeconds(block, entry: entry)
+            // A marked gap has no entry and no pauses.
+            let seconds = entries[block.entryID].map { netSeconds(block, entry: $0) } ?? Int(block.interval.duration.rounded())
             switch block.activity {
             case .work: result.workSeconds += seconds
             case .meal: result.mealSeconds += seconds

@@ -116,6 +116,10 @@ struct StatementRowBuilder {
             parts.append(entry.note)
         }
         parts.append(day.review?.reason ?? "")
+        // Gaps marked "keine Pause" count as working time (or travel); naming them makes a change a correction.
+        for gap in day.notBreakGaps(homeZone: homeZone) {
+            parts.append("Lücke \(day.gapText(gap, homeZone: homeZone)) keine Pause")
+        }
         if findings[day.date]?.contains(where: { $0.code == .lateEntry }) == true, let recorded = lastRecorded(day) {
             parts.append(StatementReport.lateMarkPrefix + StatementFormat.dayMonth(recorded))
         }
