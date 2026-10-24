@@ -273,6 +273,7 @@ struct MonthSummaryCard: View {
 
 /// At most one badge for the most serious finding of a day, plus a grey chip for a late record.
 private struct FindingBadges: View {
+    @Environment(AppStore.self) private var store
     let date: LocalDate
     let day: DayRecord
     let findings: [Finding]
@@ -298,5 +299,8 @@ private struct FindingBadges: View {
         view.accessibilityIdentifier("dayBadge-\(date.iso)")
     }
 
-    private var lastRecorded: Date? { day.entries.compactMap { $0.details?.recordedAt }.max() }
+    /// The home-zone day of the latest recording, as the check and the statement remark count it.
+    private var lastRecorded: Date? {
+        day.entries.compactMap { $0.details?.recordedAt }.max().map { LocalDate(date: $0, calendar: store.homeCalendar).date() }
+    }
 }
