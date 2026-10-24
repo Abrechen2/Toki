@@ -52,16 +52,20 @@ extension CompliancePolicy {
         var date = date
         if index > 0, let previous = versions[index - 1].until { date = max(date, previous.adding(days: 1)) }
         if let until = versions[index].until { date = min(date, until) }
+        let account = max(versions[index].accountRulesFrom, date)
         versions[index].documentationFrom = date
-        versions[index].accountRulesFrom = max(versions[index].accountRulesFrom, date)
+        setAccountRulesFrom(account)
     }
 
-    /// Not before the documentation start, not past the first version's `until`.
+    /// The account start for the whole chain: every version governs from `max(date, its own start)`,
+    /// never before the documentation start. Not clamped to a version's `until`, so a start after a
+    /// rule change leaves the earlier version documented only.
     public mutating func setAccountRulesFrom(_ date: LocalDate) {
         guard let index = chainStartIndex else { return }
-        var date = max(date, versions[index].documentationFrom)
-        if let until = versions[index].until { date = min(date, until) }
-        versions[index].accountRulesFrom = date
+        let date = max(date, versions[index].documentationFrom)
+        for chained in index..<versions.count {
+            versions[chained].accountRulesFrom = max(date, versions[chained].documentationFrom)
+        }
     }
 }
 

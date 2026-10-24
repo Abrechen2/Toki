@@ -122,9 +122,49 @@ struct PolicyEditingTests {
         var policy = chainAfterRuleChange().compliance!
         policy.setDocumentationFrom(LocalDate(2027, 3, 1))
         #expect(policy.versions[0].documentationFrom == LocalDate(2026, 12, 14))
+        // The account start is not clamped: it applies to every version of the chain (review R5).
         policy.setAccountRulesFrom(LocalDate(2027, 3, 1))
-        #expect(policy.versions[0].accountRulesFrom == LocalDate(2026, 12, 14))
+        #expect(policy.versions.map(\.accountRulesFrom) == [LocalDate(2027, 3, 1), LocalDate(2027, 3, 1)])
+        #expect(policy.accountStart == LocalDate(2027, 3, 1))
+        #expect(!policy.governsAccount(LocalDate(2026, 12, 14)))
         #expect(policy.versions[1].documentationFrom == LocalDate(2026, 12, 15))
         #expect(policy.version(on: LocalDate(2026, 12, 20))?.rules.travelCredit == .percent(50))
+    }
+
+    /// Review round 2, R5: v1 01.09.–14.09., v2 from 15.09. (rule change), account rules from 01.11.;
+    /// moving "Kontoregeln ab" to 01.10. governs exactly 01.10. on.
+    @Test func accountStartAppliesAcrossARuleSplit() {
+        var settings = Settings.default
+        settings.switchComplianceOn(today: LocalDate(2026, 9, 1))
+        settings.compliance?.setAccountRulesFrom(LocalDate(2026, 11, 1))
+        var rules = ComplianceRules()
+        rules.travelCredit = .percent(50)
+        settings.compliance?.updateRules(rules, today: LocalDate(2026, 9, 15))
+        var policy = settings.compliance!
+        #expect(policy.versions.map(\.accountRulesFrom) == [LocalDate(2026, 11, 1), LocalDate(2026, 11, 1)])
+
+        policy.setAccountRulesFrom(LocalDate(2026, 10, 1))
+        #expect(policy.accountStart == LocalDate(2026, 10, 1))
+        #expect(!policy.governsAccount(LocalDate(2026, 9, 14)))
+        #expect(!policy.governsAccount(LocalDate(2026, 9, 30)))
+        #expect(policy.governsAccount(LocalDate(2026, 10, 1)))
+        #expect(policy.governsAccount(LocalDate(2026, 10, 31)))
+
+        // Earlier than the split: each version from max(start, its own begin).
+        policy.setAccountRulesFrom(LocalDate(2026, 9, 5))
+        #expect(policy.versions.map(\.accountRulesFrom) == [LocalDate(2026, 9, 5), LocalDate(2026, 9, 15)])
+        #expect(!policy.governsAccount(LocalDate(2026, 9, 4)))
+        #expect(policy.governsAccount(LocalDate(2026, 9, 14)))
+        #expect(policy.governsAccount(LocalDate(2026, 9, 15)))
+
+        // A later documentation start pulls the account start along, across the chain.
+        policy.setDocumentationFrom(LocalDate(2026, 9, 10))
+        #expect(policy.accountStart == LocalDate(2026, 9, 10))
+        #expect(policy.versions.map(\.accountRulesFrom) == [LocalDate(2026, 9, 10), LocalDate(2026, 9, 15)])
+        // An earlier one leaves it where it is.
+        policy.setDocumentationFrom(LocalDate(2026, 8, 20))
+        #expect(policy.versions[0].documentationFrom == LocalDate(2026, 8, 20))
+        #expect(policy.accountStart == LocalDate(2026, 9, 10))
+        #expect(!policy.governsAccount(LocalDate(2026, 9, 1)))
     }
 }
