@@ -149,7 +149,7 @@ struct DayEditorView: View {
         return Section("Zusammenfassung Tag") {
             HStack {
                 StatTile(title: "Soll", value: HoursFormat.plain(store.target(preview)))
-                StatTile(title: "Ist", value: HoursFormat.plain(store.actual(preview)))
+                StatTile(hours: store.actualHours([preview]), title: "Ist")
                 StatTile(title: "Überstunden", value: HoursFormat.signed(store.overtime(preview)),
                          color: Theme.overtimeColor(store.overtime(preview)))
             }
@@ -255,7 +255,7 @@ struct DayEditorView: View {
     @ViewBuilder private func findingsCard(_ record: DayRecord) -> some View {
         if !dayFindings.isEmpty {
             FindingsCard(findings: dayFindings,
-                         legalWorkSeconds: store.actual(previewRecord(record)),
+                         legalWorkSeconds: store.legalWork(previewRecord(record)),
                          review: reviewBinding, focus: $findingsFocus,
                          markTravel: { splittingTravel = true })
         }

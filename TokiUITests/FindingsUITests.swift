@@ -74,6 +74,12 @@ final class FindingsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["dayLegalWork"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["dayLegalWork"].label, "4h 00m")
         XCTAssertFalse(app.buttons["markTravel"].exists, "a travel entry ends the question")
+
+        // The row shows the credit (4 h work + 10 h travel 1:1) with the ArbZG time below (W4).
+        app.buttons["Sichern"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains("14h 00m"), row.label)
+        XCTAssertTrue(row.label.contains("ArbZG 4h 00m"), row.label)
     }
 
     // MARK: Steps

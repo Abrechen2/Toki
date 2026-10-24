@@ -165,9 +165,15 @@ struct DayRow: View {
                 Text(HoursFormat.signed(missingDebit))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(Theme.overtimeColor(missingDebit))
-            } else if isStored && (account.legalWorkSeconds > 0 || overtime != 0) {
+            } else if isStored && (account.creditSeconds > 0 || overtime != 0) {
+                let hours = ActualHours([account])
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(HoursFormat.plain(account.legalWorkSeconds)).font(.subheadline.monospacedDigit())
+                    Text(HoursFormat.plain(hours.actualSeconds)).font(.subheadline.monospacedDigit())
+                    if let legalWork = hours.legalWorkCaptionSeconds {
+                        Text("ArbZG \(HoursFormat.plain(legalWork))")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(Theme.secondaryText)
+                    }
                     Text(HoursFormat.signed(overtime))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(Theme.overtimeColor(overtime))
@@ -248,7 +254,7 @@ struct MonthSummaryCard: View {
         let today = LocalDate.today()
         VStack(spacing: 8) {
             HStack {
-                StatTile(title: "Ist Monat", value: HoursFormat.plain(days.reduce(0) { $0 + store.actual($1) }))
+                StatTile(hours: store.actualHours(days), title: "Ist Monat")
                 StatTile(title: "Überstunden Monat", value: HoursFormat.signed(monthOvertime),
                          color: Theme.overtimeColor(monthOvertime))
             }

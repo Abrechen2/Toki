@@ -5260,6 +5260,16 @@
           }
         }
       }
+    },
+    "ArbZG %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ArbZG %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

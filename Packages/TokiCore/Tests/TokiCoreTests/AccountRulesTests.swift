@@ -52,6 +52,32 @@ final class AccountRulesTests: XCTestCase {
                        t(30))
     }
 
+    /// "Ist" is what the balance is computed from; the ArbZG time is a caption where it differs (W4).
+    func testActualHoursShowTheCreditWithArbZGCaption() {
+        let (settings, days) = ReferenceMonth.make()
+        let accounts = days.map { account($0, settings) }
+        let month = ActualHours(accounts)
+        XCTAssertEqual(month.actualSeconds, t(140, 45))
+        XCTAssertEqual(month.legalWorkCaptionSeconds, t(113))
+        XCTAssertEqual(month.actualSeconds - accounts.reduce(0) { $0 + $1.targetSeconds }, t(30), "Ist − Soll = Saldo")
+
+        // 03.05.: plain office day, no caption.
+        let office = ActualHours([account(days.first { $0.date == LocalDate(2027, 5, 3) }!, settings)])
+        XCTAssertEqual(office.actualSeconds, t(8, 15))
+        XCTAssertNil(office.legalWorkCaptionSeconds)
+
+        // A travel day: 5:15 work, 1:15 passive travel credited 1:1.
+        let travelDay = day(LocalDate(2027, 5, 26), [work(t(8), t(13, 45), breakSeconds: t(0, 30)), travel(t(14), t(15, 15))])
+        let travelHours = ActualHours([account(travelDay, settings)])
+        XCTAssertEqual(travelHours.actualSeconds, t(6, 30))
+        XCTAssertEqual(travelHours.legalWorkCaptionSeconds, t(5, 15))
+
+        // Mode off: the worked time as before, never a caption.
+        let legacy = ActualHours([OvertimeAccount.account(of: travelDay, settings: .default, homeZone: berlin)])
+        XCTAssertEqual(legacy.actualSeconds, Calculator.worked(travelDay))
+        XCTAssertNil(legacy.legalWorkCaptionSeconds)
+    }
+
     func testMinimumCreditOncePerDay() {
         let settings = settings { $0.weekendMinimumSeconds = t(8, 15) }
         let saturday = LocalDate(2027, 5, 22)

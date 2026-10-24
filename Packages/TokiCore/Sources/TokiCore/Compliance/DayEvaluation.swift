@@ -36,6 +36,21 @@ public struct DayAccount: Hashable, Sendable {
     }
 }
 
+/// "Ist" of a day or a period as the app shows it: the credit the balance is computed from (on days
+/// without the mode simply the worked time), plus the working time by law where it differs.
+public struct ActualHours: Hashable, Sendable {
+    public var actualSeconds: Int
+    public var legalWorkSeconds: Int
+
+    public init(_ accounts: [DayAccount]) {
+        actualSeconds = accounts.reduce(0) { $0 + $1.creditSeconds }
+        legalWorkSeconds = accounts.reduce(0) { $0 + $1.legalWorkSeconds }
+    }
+
+    /// The ArbZG working time for a caption ("ArbZG 5h 15m"); nil when it equals `actualSeconds`.
+    public var legalWorkCaptionSeconds: Int? { legalWorkSeconds == actualSeconds ? nil : legalWorkSeconds }
+}
+
 /// The account rules of the documentation mode. Days the mode does not govern keep `Calculator`.
 public enum DayAccounting {
     public static func account(_ day: DayRecord, settings: Settings, homeZone: TimeZone) -> DayAccount {

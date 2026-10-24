@@ -119,13 +119,26 @@ struct StatTile: View {
     let title: LocalizedStringKey
     let value: String
     var color: Color = .primary
+    /// Small line under the value, e.g. "ArbZG 5h 15m".
+    var caption: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption).foregroundStyle(Theme.secondaryText)
             Text(value).font(.headline.monospacedDigit()).foregroundStyle(color)
+            if let caption {
+                Text(caption).font(.caption2.monospacedDigit()).foregroundStyle(Theme.secondaryText)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension StatTile {
+    /// "Ist": the credit the balance is computed from, the ArbZG working time below where it differs.
+    init(hours: ActualHours, title: LocalizedStringKey) {
+        self.init(title: title, value: HoursFormat.plain(hours.actualSeconds),
+                  caption: hours.legalWorkCaptionSeconds.map { String(localized: "ArbZG \(HoursFormat.plain($0))") })
     }
 }
 

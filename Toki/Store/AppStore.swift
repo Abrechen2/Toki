@@ -79,8 +79,11 @@ final class AppStore {
         OvertimeAccount.account(of: day, settings: settings, homeZone: homeZone)
     }
 
-    /// "Ist" of a day: working time by law on documented days, the worked time elsewhere.
-    func actual(_ day: DayRecord) -> Int { account(day).legalWorkSeconds }
+    /// Working time by law on documented days, the worked time elsewhere.
+    func legalWork(_ day: DayRecord) -> Int { account(day).legalWorkSeconds }
+
+    /// "Ist" of days: the credit the balance is computed from, with the ArbZG time where it differs.
+    func actualHours(_ days: [DayRecord]) -> ActualHours { ActualHours(days.map(account)) }
 
     /// What a governed past workday without an entry costs the account; nil for any other day.
     func missingDebit(_ day: DayRecord) -> Int? {
