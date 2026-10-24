@@ -3970,6 +3970,26 @@
           }
         }
       }
+    },
+    "Eine Pause liegt außerhalb des Blocks. Bitte Pause oder Blockzeiten anpassen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A break lies outside the block. Please adjust the break or the block's times."
+          }
+        }
+      }
+    },
+    "Zwei Pausen überschneiden sich.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two breaks overlap."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

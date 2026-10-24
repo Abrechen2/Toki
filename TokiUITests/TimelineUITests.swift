@@ -36,6 +36,30 @@ final class TimelineUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["dayCredit"].label, credit)
     }
 
+    /// A break that no longer lies inside the block blocks saving instead of shortening the block.
+    func testBreakOutsideBlockCannotBeSaved() {
+        let day = Self.testDay
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchEnvironment = ["TOKI_COMPLIANCE": "1", "TOKI_COMPLIANCE_FROM": Self.iso(day)]
+        app.launch()
+
+        let row = app.buttons["day-\(Self.iso(day))"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        reveal(row, in: app)
+        row.tap()
+        let add = app.buttons["addBlock"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        reveal(add, in: app)
+        add.tap()
+        let addBreak = app.buttons["blockAddBreak"]
+        reveal(addBreak, in: app)
+        addBreak.tap()
+        XCTAssertTrue(app.buttons["blockSave"].isEnabled)
+        setTime(app, "blockEnd", (8, 30))
+        XCTAssertFalse(app.buttons["blockSave"].isEnabled, "break outside the shortened block")
+    }
+
     func testLegacyDayKeepsQuickSection() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]

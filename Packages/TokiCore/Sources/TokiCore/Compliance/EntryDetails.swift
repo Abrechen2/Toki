@@ -132,3 +132,33 @@ extension TimeEntry {
         breakSeconds = breaks.reduce(0) { $0 + $1.seconds }
     }
 }
+
+/// Why the positioned breaks of a block cannot be saved.
+public enum BreakProblem: Sendable, Equatable {
+    /// A break starts before the block or ends after it.
+    case outsideBlock
+    /// Two breaks share time.
+    case overlap
+}
+
+extension TimeEntry {
+    /// Checks the positioned breaks against the block: each inside [start, end] (an open block only
+    /// checks the start) and no two overlapping. Breaks are in the start zone; an end in another zone
+    /// is converted to it. Nil when the breaks are fine or the entry has none.
+    public func breakProblem(on date: LocalDate, homeZone: TimeZone) -> BreakProblem? {
+        guard let breaks = details?.breaks, !breaks.isEmpty, let start = startSeconds else { return nil }
+        let startZone = details?.startZoneID.flatMap(TimeZone.init(identifier:)) ?? homeZone
+        let endZone = details?.endZoneID.flatMap(TimeZone.init(identifier:)) ?? startZone
+        let end = endSeconds.map {
+            Timeline.seconds(of: Timeline.instant($0, on: date, zone: endZone), on: date, zone: startZone)
+        }
+        let sorted = breaks.sorted { $0.startSeconds < $1.startSeconds }
+        let outside = sorted.contains { pause in
+            pause.startSeconds < start || pause.endSeconds < pause.startSeconds
+                || end.map { pause.endSeconds > $0 } == true
+        }
+        if outside { return .outsideBlock }
+        if zip(sorted, sorted.dropFirst()).contains(where: { $1.startSeconds < $0.endSeconds }) { return .overlap }
+        return nil
+    }
+}

@@ -5,6 +5,8 @@ import TokiCore
 struct BlockBreaksSection: View {
     @Binding var entry: TimeEntry
     let date: LocalDate
+    /// Problem of the breaks as they would be saved; shown in the footer.
+    var problem: BreakProblem?
 
     var body: some View {
         let breaks = entry.details?.breaks ?? []
@@ -45,7 +47,9 @@ struct BlockBreaksSection: View {
         } header: {
             Text("Pausen")
         } footer: {
-            if breaks.contains(where: { $0.isAutomatic && !$0.confirmed }) {
+            if let problem {
+                Text(problem.message).foregroundStyle(Theme.negative)
+            } else if breaks.contains(where: { $0.isAutomatic && !$0.confirmed }) {
                 Text("Automatisch eingetragene Pausen zählen sofort, bleiben aber als unbestätigt markiert, bis du sie bestätigst.")
             } else if entry.details?.breaks == nil, entry.breakSeconds > 0 {
                 Text("Eine Pause mit Uhrzeit ersetzt die Pause ohne Uhrzeit.")
@@ -108,6 +112,9 @@ struct BreakEditorView: View {
                 } footer: {
                     if target == nil {
                         Text("Die Pause muss innerhalb eines Arbeitsblocks liegen.").foregroundStyle(Theme.negative)
+                    } else if let problem = updated?.entries.first(where: { $0.id == target?.entry.id })?
+                        .breakProblem(on: record.date, homeZone: .current) {
+                        Text(problem.message).foregroundStyle(Theme.negative)
                     } else {
                         Text("Zeiten in der Zeitzone des iPhones (\(ZoneText.short(.current))).")
                     }
@@ -122,7 +129,7 @@ struct BreakEditorView: View {
                         save()
                         dismiss()
                     }
-                    .disabled(target == nil)
+                    .disabled(!canSave)
                     .accessibilityIdentifier("breakSave")
                 }
             }
@@ -145,13 +152,33 @@ struct BreakEditorView: View {
         }
     }
 
-    private func save() {
+    /// The day with the break added to its block.
+    private var updated: DayRecord? {
         guard let target, let interval,
-              let index = record.entries.firstIndex(where: { $0.id == target.entry.id }) else { return }
-        var updated = record
+              let index = record.entries.firstIndex(where: { $0.id == target.entry.id }) else { return nil }
+        var day = record
         let pause = BreakInterval(startSeconds: Timeline.seconds(of: interval.start, on: record.date, zone: target.startZone),
                                   endSeconds: Timeline.seconds(of: interval.end, on: record.date, zone: target.startZone))
-        updated.entries[index].setBreaks(((target.entry.details?.breaks ?? []) + [pause]).sorted { $0.startSeconds < $1.startSeconds })
-        onSave(updated)
+        day.entries[index].setBreaks(((target.entry.details?.breaks ?? []) + [pause]).sorted { $0.startSeconds < $1.startSeconds })
+        return day
+    }
+
+    /// Inside a block and not overlapping the block's other breaks.
+    private var canSave: Bool {
+        guard let target, let day = updated else { return false }
+        return day.entries.first { $0.id == target.entry.id }?.breakProblem(on: record.date, homeZone: .current) == nil
+    }
+
+    private func save() {
+        if canSave, let updated { onSave(updated) }
+    }
+}
+
+extension BreakProblem {
+    var message: String {
+        switch self {
+        case .outsideBlock: return String(localized: "Eine Pause liegt außerhalb des Blocks. Bitte Pause oder Blockzeiten anpassen.")
+        case .overlap: return String(localized: "Zwei Pausen überschneiden sich.")
+        }
     }
 }

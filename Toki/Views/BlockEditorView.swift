@@ -45,7 +45,7 @@ struct BlockEditorView: View {
                         Text("Geschäftsessen zählen immer als Arbeitszeit nach ArbZG.")
                     }
                 }
-                BlockBreaksSection(entry: $entry, date: date)
+                BlockBreaksSection(entry: $entry, date: date, problem: breakProblem)
                 Section("Notiz") {
                     TextField("Notiz", text: $entry.note, axis: .vertical)
                 }
@@ -59,6 +59,7 @@ struct BlockEditorView: View {
                         onSave(normalized)
                         dismiss()
                     }
+                    .disabled(breakProblem != nil)
                     .accessibilityIdentifier("blockSave")
                 }
             }
@@ -131,6 +132,11 @@ struct BlockEditorView: View {
 
     // MARK: Result
 
+    /// Breaks outside the block or overlapping each other would silently shorten it; saving waits for a fix.
+    private var breakProblem: BreakProblem? {
+        normalized.breakProblem(on: date, homeZone: .current)
+    }
+
     private var durationSeconds: Int {
         let result = normalized
         guard let start = result.startSeconds, let end = result.endSeconds else { return 0 }
@@ -157,11 +163,13 @@ struct BlockEditorView: View {
             result.endSeconds = end
         }
         if let breaks = entry.details?.breaks {
+            let overnight = (result.endSeconds ?? 0) >= 86400
             result.setBreaks(breaks.map { item in
                 var moved = item
                 moved.startSeconds %= 86400
                 moved.endSeconds %= 86400
-                if moved.startSeconds < start { moved.startSeconds += 86400 }
+                // Only a block that runs past midnight has breaks on the next day.
+                if moved.startSeconds < start && overnight { moved.startSeconds += 86400 }
                 if moved.endSeconds < moved.startSeconds { moved.endSeconds += 86400 }
                 return moved
             }.sorted { $0.startSeconds < $1.startSeconds })
