@@ -4,6 +4,8 @@ import TokiCore
 /// Sections of "Job bearbeiten" for the optional "Arbeitszeitnachweis nach ArbZG" mode.
 struct ComplianceSettingsSections: View {
     @Binding var settings: Settings
+    /// The settings before this edit, for what the edit does to the account.
+    var saved: Settings
     /// Stored days, for the warning about past workdays without an entry.
     var days: [DayRecord] = []
 
@@ -104,17 +106,23 @@ struct ComplianceSettingsSections: View {
         }
     }
 
-    /// Past workdays without an entry count −target once the account rules start (ruling R3);
-    /// a start in the past would otherwise drop the balance without explanation.
+    /// What the edit does to the account (ruling R3 makes past workdays without an entry count
+    /// −target): the newly counted missing workdays, and the change of every other day.
     @ViewBuilder private var missingWorkdaysWarning: some View {
-        let missing = OvertimeAccount.missingWorkdays(days: days, settings: settings, homeZone: settings.homeZone)
-        if let first = missing.first {
-            let total = missing.reduce(0) { $0 + $1.seconds }
-            Label("\(missing.count) Werktage ohne Eintrag seit \(first.date.display) werden mit \(HoursFormat.signed(total)) gezählt. Trag sie nach (z. B. Urlaub, Krank) oder wähle ein späteres Startdatum.",
+        let change = OvertimeAccount.change(days: days, from: saved, to: settings, homeZone: settings.homeZone)
+        if let first = change.newlyMissing.first {
+            let total = change.newlyMissing.reduce(0) { $0 + $1.seconds }
+            Label("\(change.newlyMissing.count) Werktage ohne Eintrag seit \(first.date.display) werden mit \(HoursFormat.signed(total)) gezählt. Trag sie nach (z. B. Urlaub, Krank) oder wähle ein späteres Startdatum.",
                   systemImage: "exclamationmark.triangle.fill")
                 .font(.footnote)
                 .foregroundStyle(Theme.weekend)
                 .accessibilityIdentifier("missingWorkdaysWarning")
+        }
+        if change.otherSeconds != 0 {
+            Text("Weitere Tage ändern sich durch die neuen Einstellungen um \(HoursFormat.signed(change.otherSeconds)).")
+                .font(.footnote)
+                .foregroundStyle(Theme.secondaryText)
+                .accessibilityIdentifier("accountChangeNote")
         }
     }
 

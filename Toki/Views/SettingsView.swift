@@ -6,6 +6,9 @@ struct SettingsView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var draft: Settings?
+    /// The settings when the screen opened; edits are saved as they happen, so this is what the
+    /// account looked like before them.
+    @State private var opened: Settings?
 
     var body: some View {
         Form {
@@ -25,7 +28,7 @@ struct SettingsView: View {
                         ForEach(HolidayRegion.allCases, id: \.self) { Text($0.germanName).tag($0) }
                     }
                 }
-                ComplianceSettingsSections(settings: settingsBinding, days: store.sortedDays)
+                ComplianceSettingsSections(settings: settingsBinding, saved: opened ?? store.settings, days: store.sortedDays)
                 Section {
                     LabeledContent("Anfängliche Überstunden") {
                         TextField("0", value: hoursBinding, format: .number.precision(.fractionLength(0...2)))
@@ -70,7 +73,12 @@ struct SettingsView: View {
                 .accessibilityIdentifier("saveSettings")
             }
         }
-        .onAppear { if draft == nil { draft = store.settings } }
+        .onAppear {
+            if draft == nil {
+                draft = store.settings
+                opened = store.settings
+            }
+        }
         // Leaving with the back button must not lose changes, e.g. new default values.
         .onChange(of: draft) { _, new in
             if let new, new != store.settings { store.saveSettings(new) }

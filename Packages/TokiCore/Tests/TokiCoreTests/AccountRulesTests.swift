@@ -231,6 +231,32 @@ final class AccountRulesTests: XCTestCase {
         XCTAssertNil(debit(LocalDate(2027, 5, 12), earlier), "today")
     }
 
+    /// Review round 2, R4: the settings warning explains the whole account change of an edit:
+    /// newly counted missing workdays plus what the rules change on other days.
+    func testAccountChangeOfAnEarlierStartWithTravelRule() {
+        let today = LocalDate(2027, 5, 12)
+        let days = [
+            day(LocalDate(2027, 5, 3), [work(t(7, 45), t(16, 30), breakSeconds: t(0, 30))]),
+            day(LocalDate(2027, 5, 4), [work(t(8), t(12)), travel(t(12), t(16))]),
+            day(LocalDate(2027, 5, 5), [], credit: Credit(note: "Gutschrift")),
+            day(LocalDate(2027, 5, 10), [work(t(7, 45), t(16, 30), breakSeconds: t(0, 30))]),
+        ]
+        let half: (inout ComplianceRules) -> Void = { $0.travelCredit = .percent(50) }
+        let old = settings(from: LocalDate(2027, 5, 10), half), new = settings(from: LocalDate(2027, 5, 3), half)
+        let change = OvertimeAccount.change(days: days, from: old, to: new, homeZone: berlin, today: today)
+        // 07.05. is newly counted; 11.05. was missing before the edit already.
+        XCTAssertEqual(change.newlyMissing, [MissingWorkday(date: LocalDate(2027, 5, 7), seconds: -t(5))])
+        // 04.05.: the legacy rules count only the 4 h work; governed, the 4 h travel add 50 % → +2:00.
+        XCTAssertEqual(change.otherSeconds, t(2))
+        let drop = OvertimeAccount.total(days: days, settings: new, through: today, homeZone: berlin, today: today)
+            - OvertimeAccount.total(days: days, settings: old, through: today, homeZone: berlin, today: today)
+        XCTAssertEqual(drop, -t(3))
+        XCTAssertEqual(change.newlyMissing.reduce(0) { $0 + $1.seconds } + change.otherSeconds, drop)
+
+        XCTAssertEqual(OvertimeAccount.change(days: days, from: new, to: new, homeZone: berlin, today: today),
+                       AccountChange(newlyMissing: [], otherSeconds: 0), "no edit, nothing to explain")
+    }
+
     func testModeOffMatchesLegacy() {
         let settings = Settings.default
         let days = [

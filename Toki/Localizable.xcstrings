@@ -5310,6 +5310,16 @@
           }
         }
       }
+    },
+    "Weitere Tage ändern sich durch die neuen Einstellungen um %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other days change by %@ with the new settings."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -49,6 +49,19 @@ public struct MissingWorkday: Hashable, Sendable {
     }
 }
 
+/// What a settings edit does to the account today: missing workdays it newly counts, and the
+/// change of every other day (rules, targets, days no longer counted). Together they are the
+/// difference of `total`.
+public struct AccountChange: Hashable, Sendable {
+    public var newlyMissing: [MissingWorkday]
+    public var otherSeconds: Int
+
+    public init(newlyMissing: [MissingWorkday], otherSeconds: Int) {
+        self.newlyMissing = newlyMissing
+        self.otherSeconds = otherSeconds
+    }
+}
+
 public enum OvertimeAccount {
     public static func total(days: [DayRecord], settings: Settings, through: LocalDate? = nil) -> Int {
         total(days: days, settings: settings, through: through, homeZone: .current)
@@ -109,6 +122,18 @@ public enum OvertimeAccount {
             date = date.adding(days: 1)
         }
         return result
+    }
+
+    /// The account change from `old` to `new` settings through `today`, split into the missing
+    /// workdays only `new` counts and the rest.
+    public static func change(days: [DayRecord], from old: Settings, to new: Settings, homeZone: TimeZone,
+                              today: LocalDate = .today()) -> AccountChange {
+        let before = Set(missingWorkdays(days: days, settings: old, homeZone: homeZone, today: today).map(\.date))
+        let newly = missingWorkdays(days: days, settings: new, homeZone: homeZone, today: today)
+            .filter { !before.contains($0.date) }
+        let difference = total(days: days, settings: new, through: today, homeZone: homeZone, today: today)
+            - total(days: days, settings: old, through: today, homeZone: homeZone, today: today)
+        return AccountChange(newlyMissing: newly, otherSeconds: difference - newly.reduce(0) { $0 + $1.seconds })
     }
 
     /// What a day without an entry costs the account (the rules of `missingWorkdays`); nil when it

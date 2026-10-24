@@ -62,32 +62,66 @@ final class ComplianceSettingsUITests: XCTestCase {
         XCTAssertTrue(shows(app, "37h 15m"))
     }
 
-    /// A start a week in the past without entries: the settings warn and the month list shows the
-    /// debit of each missing workday (wave 2, W2).
+    /// Moving the start a week back: the settings explain the debit of the newly counted workdays and
+    /// the month list shows it on each missing day (wave 2, W2; review round 2, R4).
     func testPastStartWarnsAboutMissingWorkdays() throws {
         let calendar = Calendar(identifier: .gregorian)
         let today = calendar.startOfDay(for: Date())
-        let from = calendar.date(byAdding: .day, value: -7, to: today)!
-        // A past Monday–Friday in the current month (the default schedule has 8 h on these days).
-        guard let missing = (1...7).lazy.compactMap({ calendar.date(byAdding: .day, value: -$0, to: today) })
-            .first(where: { !calendar.isDateInWeekend($0) && calendar.isDate($0, equalTo: today, toGranularity: .month) })
+        // The earliest past workday of the last week in this month: not a weekend, not a holiday in
+        // Bavaria (the default region), so it is a scheduled workday without an entry.
+        guard let missing = (1...7).reversed().compactMap({ calendar.date(byAdding: .day, value: -$0, to: today) })
+            .first(where: { !calendar.isDateInWeekend($0) && !Self.isBavarianHoliday($0, calendar)
+                && calendar.isDate($0, equalTo: today, toGranularity: .month) })
         else { throw XCTSkip("no past workday in this month") }
 
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
-        app.launchEnvironment = ["TOKI_COMPLIANCE": "1", "TOKI_COMPLIANCE_FROM": Self.iso(from)]
+        app.launchEnvironment = ["TOKI_COMPLIANCE": "1"] // from today
         app.launch()
 
+        app.tabBars.buttons["Mehr"].tap()
+        app.buttons["editJob"].tap()
+        pick(missing, in: "documentationFrom", app: app)
+        pick(missing, in: "accountRulesFrom", app: app)
+        let warning = app.staticTexts["missingWorkdaysWarning"]
+        reveal(warning, in: app)
+        XCTAssertTrue(warning.label.contains("ohne Eintrag seit"), warning.label)
+        app.navigationBars.buttons.element(boundBy: 0).tap() // Mehr, the edit is saved
+
+        app.tabBars.buttons["Monat"].tap()
         let row = app.buttons["day-\(Self.iso(missing))"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Kein Eintrag"), row.label)
         XCTAssertNotNil(row.label.range(of: "-[0-9]+h [0-9]{2}m", options: .regularExpression), row.label)
+    }
 
-        app.tabBars.buttons["Mehr"].tap()
-        app.buttons["editJob"].tap()
-        let warning = app.staticTexts["missingWorkdaysWarning"]
-        reveal(warning, in: app)
-        XCTAssertTrue(warning.label.contains("ohne Eintrag seit"), warning.label)
+    /// Compact date picker: opens a calendar popover; the day button's label is "<Wochentag>, <d>. <Monat>".
+    private func pick(_ date: Date, in id: String, app: XCUIApplication) {
+        let picker = app.datePickers[id]
+        reveal(picker, in: app)
+        picker.tap()
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "d. MMMM"
+        let day = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", ", \(formatter.string(from: date))"))
+            .firstMatch
+        XCTAssertTrue(day.waitForExistence(timeout: 5), "day \(formatter.string(from: date)) in the calendar")
+        day.tap()
+        app.buttons["PopoverDismissRegion"].tap()
+    }
+
+    /// Statutory holidays in Bavaria (fixed dates and those that follow Easter).
+    private static func isBavarianHoliday(_ date: Date, _ calendar: Calendar) -> Bool {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        let fixed = [(1, 1), (1, 6), (5, 1), (8, 15), (10, 3), (11, 1), (12, 25), (12, 26)]
+        if fixed.contains(where: { $0.0 == parts.month && $0.1 == parts.day }) { return true }
+        // Easter Sunday (anonymous Gregorian algorithm).
+        let y = parts.year!, a = y % 19, b = y / 100, c = y % 100, d = b / 4, e = b % 4
+        let f = (b + 8) / 25, g = (b - f + 1) / 3, h = (19 * a + b - d - g + 15) % 30
+        let i = c / 4, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = (a + 11 * h + 22 * l) / 451
+        let easter = calendar.date(from: DateComponents(year: y, month: (h + l - 7 * m + 114) / 31,
+                                                        day: (h + l - 7 * m + 114) % 31 + 1))!
+        return [-2, 1, 39, 50, 60].contains { calendar.isDate(date, inSameDayAs: calendar.date(byAdding: .day, value: $0, to: easter)!) }
     }
 
     private static func iso(_ date: Date) -> String {
