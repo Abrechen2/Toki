@@ -47,7 +47,7 @@ struct StatementRowBuilder {
             times: timed ? StatementTimes.lines(blocks, entries: entries, homeZone: homeZone) : "–",
             breaks: breaks(blocks, entries: entries),
             legalWork: timed ? account.legalWorkSeconds : nil,
-            travel: account.travelSeconds > 0 ? account.travelSeconds : nil,
+            travel: account.passiveTravelSeconds > 0 ? account.passiveTravelSeconds : nil,
             target: timed && target == 0 ? nil : target,
             credit: timed ? account.creditSeconds : nil,
             delta: !timed && delta == 0 ? nil : delta,

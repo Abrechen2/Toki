@@ -11,6 +11,8 @@ public struct DayAccount: Hashable, Sendable {
     public var mealSeconds: Int
     /// All passive travel, including travel flagged as legal work.
     public var travelSeconds: Int
+    /// The part of `travelSeconds` flagged as working time by law (already in `legalWorkSeconds`).
+    public var legalTravelSeconds: Int
     public var creditedTravelSeconds: Int
     /// Fills a weekend or holiday assignment up to the minimum credit.
     public var topUpSeconds: Int
@@ -21,19 +23,24 @@ public struct DayAccount: Hashable, Sendable {
     public var deltaSeconds: Int
 
     public init(targetSeconds: Int = 0, legalWorkSeconds: Int = 0, workSeconds: Int = 0, mealSeconds: Int = 0,
-                travelSeconds: Int = 0, creditedTravelSeconds: Int = 0, topUpSeconds: Int = 0,
-                surchargeSeconds: Int = 0, creditSeconds: Int = 0, deltaSeconds: Int = 0) {
+                travelSeconds: Int = 0, legalTravelSeconds: Int = 0, creditedTravelSeconds: Int = 0,
+                topUpSeconds: Int = 0, surchargeSeconds: Int = 0, creditSeconds: Int = 0, deltaSeconds: Int = 0) {
         self.targetSeconds = targetSeconds
         self.legalWorkSeconds = legalWorkSeconds
         self.workSeconds = workSeconds
         self.mealSeconds = mealSeconds
         self.travelSeconds = travelSeconds
+        self.legalTravelSeconds = legalTravelSeconds
         self.creditedTravelSeconds = creditedTravelSeconds
         self.topUpSeconds = topUpSeconds
         self.surchargeSeconds = surchargeSeconds
         self.creditSeconds = creditSeconds
         self.deltaSeconds = deltaSeconds
     }
+
+    /// Travel that stays passive: what the "Reise passiv" column shows. Travel flagged as working
+    /// time is part of `legalWorkSeconds` and is not shown a second time.
+    public var passiveTravelSeconds: Int { travelSeconds - legalTravelSeconds }
 }
 
 /// "Ist" of a day or a period as the app shows it: the credit the balance is computed from (on days
@@ -87,7 +94,6 @@ public enum DayAccounting {
 
         let entries = Dictionary(day.entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let blocks = Timeline.countedBlocks(of: day, homeZone: homeZone)
-        var legalTravel = 0
         for block in blocks {
             // A marked gap has no entry and no pauses.
             let seconds = entries[block.entryID].map { netSeconds(block, entry: $0) } ?? Int(block.interval.duration.rounded())
@@ -96,9 +102,10 @@ public enum DayAccounting {
             case .meal: result.mealSeconds += seconds
             case .travel:
                 result.travelSeconds += seconds
-                if block.legalWork { legalTravel += seconds }
+                if block.legalWork { result.legalTravelSeconds += seconds }
             }
         }
+        let legalTravel = result.legalTravelSeconds
         result.legalWorkSeconds = result.workSeconds + result.mealSeconds + legalTravel
 
         let creditedMeals = rules.businessMealsCount ? result.mealSeconds : 0

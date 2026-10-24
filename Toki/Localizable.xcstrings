@@ -2211,6 +2211,16 @@
         }
       }
     },
+    "Reise %@ zählt als Arbeitszeit und ist in „Arbeit ArbZG“ enthalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel %@ counts as working time and is included in “Work ArbZG”."
+          }
+        }
+      }
+    },
     "Reise: immer fragen": {
       "localizations": {
         "en": {

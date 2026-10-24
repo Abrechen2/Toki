@@ -41,6 +41,14 @@ final class TimelineUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["dayCredit"].label, Self.format(5 * 3600 + 15 * 60 + travel + 900))
         app.buttons["gapIsBreak"].tap()
         snapshot(app, "timeline-travel-day")
+        XCTAssertFalse(app.staticTexts["gapCountsAs"].exists)
+        // Counted as working time, the flight is part of "Arbeit ArbZG" and leaves the passive column.
+        inline.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["dayLegalTravel"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["dayTravel"].exists, "no passive travel next to it")
+        XCTAssertEqual(app.staticTexts["dayLegalWork"].label, Self.format(5 * 3600 + 15 * 60 + travel))
+        inline.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["dayTravel"].waitForExistence(timeout: 5))
         app.buttons["Sichern"].tap()
 
         reveal(row, in: app)

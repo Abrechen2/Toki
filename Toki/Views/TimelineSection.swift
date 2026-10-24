@@ -11,25 +11,34 @@ struct DocumentedSummarySection: View {
     var body: some View {
         let account = store.account(record)
         let delta = store.overtime(record)
+        // Travel that counts as working time is part of "Arbeit ArbZG"; only passive travel gets
+        // its own column.
+        let passive = account.passiveTravelSeconds
         Section {
             HStack(alignment: .top, spacing: 6) {
-                if account.travelSeconds == 0 {
+                if passive == 0 {
                     SummaryValue(title: "Soll", value: StatementFormat.hours(store.target(record)), id: "dayTarget")
                 }
                 SummaryValue(title: "Arbeit ArbZG", value: StatementFormat.hours(account.legalWorkSeconds), id: "dayLegalWork",
                              color: account.legalWorkSeconds > Self.maxDailySeconds ? Theme.negativeText : .primary)
-                if account.travelSeconds > 0 {
-                    SummaryValue(title: "Reise passiv", value: StatementFormat.hours(account.travelSeconds), id: "dayTravel",
+                if passive > 0 {
+                    SummaryValue(title: "Reise passiv", value: StatementFormat.hours(passive), id: "dayTravel",
                                  color: Theme.travelText)
                 }
                 SummaryValue(title: "Gutschrift", value: StatementFormat.hours(account.creditSeconds), id: "dayCredit")
                 SummaryValue(title: "Saldo", value: StatementFormat.signed(delta), id: "dayDelta",
                              color: Theme.overtimeColor(delta))
             }
-            if account.travelSeconds > 0 {
-                Text("Soll \(StatementFormat.hours(store.target(record))) · Reise gutgeschrieben \(StatementFormat.hours(account.creditedTravelSeconds))")
+            if passive > 0 {
+                let credited = account.creditedTravelSeconds - account.legalTravelSeconds
+                Text("Soll \(StatementFormat.hours(store.target(record))) · Reise gutgeschrieben \(StatementFormat.hours(credited))")
                     .font(.caption).foregroundStyle(Theme.secondaryText)
                     .accessibilityIdentifier("dayTarget")
+            }
+            if account.legalTravelSeconds > 0 {
+                Text("Reise \(StatementFormat.hours(account.legalTravelSeconds)) zählt als Arbeitszeit und ist in „Arbeit ArbZG“ enthalten.")
+                    .font(.caption).foregroundStyle(Theme.secondaryText)
+                    .accessibilityIdentifier("dayLegalTravel")
             }
             if record.credit != nil {
                 Text("Gutschrift: +1 Urlaubstag, der Tag zählt 0 Überstunden.")

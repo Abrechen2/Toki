@@ -1,0 +1,51 @@
+import XCTest
+@testable import TokiCore
+
+/// Follow-ups of the third real-data walkthrough (W3-B2, B5, B6, B7, B8, B10, B17).
+final class Walkthrough3Tests: XCTestCase {
+    private let berlin = ReferenceMonth.berlin
+    private let may = LocalDate(2027, 5, 1)
+    private func t(_ hours: Int, _ minutes: Int = 0) -> Int { ReferenceMonth.t(hours, minutes) }
+    private var june1: Date { Timeline.instant(t(12), on: LocalDate(2027, 6, 1), zone: berlin) }
+
+    private func statement(_ days: [DayRecord], previous: MonthStatement? = nil) -> MonthStatement {
+        StatementReport.make(month: may, days: days, settings: ReferenceMonth.settings, homeZone: berlin,
+                             previous: previous, now: june1)
+    }
+
+    private func instant(_ date: LocalDate, _ seconds: Int) -> Date {
+        Timeline.instant(seconds, on: date, zone: berlin)
+    }
+
+    /// The design's return day (12.05.), with the flight counted as working time or not.
+    private func twelfth(legalTravel: Bool) throws -> DayRecord {
+        var record = try XCTUnwrap(ReferenceMonth.days.first { $0.date == LocalDate(2027, 5, 12) })
+        let index = try XCTUnwrap(record.entries.firstIndex { $0.kind == .passiveTravel })
+        record.entries[index].details?.countsAsLegalWork = legalTravel
+        return record
+    }
+
+    // MARK: W3-B2 travel that counts as working time is no passive travel
+
+    func testTravelCountedAsWorkIsNoPassiveTravel() throws {
+        let settings = ReferenceMonth.settings
+        let plain = DayAccounting.account(try twelfth(legalTravel: false), settings: settings, homeZone: berlin)
+        XCTAssertEqual(plain.passiveTravelSeconds, t(9, 30))
+        XCTAssertEqual(plain.legalTravelSeconds, 0)
+
+        let asWork = DayAccounting.account(try twelfth(legalTravel: true), settings: settings, homeZone: berlin)
+        XCTAssertEqual(asWork.legalWorkSeconds, t(14, 45))
+        XCTAssertEqual(asWork.legalTravelSeconds, t(9, 30))
+        XCTAssertEqual(asWork.passiveTravelSeconds, 0, "not shown twice")
+        XCTAssertEqual(asWork.creditSeconds, t(14, 45))
+
+        let days = try ReferenceMonth.days.map { $0.date == LocalDate(2027, 5, 12) ? try twelfth(legalTravel: true) : $0 }
+        let report = statement(days)
+        let row = try XCTUnwrap(report.rows.first { $0.date == LocalDate(2027, 5, 12) })
+        XCTAssertEqual(row.legalWork, t(14, 45))
+        XCTAssertNil(row.travel, "the statement's passive column leaves it out")
+        let totals = report.totals
+        XCTAssertEqual(totals.travel, t(11, 45), "only the Sunday's travel stays passive")
+        XCTAssertEqual(totals.other, t(6, 30), "top-up as before; nothing counted twice")
+    }
+}
