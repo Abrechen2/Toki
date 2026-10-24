@@ -103,7 +103,9 @@ public enum StatementReport {
         return Set(before.keys).union(after.keys).sorted().compactMap { date in
             switch (before[date], after[date]) {
             case let (old?, new?):
-                let (old, new) = withoutOneSidedLateMark(withoutTimeLabels(withCurrentKind(old)), withoutTimeLabels(new))
+                let (labelled, current) = withoutOneSidedLateMark(withoutTimeLabels(withCurrentKind(old)),
+                                                                   withoutTimeLabels(new))
+                let (old, new) = withoutAddedZones(labelled, current)
                 let changed = columns.filter { old[keyPath: $0] != new[keyPath: $0] }
                 return changed.isEmpty ? nil : (date, text(old, changed), text(new, changed))
             case let (old?, nil): return (date, text(old, columns), "")
@@ -125,16 +127,64 @@ public enum StatementReport {
         return result
     }
 
-    /// "1 (10.05., begründet, Arbeitgeber informiert)" for the overview; statements frozen before
-    /// the status was kept list only the dates ("2 (10.05., 12.05.)"); "keine" without violations.
+    /// Statements frozen before a line across zones named both zones ("12:00 GST–19:30" then,
+    /// "12:00 GST–19:30 MESZ" now) compare a line without the zone it gained: same times, and
+    /// the old zones a part of the new ones in order. Any other zone change still shows.
+    private static func withoutAddedZones(_ old: StatementRow, _ new: StatementRow) -> (StatementRow, StatementRow) {
+        let before = old.times.components(separatedBy: "\n")
+        var after = new.times.components(separatedBy: "\n")
+        guard before.count == after.count else { return (old, new) }
+        for index in after.indices where before[index] != after[index]
+            && clockTimes(before[index]) == clockTimes(after[index])
+            && isOrderedSubset(StatementTimes.zoneTokens(before[index]), of: StatementTimes.zoneTokens(after[index])) {
+            after[index] = before[index]
+        }
+        var result = new
+        result.times = after.joined(separator: "\n")
+        return (old, result)
+    }
+
+    /// "12:00 GST–19:30 MESZ" → ["12:00", "19:30"].
+    private static func clockTimes(_ line: String) -> [String] {
+        line.components(separatedBy: "–").map { $0.split(separator: " ").first.map(String.init) ?? "" }
+    }
+
+    private static func isOrderedSubset(_ part: [String], of whole: [String]) -> Bool {
+        var rest = whole[...]
+        for item in part {
+            guard let index = rest.firstIndex(of: item) else { return false }
+            rest = rest[(index + 1)...]
+        }
+        return true
+    }
+
+    /// "1 (10.05., begründet, Arbeitgeber informiert)" for the overview; several days are grouped
+    /// by their status ("4 (3 ohne Begründung: 03.05., 04.05., 05.05.; 1 begründet, …: 10.05.)",
+    /// one group without the count). Statements frozen before the status was kept list only the
+    /// dates ("2 (10.05., 12.05.)"); "keine" without violations.
     public static func violationsText(_ statement: MonthStatement) -> String {
         let violations = statement.violations
         guard !violations.isEmpty else { return "keine" }
-        let withStatus = violations.contains { $0.review != nil }
-        let items = violations.map { violation in
-            StatementFormat.dayMonth(violation.date) + (violation.review.map { ", " + $0.german } ?? "")
+        guard violations.contains(where: { $0.review != nil }) else {
+            return "\(violations.count) (\(violations.map { StatementFormat.dayMonth($0.date) }.joined(separator: ", ")))"
         }
-        return "\(violations.count) (\(items.joined(separator: withStatus ? "; " : ", ")))"
+        if violations.count == 1, let only = violations.first {
+            return "1 (\(StatementFormat.dayMonth(only.date)), \(only.review?.german ?? ""))"
+        }
+        var groups: [(status: String, dates: [LocalDate])] = []
+        for violation in violations {
+            let status = violation.review?.german ?? "ohne Angabe"
+            if let index = groups.firstIndex(where: { $0.status == status }) {
+                groups[index].dates.append(violation.date)
+            } else {
+                groups.append((status, [violation.date]))
+            }
+        }
+        let items = groups.map { group in
+            let dates = group.dates.map(StatementFormat.dayMonth).joined(separator: ", ")
+            return groups.count == 1 ? "\(group.status): \(dates)" : "\(group.dates.count) \(group.status): \(dates)"
+        }
+        return "\(violations.count) (\(items.joined(separator: "; ")))"
     }
 
     /// Kind names of older statements, renamed to the app's names and without PDF hyphenation.

@@ -51,9 +51,22 @@ extension MonthStatement {
     /// The days with a violation, with place and review status, oldest first.
     public var violations: [StatementViolation] {
         rows.filter { $0.style == .violation }.map { row in
-            let place = row.place.components(separatedBy: "\n")[0]
-            return StatementViolation(date: row.date, place: place == "–" ? "" : place, review: row.violationReview)
+            StatementViolation(date: row.date, place: Self.placeName(row), review: row.violationReview)
         }
+    }
+
+    /// The first line of a row's place unless it is only the zone line (a day without a place
+    /// abroad has "GST (MESZ+2)" there); "" then. Zone lines name zones that follow a time in
+    /// the times column ("08:00–19:30 GST").
+    static func placeName(_ row: StatementRow) -> String {
+        let first = row.place.components(separatedBy: "\n")[0]
+        guard first != "–" else { return "" }
+        let zones = Set(row.times.components(separatedBy: "\n").flatMap(StatementTimes.zoneTokens))
+        let parts = first.components(separatedBy: " / ")
+        let isZoneLine = parts.allSatisfy { part in
+            zones.contains(part.components(separatedBy: " ")[0])
+        }
+        return isZoneLine ? "" : first
     }
 
     /// The persons of the header without their labels ("Erika Muster · Beispiel GmbH"), or the job

@@ -142,4 +142,87 @@ final class Walkthrough3Tests: XCTestCase {
                                                                 now: sunday))
         XCTAssertEqual(full.weeks, 24)
     }
+
+    // MARK: W3-B10 violations: place, not zone; grouped overview
+
+    private func withViolations(_ changes: [Int: (place: String, times: String, review: ViolationReview?)]) -> MonthStatement {
+        var report = statement(ReferenceMonth.days)
+        report.rows = report.rows.map { row in
+            guard let change = changes[row.date.day] else {
+                var copy = row
+                if copy.style == .violation { copy.style = .normal }
+                return copy
+            }
+            var copy = row
+            copy.style = .violation
+            copy.place = change.place
+            copy.times = change.times
+            copy.violationReview = change.review
+            return copy
+        }
+        return report
+    }
+
+    func testViolationPlaceIsNeverAZone() {
+        let open = ViolationReview(reasoned: false, informed: false, emergency14: false)
+        let report = withViolations([
+            3: ("GST (MESZ+2)", "08:00–19:30 GST", open),
+            4: ("Ausland\nGST (MESZ+2)", "08:00–19:30 GST", open),
+            5: ("Kunde", "08:00–12:00 · Kunde\n13:00–19:30 · Büro", open),
+            6: ("MESZ", "08:00 GST–19:30 MESZ", open),
+        ])
+        XCTAssertEqual(report.violations.map(\.place), ["", "Ausland", "Kunde", ""])
+    }
+
+    func testOverviewGroupsViolationsByStatus() {
+        let open = ViolationReview(reasoned: false, informed: false, emergency14: false)
+        let done = ViolationReview(reasoned: true, informed: true, emergency14: false)
+        let mixed = withViolations([3: ("Büro", "–", open), 4: ("Büro", "–", open), 5: ("Büro", "–", open),
+                                    10: ("Ausland", "–", done)])
+        XCTAssertEqual(StatementReport.violationsText(mixed),
+                       "4 (3 ohne Begründung: 03.05., 04.05., 05.05.; 1 begründet, Arbeitgeber informiert: 10.05.)")
+        let same = withViolations([3: ("Büro", "–", open), 4: ("Büro", "–", open)])
+        XCTAssertEqual(StatementReport.violationsText(same), "2 (ohne Begründung: 03.05., 04.05.)")
+        let single = withViolations([10: ("Ausland", "–", done)])
+        XCTAssertEqual(StatementReport.violationsText(single), "1 (10.05., begründet, Arbeitgeber informiert)")
+    }
+
+    // MARK: W3-B17 a line across zones names both
+
+    func testTravelLineNamesBothZones() throws {
+        let report = statement(ReferenceMonth.days)
+        let lines = try XCTUnwrap(report.rows.first { $0.date == LocalDate(2027, 5, 12) }).times
+            .components(separatedBy: "\n")
+        XCTAssertTrue(lines[1].hasPrefix("12:00 "), lines[1])
+        XCTAssertTrue(lines[1].hasSuffix("–19:30 MESZ · Reise"), lines[1])
+        XCTAssertEqual(lines[2], "19:45–21:00 · Kunde", "home-zone lines stay plain")
+    }
+
+    /// Statements frozen before the end zone was named compare without it; a real change still shows.
+    func testAddedZoneIsNoCorrection() throws {
+        let new = statement(ReferenceMonth.days)
+        func frozen(_ edit: (String) -> String) -> MonthStatement {
+            var old = new
+            old.rows = new.rows.map { row in
+                var copy = row
+                copy.times = row.times.components(separatedBy: "\n").map(edit).joined(separator: "\n")
+                return copy
+            }
+            return old
+        }
+        let withoutEndZone = frozen { $0.replacingOccurrences(of: "–19:30 MESZ", with: "–19:30") }
+        XCTAssertNotEqual(withoutEndZone.rows, new.rows)
+        XCTAssertTrue(StatementReport.corrections(old: withoutEndZone, new: new).isEmpty)
+        let moved = frozen { $0.replacingOccurrences(of: "–19:30 MESZ", with: "–19:00") }
+        XCTAssertEqual(StatementReport.corrections(old: moved, new: new).map(\.0), [LocalDate(2027, 5, 12)])
+        let otherZone = frozen { $0.replacingOccurrences(of: "–19:30 MESZ", with: "–19:30 MEZ") }
+        XCTAssertEqual(StatementReport.corrections(old: otherZone, new: new).map(\.0), [LocalDate(2027, 5, 12)])
+
+        // "12:00–19:30 GST" (home start left out) against "12:00 MESZ–19:30 GST".
+        var homeStartOld = new, homeStartNew = new
+        let index = try XCTUnwrap(new.rows.firstIndex { $0.date == LocalDate(2027, 5, 3) })
+        homeStartOld.rows[index].times = "12:00–19:30 GST"
+        homeStartNew.rows[index].times = "12:00 MESZ–19:30 GST"
+        XCTAssertTrue(StatementReport.corrections(old: homeStartOld, new: homeStartNew).isEmpty)
+    }
 }

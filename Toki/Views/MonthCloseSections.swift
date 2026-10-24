@@ -74,7 +74,7 @@ struct MonthCloseCheck: View {
     }
 
     private func row(_ badge: String, _ text: String, _ fill: Color, _ textColor: Color) -> some View {
-        HStack(spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(badge)
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 8)
@@ -93,6 +93,7 @@ struct StepRow: View {
     let date: Date
     let id: String
     var note = ""
+    /// The badge sits on the first line of its text, also when the text runs over many lines.
     var edit: (() -> Void)?
 
     var body: some View {

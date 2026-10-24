@@ -192,14 +192,24 @@ public enum StatementTimes {
         }
         let labelled = lines.count > 1
         return lines.map { line in
-            func suffix(_ zone: TimeZone, _ instant: Date) -> String {
-                zone.identifier == homeZone.identifier ? "" : " " + StatementFormat.zoneLabel(zone, at: instant)
-            }
+            func label(_ zone: TimeZone, _ instant: Date) -> String { " " + StatementFormat.zoneLabel(zone, at: instant) }
+            // A line across zones names both, the home zone included ("12:00 GST–19:30 MESZ").
             let times = line.startZone.identifier == line.endZone.identifier
-                ? "\(line.start)–\(line.end)" + suffix(line.endZone, line.endInstant)
-                : "\(line.start)\(suffix(line.startZone, line.startInstant))–\(line.end)\(suffix(line.endZone, line.endInstant))"
+                ? "\(line.start)–\(line.end)" + (line.endZone.identifier == homeZone.identifier
+                                                    ? "" : label(line.endZone, line.endInstant))
+                : "\(line.start)\(label(line.startZone, line.startInstant))–\(line.end)\(label(line.endZone, line.endInstant))"
             return labelled ? times + labelSeparator + line.label : times
         }.joined(separator: "\n")
+    }
+
+    /// The zone labels of a times line, i.e. the words right after a clock time:
+    /// "12:00 GST–19:30 MESZ · Reise" → ["GST", "MESZ"].
+    static func zoneTokens(_ line: String) -> [String] {
+        let times = line.components(separatedBy: labelSeparator)[0]
+        return times.components(separatedBy: "–").compactMap { half in
+            let words = half.split(separator: " ", maxSplits: 1).map(String.init)
+            return words.count == 2 ? words[1] : nil
+        }
     }
 
     /// Distinct non-home zones of the day, e.g. "GST (MESZ+2)".
