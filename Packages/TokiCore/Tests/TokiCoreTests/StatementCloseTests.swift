@@ -156,4 +156,21 @@ final class StatementCloseTests: XCTestCase {
         statement.header = "Arbeitszeitnachweis Mai 2027 · Feiertage Bayern · Anfangssaldo 0:00 h"
         XCTAssertEqual(statement.headerJobName, "")
     }
+
+    func testImportedSettingsKeepDocumentationMode() {
+        var (current, _) = ReferenceMonth.make()
+        current.statements = [referenceStatement()]
+        current.scheduleChanges = [ScheduleChange(from: LocalDate(2027, 7, 1), schedule: .standard)]
+        var imported = Settings.default
+        imported.jobName = "Importiert"
+        imported.schedule = .standard
+        let result = imported.keepingDocumentation(of: current)
+        XCTAssertEqual(result.compliance, current.compliance)
+        XCTAssertEqual(result.statements, current.statements)
+        XCTAssertEqual(result.scheduleChanges, current.scheduleChanges)
+        XCTAssertEqual(result.holidayOptions, current.holidayOptions)
+        XCTAssertEqual(result.jobName, "Importiert")
+        XCTAssertEqual(result.schedule, .standard)
+        XCTAssertNotEqual(result.schedule, current.schedule)
+    }
 }

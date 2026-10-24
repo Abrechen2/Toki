@@ -249,10 +249,12 @@ final class AppStore {
         let before = days
         let merged = DayMerge.merge(existing: sortedDays, incoming: imported.days)
         days = Dictionary(merged.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
-        if takeSettings { settings = imported.settings }
+        // Ruling R27: imported settings never drop the documentation mode's policy and statements.
+        let newSettings = imported.settings.keepingDocumentation(of: settings)
+        if takeSettings { settings = newSettings }
         transaction {
             try replaceDayModels(merged)
-            if takeSettings { try writeSettings(imported.settings) }
+            if takeSettings { try writeSettings(newSettings) }
             // Ruling R25: one note record for the whole import instead of one per day; confirmed
             // statements after any changed date are still invalidated.
             try journal(merged, before: before, asImport: true)

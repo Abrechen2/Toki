@@ -64,4 +64,16 @@ extension Settings {
         policy.versions.append(PolicyVersion(documentationFrom: today, accountRulesFrom: today, rules: rules))
         compliance = policy
     }
+
+    /// Imported settings (a myTime import carries no documentation-mode data) with the
+    /// documentation mode of `current` kept: policy, schedule changes, holiday options and
+    /// statements (ruling R27).
+    public func keepingDocumentation(of current: Settings) -> Settings {
+        var result = self
+        result.compliance = current.compliance
+        result.scheduleChanges = current.scheduleChanges
+        result.holidayOptions = current.holidayOptions
+        result.statements = current.statements
+        return result
+    }
 }
