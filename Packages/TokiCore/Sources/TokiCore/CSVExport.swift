@@ -36,6 +36,26 @@ public enum CSVExport {
         return lines.joined(separator: "\n") + "\n"
     }
 
+    static let statementHeader =
+        "Datum;Tag;Ort / Zeitzone;Zeiten;Pause;Arbeit;Reise passiv;Soll;Gutschrift;Saldo Tag;Art;Bemerkung;Prüfung ArbZG"
+
+    /// The monthly statement with the PDF's 13 columns; multi-line cells are quoted, hours as
+    /// "8:15" and the day balance as "+1:15" / "−1:30"; empty where the PDF shows "–".
+    public static func statement(_ statement: MonthStatement) -> String {
+        let hours = { (value: Int?) in value.map(StatementFormat.hours) ?? "" }
+        let text = { (value: String) in value == "–" ? "" : value }
+        var lines = [statementHeader]
+        for row in statement.rows {
+            let fields = [
+                row.date.german, row.weekday, text(row.place), text(row.times), text(row.breaks),
+                hours(row.legalWork), hours(row.travel), hours(row.target), hours(row.credit),
+                row.delta.map(StatementFormat.signed) ?? "", row.kind, row.remark, text(row.check),
+            ]
+            lines.append(fields.map(escape).joined(separator: ";"))
+        }
+        return lines.joined(separator: "\n") + "\n"
+    }
+
     static func escape(_ field: String) -> String {
         guard field.contains(where: { $0 == ";" || $0 == "\"" || $0 == "\n" }) else { return field }
         return "\"" + field.replacingOccurrences(of: "\"", with: "\"\"") + "\""

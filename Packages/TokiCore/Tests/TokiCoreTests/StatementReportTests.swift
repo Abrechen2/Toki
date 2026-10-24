@@ -1,0 +1,141 @@
+import XCTest
+@testable import TokiCore
+
+final class StatementReportTests: XCTestCase {
+    private let berlin = ReferenceMonth.berlin
+    private let may = LocalDate(2027, 5, 1)
+    private func t(_ hours: Int, _ minutes: Int = 0) -> Int { ReferenceMonth.t(hours, minutes) }
+    private var june1: Date { Timeline.instant(t(12), on: LocalDate(2027, 6, 1), zone: berlin) }
+
+    private func statement(_ month: LocalDate, _ days: [DayRecord], _ settings: Settings,
+                           previous: MonthStatement? = nil) -> MonthStatement {
+        StatementReport.make(month: month, days: days, settings: settings, homeZone: berlin, previous: previous,
+                             now: june1)
+    }
+
+    private func row(_ statement: MonthStatement, _ day: Int) -> StatementRow? {
+        statement.rows.first { $0.date == LocalDate(2027, 5, day) }
+    }
+
+    func testReferenceMonthRows() throws {
+        let (settings, days) = ReferenceMonth.make()
+        let report = statement(may, days, settings)
+        // 21 stored days + the holidays 01.05. (Saturday, free), 06.05. and 27.05., as in the concept.
+        XCTAssertEqual(report.rows.count, 24)
+        let first = try XCTUnwrap(report.rows.first)
+        XCTAssertEqual(first.date, may)
+        XCTAssertEqual(first.kind, "frei")
+        XCTAssertEqual(first.style, .absence)
+        XCTAssertNil(row(report, 2))
+        XCTAssertEqual(row(report, 6)?.kind, "Feiertag")
+        XCTAssertEqual(row(report, 6)?.target, 0)
+
+        let tenth = try XCTUnwrap(row(report, 10))
+        XCTAssertEqual(tenth.style, .violation)
+        XCTAssertEqual(tenth.weekday, "Mo")
+        XCTAssertEqual(tenth.legalWork, t(11))
+        XCTAssertEqual(tenth.breaks, "0:30")
+        XCTAssertTrue(tenth.check.hasPrefix("Verstoß: über 10 h und Pause 15 min zu kurz"), tenth.check)
+        XCTAssertTrue(tenth.check.contains("Arbeitgeber am 11.05. informiert"), tenth.check)
+        XCTAssertTrue(tenth.place.hasPrefix("Ausland\n"), tenth.place)
+        XCTAssertTrue(tenth.place.contains("+2)"), tenth.place)
+
+        let ninth = try XCTUnwrap(row(report, 9))
+        XCTAssertEqual(ninth.style, .weekendWork)
+        XCTAssertEqual(ninth.kind, "WE/Feiert.-Einsatz")
+        XCTAssertTrue(ninth.check.hasPrefix("Sonntagsarbeit"), ninth.check)
+        XCTAssertTrue(ninth.check.contains("bis 22.05."), ninth.check)
+        XCTAssertEqual(ninth.legalWork, t(1, 15))
+        XCTAssertEqual(ninth.travel, t(11, 45))
+        XCTAssertNil(ninth.target)
+        XCTAssertEqual(ninth.credit, t(13))
+
+        let twelfth = try XCTUnwrap(row(report, 12))
+        XCTAssertEqual(twelfth.times.split(separator: "\n").count, 3, twelfth.times)
+        XCTAssertTrue(twelfth.times.hasPrefix("08:00–12:00 "), twelfth.times)
+        XCTAssertTrue(twelfth.times.hasSuffix("\n19:45–21:00"), twelfth.times)
+
+        XCTAssertEqual(row(report, 3)?.times, "07:45–16:30")
+        XCTAssertEqual(row(report, 3)?.check, "ok")
+        XCTAssertEqual(row(report, 4)?.check, "ok (über 9 h: 45 min Pause)")
+        XCTAssertEqual(row(report, 5)?.delta, -t(1, 30))
+        XCTAssertEqual(row(report, 7)?.kind, "Ausgleich")
+        XCTAssertEqual(row(report, 14)?.kind, "Ersatz-ruhetag")
+        XCTAssertEqual(row(report, 14)?.check, "Ersatzruhetag erfüllt")
+        XCTAssertEqual(row(report, 18)?.kind, "Urlaub")
+        XCTAssertEqual(row(report, 20)?.kind, "Krank")
+        XCTAssertTrue(row(report, 17)?.check.hasPrefix("Feiertagsarbeit") == true)
+        XCTAssertTrue(row(report, 17)?.check.contains("bis 10.07.") == true)
+        XCTAssertEqual(row(report, 22)?.style, .weekendWork)
+        XCTAssertEqual(row(report, 21)?.breaks, "–")
+    }
+
+    func testSummary() {
+        let (settings, days) = ReferenceMonth.make()
+        let report = statement(may, days, settings)
+        XCTAssertEqual(report.openingBalanceSeconds, t(40))
+        XCTAssertEqual(report.closingBalanceSeconds, t(70))
+        XCTAssertEqual(report.rows.compactMap(\.delta).reduce(0, +), t(30))
+        XCTAssertEqual(report.revision, 1)
+        XCTAssertEqual(report.rules, ReferenceMonth.rules)
+        XCTAssertTrue(report.header.hasPrefix("Arbeitszeitnachweis Mai 2027"), report.header)
+        XCTAssertTrue(report.header.contains("Soll Mo–Do 8:15 h, Fr 5:00 h"), report.header)
+        XCTAssertTrue(report.header.contains("Feiertage Bayern"), report.header)
+        XCTAssertTrue(report.header.contains("Anfangssaldo +40:00 h"), report.header)
+    }
+
+    func testCorrectionsBetweenRevisions() throws {
+        let (settings, days) = ReferenceMonth.make()
+        let first = statement(may, days, settings)
+        var changed = days
+        let index = try XCTUnwrap(changed.firstIndex { $0.date == LocalDate(2027, 5, 26) })
+        changed[index].entries[0].endSeconds = t(15, 30)
+        let second = statement(may, changed, settings, previous: first)
+        XCTAssertEqual(second.revision, 2)
+        let corrections = StatementReport.corrections(old: first, new: second)
+        XCTAssertEqual(corrections.count, 1)
+        XCTAssertEqual(corrections.first?.0, LocalDate(2027, 5, 26))
+        XCTAssertEqual(corrections.first?.1, "08:00–15:00")
+        XCTAssertEqual(corrections.first?.2, "08:00–15:30")
+    }
+
+    func testCSVHeader() {
+        let (settings, days) = ReferenceMonth.make()
+        let csv = CSVExport.statement(statement(may, days, settings))
+        let lines = csv.components(separatedBy: "\n")
+        XCTAssertEqual(lines.first,
+                       "Datum;Tag;Ort / Zeitzone;Zeiten;Pause;Arbeit;Reise passiv;Soll;Gutschrift;Saldo Tag;Art;Bemerkung;Prüfung ArbZG")
+        XCTAssertTrue(csv.contains("05.05.2027;Mi;Büro;07:45–15:00;0:30;6:45;;8:15;6:45;−1:30;Arbeit;;ok\n"), csv)
+        XCTAssertTrue(csv.contains("04.05.2027;Di;Kunde;07:00–17:15;0:45;9:30;;8:15;9:30;+1:15;"), csv)
+        XCTAssertTrue(csv.contains("12.05.2027;Mi;\"Ausland"), csv)
+    }
+
+    func testEarlierMonthChangeInvalidatesLaterConfirmation() {
+        let (settings, days) = ReferenceMonth.make()
+        var april = statement(LocalDate(2027, 4, 1), days, settings)
+        april.confirmedAt = june1
+        var mayStatement = statement(may, days, settings)
+        mayStatement.confirmedAt = june1
+        var unconfirmedJune = statement(LocalDate(2027, 6, 1), days, settings)
+        unconfirmedJune.confirmedAt = nil
+
+        let result = StatementReport.invalidate(statements: [april, mayStatement, unconfirmedJune],
+                                                changedDate: LocalDate(2027, 4, 20))
+        XCTAssertNil(result[0].invalidatedBy)
+        XCTAssertEqual(result[1].invalidatedBy, LocalDate(2027, 4, 20))
+        XCTAssertNil(result[2].invalidatedBy)
+    }
+
+    func testStatementsRoundTripInSettingsAndSnapshot() throws {
+        let (settings, days) = ReferenceMonth.make()
+        var withStatement = settings
+        withStatement.statements = [statement(may, days, settings)]
+        let data = try JSONEncoder().encode(withStatement)
+        XCTAssertEqual(try JSONDecoder().decode(Settings.self, from: data), withStatement)
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(Settings.default), as: UTF8.self)
+            .contains("statements"))
+        var legacy = Settings.default
+        legacy.statements = withStatement.statements
+        XCTAssertEqual(Snapshot(settings: legacy, days: []).version, 2)
+    }
+}

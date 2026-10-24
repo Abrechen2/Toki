@@ -1,0 +1,184 @@
+import Foundation
+
+/// Turns one calendar day into a statement row.
+struct StatementRowBuilder {
+    let settings: Settings
+    let homeZone: TimeZone
+    let today: LocalDate
+    let findings: [LocalDate: [Finding]]
+    let obligations: [RestObligation]
+    /// Holidays of the statement's year, valued by German name.
+    let holidays: [LocalDate: String]
+
+    /// Nil for a free day without anything recorded and without a holiday.
+    func row(stored: DayRecord?, date: LocalDate) -> StatementRow? {
+        let scheduled = settings.schedule(on: date).targetSeconds(for: date)
+        let day = stored.flatMap { $0.isBlank ? nil : $0 } ?? DayRecord(date: date, targetSeconds: scheduled, entries: [])
+        let holiday = holidays[date]
+        guard !day.isBlank || day.targetSeconds > 0 || holiday != nil else { return nil }
+
+        let account = DayAccounting.account(day, settings: settings, homeZone: homeZone)
+        let blocks = Timeline.blocks(of: day, homeZone: homeZone)
+        let entries = Dictionary(day.entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let timed = !blocks.isEmpty
+        let target = OvertimeAccount.target(of: day, settings: settings, homeZone: homeZone, today: today)
+        let delta = OvertimeAccount.overtime(of: day, settings: settings, homeZone: homeZone, today: today)
+        let freeDay = date.isWeekend || holiday != nil
+        let check = StatementCheck(date: date, review: day.review, findings: findings[date] ?? [],
+                                   obligations: obligations, today: today)
+        let checkText = check.text(legalWork: timed ? account.legalWorkSeconds : nil,
+                                   isReplacementRest: day.entries.contains { $0.kind == .replacementRest })
+
+        let style: RowStyle
+        if check.isViolation {
+            style = .violation
+        } else if timed && freeDay {
+            style = .weekendWork
+        } else {
+            style = timed ? .normal : .absence
+        }
+        return StatementRow(
+            date: date, weekday: CSVExport.weekdays[date.weekday - 1],
+            place: place(day, blocks: blocks),
+            times: timed ? StatementTimes.lines(blocks, entries: entries, homeZone: homeZone) : "–",
+            breaks: breaks(blocks, entries: entries),
+            legalWork: timed ? account.legalWorkSeconds : nil,
+            travel: account.travelSeconds > 0 ? account.travelSeconds : nil,
+            target: timed && target == 0 ? nil : target,
+            credit: timed ? account.creditSeconds : nil,
+            delta: !timed && delta == 0 ? nil : delta,
+            kind: kind(day, timed: timed, freeDay: freeDay, scheduled: scheduled, holiday: holiday != nil),
+            remark: remark(day, holiday: holiday, scheduled: scheduled),
+            check: checkText, style: style)
+    }
+
+    /// Distinct places joined with " / ", plus a line with the zones that differ from home.
+    private func place(_ day: DayRecord, blocks: [Block]) -> String {
+        var places: [String] = []
+        for entry in day.entries {
+            let place = entry.details?.place.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if !place.isEmpty && !places.contains(place) { places.append(place) }
+        }
+        let zones = StatementTimes.foreignZoneLabels(blocks, entries: day.entries, homeZone: homeZone)
+        let lines = [places.joined(separator: " / "), zones.joined(separator: " / ")].filter { !$0.isEmpty }
+        return lines.isEmpty ? "–" : lines.joined(separator: "\n")
+    }
+
+    /// Positioned breaks clipped to their blocks plus plain break totals, as the account counts them.
+    private func breaks(_ blocks: [Block], entries: [UUID: TimeEntry]) -> String {
+        let seconds = blocks.reduce(0) { total, block in
+            let positioned = block.breaks.reduce(0.0) { $0 + ($1.intersection(with: block.interval)?.duration ?? 0) }
+            let plain = entries[block.entryID].map { $0.details?.breaks == nil ? $0.breakSeconds : 0 } ?? 0
+            return total + Int(positioned.rounded()) + plain
+        }
+        return seconds > 0 ? StatementFormat.hours(seconds) : "–"
+    }
+
+    private func kind(_ day: DayRecord, timed: Bool, freeDay: Bool, scheduled: Int, holiday: Bool) -> String {
+        if timed { return freeDay ? "WE/Feiert.-Einsatz" : "Arbeit" }
+        let kinds = day.entries.map(\.kind)
+        if kinds.contains(.replacementRest) { return "Ersatz-ruhetag" }
+        if kinds.contains(.overtimeReduction) { return "Ausgleich" }
+        if kinds.contains(.sick) || kinds.contains(.childSick) { return "Krank" }
+        if kinds.contains(.vacation) { return "Urlaub" }
+        if kinds.contains(.specialLeave) { return "Sonderurlaub" }
+        if holiday || kinds.contains(.publicHoliday) { return scheduled > 0 ? "Feiertag" : "frei" }
+        if let other = kinds.first { return other.exportName }
+        return scheduled > 0 ? "fehlt" : "frei"
+    }
+
+    private func remark(_ day: DayRecord, holiday: String?, scheduled: Int) -> String {
+        var parts: [String] = []
+        if let holiday {
+            if !day.entries.isEmpty {
+                parts.append(holiday)
+            } else if scheduled > 0 {
+                parts.append("\(holiday) – gesetzlicher Feiertag")
+            } else {
+                parts.append("\(holiday) (fällt auf \(StatementFormat.weekdayName(day.date))) – frei")
+            }
+        }
+        for entry in day.entries {
+            if let restFor = entry.details?.restFor, entry.kind == .replacementRest {
+                parts.append("Ersatzruhetag für \(StatementFormat.weekdayName(restFor)) \(StatementFormat.dayMonth(restFor))")
+            }
+            parts.append(entry.note)
+        }
+        parts.append(day.review?.reason ?? "")
+        var unique: [String] = []
+        for part in parts.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })
+            where !part.isEmpty && !unique.contains(part) {
+            unique.append(part)
+        }
+        return unique.joined(separator: "; ")
+    }
+}
+
+/// Time and zone texts of a day's blocks.
+enum StatementTimes {
+    private struct Line {
+        var start: String
+        var startZone: TimeZone
+        var startInstant: Date
+        var end: String
+        var endZone: TimeZone
+        var endInstant: Date
+        var isTravel: Bool
+    }
+
+    /// One line per block; touching work/meal blocks in the same zone are joined ("08:00–19:30").
+    /// A zone suffix is added only where the zone is not the home zone.
+    static func lines(_ blocks: [Block], entries: [UUID: TimeEntry], homeZone: TimeZone) -> String {
+        var lines: [Line] = []
+        for block in blocks {
+            guard let entry = entries[block.entryID], let start = entry.startSeconds, let end = entry.endSeconds
+            else { continue }
+            let zones = zonesOf(entry, homeZone: homeZone)
+            let travel = block.activity == .travel
+            if var last = lines.last, !last.isTravel, !travel, last.endInstant == block.interval.start,
+               last.endZone.identifier == zones.start.identifier {
+                last.end = HoursFormat.clock(end)
+                last.endZone = zones.end
+                last.endInstant = block.interval.end
+                lines[lines.count - 1] = last
+            } else {
+                lines.append(Line(start: HoursFormat.clock(start), startZone: zones.start,
+                                  startInstant: block.interval.start, end: HoursFormat.clock(end),
+                                  endZone: zones.end, endInstant: block.interval.end, isTravel: travel))
+            }
+        }
+        return lines.map { line in
+            func suffix(_ zone: TimeZone, _ instant: Date) -> String {
+                zone.identifier == homeZone.identifier ? "" : " " + StatementFormat.zoneLabel(zone, at: instant)
+            }
+            if line.startZone.identifier == line.endZone.identifier {
+                return "\(line.start)–\(line.end)" + suffix(line.endZone, line.endInstant)
+            }
+            return "\(line.start)\(suffix(line.startZone, line.startInstant))–\(line.end)\(suffix(line.endZone, line.endInstant))"
+        }.joined(separator: "\n")
+    }
+
+    /// Distinct non-home zones of the day, e.g. "GST (MESZ+2)".
+    static func foreignZoneLabels(_ blocks: [Block], entries: [TimeEntry], homeZone: TimeZone) -> [String] {
+        let byID = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var seen: Set<String> = []
+        var labels: [String] = []
+        for block in blocks {
+            guard let entry = byID[block.entryID] else { continue }
+            let zones = zonesOf(entry, homeZone: homeZone)
+            for (zone, instant) in [(zones.start, block.interval.start), (zones.end, block.interval.end)]
+                where zone.identifier != homeZone.identifier && !seen.contains(zone.identifier) {
+                seen.insert(zone.identifier)
+                labels.append(StatementFormat.zoneLabel(zone, at: instant)
+                    + StatementFormat.offsetSuffix(zone, home: homeZone, at: instant))
+            }
+        }
+        return labels
+    }
+
+    private static func zonesOf(_ entry: TimeEntry, homeZone: TimeZone) -> (start: TimeZone, end: TimeZone) {
+        let start = entry.details?.startZoneID.flatMap(TimeZone.init(identifier:)) ?? homeZone
+        let end = entry.details?.endZoneID.flatMap(TimeZone.init(identifier:)) ?? start
+        return (start, end)
+    }
+}

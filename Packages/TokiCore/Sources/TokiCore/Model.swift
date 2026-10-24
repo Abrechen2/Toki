@@ -319,12 +319,15 @@ public struct Settings: Codable, Hashable, Sendable {
     /// Schedules that apply from a date on; empty = `schedule` always.
     public var scheduleChanges: [ScheduleChange]
     public var holidayOptions: HolidayOptions
+    /// Frozen monthly statements of the documentation mode, oldest first; empty = none.
+    public var statements: [MonthStatement]
 
     public init(jobName: String, initialOvertimeSeconds: Int, anchor: VacationAnchor,
                 entitlementPerYear: Double, schedule: WeekSchedule, holidayRegion: HolidayRegion,
                 office: OfficeLocation? = nil, categories: [EntryCategory] = [],
                 compliance: CompliancePolicy? = nil, scheduleChanges: [ScheduleChange] = [],
-                holidayOptions: HolidayOptions = HolidayOptions()) {
+                holidayOptions: HolidayOptions = HolidayOptions(), statements: [MonthStatement] = []) {
+        self.statements = statements
         self.compliance = compliance
         self.scheduleChanges = scheduleChanges
         self.holidayOptions = holidayOptions
@@ -340,7 +343,7 @@ public struct Settings: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case jobName, initialOvertimeSeconds, anchor, entitlementPerYear, schedule, holidayRegion, office, categories
-        case compliance, scheduleChanges, holidayOptions
+        case compliance, scheduleChanges, holidayOptions, statements
     }
 
     /// Schedule of a day: the latest schedule change that started on or before it, else the base schedule.
@@ -362,6 +365,7 @@ public struct Settings: Codable, Hashable, Sendable {
         compliance = try c.decodeIfPresent(CompliancePolicy.self, forKey: .compliance)
         scheduleChanges = try c.decodeIfPresent([ScheduleChange].self, forKey: .scheduleChanges) ?? []
         holidayOptions = try c.decodeIfPresent(HolidayOptions.self, forKey: .holidayOptions) ?? HolidayOptions()
+        statements = try c.decodeIfPresent([MonthStatement].self, forKey: .statements) ?? []
     }
 
     /// Later fields are written only when set, so settings that never used them stay unchanged.
@@ -378,6 +382,7 @@ public struct Settings: Codable, Hashable, Sendable {
         try c.encodeIfPresent(compliance, forKey: .compliance)
         if !scheduleChanges.isEmpty { try c.encode(scheduleChanges, forKey: .scheduleChanges) }
         if holidayOptions != HolidayOptions() { try c.encode(holidayOptions, forKey: .holidayOptions) }
+        if !statements.isEmpty { try c.encode(statements, forKey: .statements) }
     }
 
     public static let `default` = Settings(

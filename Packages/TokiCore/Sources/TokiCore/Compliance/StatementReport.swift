@@ -1,0 +1,115 @@
+import Foundation
+
+/// Builds the monthly statement behind the employer-facing PDF/CSV of the documentation mode.
+public enum StatementReport {
+    static let monthNames = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
+                             "Oktober", "November", "Dezember"]
+
+    /// The statement of `month` (any day of it). Rows cover every calendar day of the month that has
+    /// entries, a target or is a holiday; free days without entries are left out. `days` should hold
+    /// all stored days (obligations and the account reach beyond the month). `previous` is the last
+    /// statement of the same month, if any; the new one gets the next revision number.
+    public static func make(month: LocalDate, days: [DayRecord], settings: Settings, homeZone: TimeZone,
+                            previous: MonthStatement?, now: Date = Date()) -> MonthStatement {
+        let first = month.firstOfMonth, last = month.lastOfMonth
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = homeZone
+        let today = LocalDate(date: now, calendar: calendar)
+
+        let index = Dictionary(days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
+        let findings = Dictionary(grouping: ComplianceCheck.period(first...last, days: index, settings: settings,
+                                                                    homeZone: homeZone, now: now), by: \.date)
+        let builder = StatementRowBuilder(
+            settings: settings, homeZone: homeZone, today: today, findings: findings,
+            obligations: RestObligations.all(days: days, settings: settings, homeZone: homeZone),
+            holidays: Holidays.dates(year: first.year, region: settings.holidayRegion,
+                                     options: settings.holidayOptions))
+
+        var rows: [StatementRow] = []
+        var date = first
+        while date <= last {
+            if let row = builder.row(stored: index[date], date: date) { rows.append(row) }
+            date = date.adding(days: 1)
+        }
+
+        let opening = OvertimeAccount.total(days: days, settings: settings, through: first.adding(days: -1),
+                                            homeZone: homeZone, today: today)
+        let closing = OvertimeAccount.total(days: days, settings: settings, through: last,
+                                            homeZone: homeZone, today: today)
+        let revision = previous.map { $0.month == first ? $0.revision + 1 : 1 } ?? 1
+        return MonthStatement(
+            month: first, revision: revision, createdAt: now, closingBalanceSeconds: closing,
+            openingBalanceSeconds: opening, header: header(month: first, settings: settings, opening: opening),
+            rules: settings.compliance?.version(on: last)?.rules ?? ComplianceRules(), rows: rows)
+    }
+
+    /// Changed, added or removed days between two revisions: (date, old text, new text). Only the
+    /// recorded columns are compared (place, times, breaks, kind, remark); hours follow from them.
+    public static func corrections(old: MonthStatement, new: MonthStatement) -> [(LocalDate, String, String)] {
+        let columns: [KeyPath<StatementRow, String>] = [\.place, \.times, \.breaks, \.kind, \.remark]
+        let before = Dictionary(old.rows.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
+        let after = Dictionary(new.rows.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
+        func text(_ row: StatementRow, _ keys: [KeyPath<StatementRow, String>]) -> String {
+            keys.map { row[keyPath: $0] }.filter { $0 != "–" && !$0.isEmpty }.joined(separator: " · ")
+        }
+        return Set(before.keys).union(after.keys).sorted().compactMap { date in
+            switch (before[date], after[date]) {
+            case let (old?, new?):
+                let changed = columns.filter { old[keyPath: $0] != new[keyPath: $0] }
+                return changed.isEmpty ? nil : (date, text(old, changed), text(new, changed))
+            case let (old?, nil): return (date, text(old, columns), "")
+            case let (nil, new?): return (date, "", text(new, columns))
+            case (nil, nil): return nil
+            }
+        }
+    }
+
+    /// Marks every confirmed statement of a month after `changedDate`'s month as invalidated by it
+    /// (its opening balance no longer holds). An earlier invalidating date is kept.
+    public static func invalidate(statements: [MonthStatement], changedDate: LocalDate) -> [MonthStatement] {
+        statements.map { statement in
+            guard statement.month.firstOfMonth > changedDate.firstOfMonth, statement.confirmedAt != nil else {
+                return statement
+            }
+            var result = statement
+            result.invalidatedBy = min(statement.invalidatedBy ?? changedDate, changedDate)
+            return result
+        }
+    }
+
+    /// "Arbeitszeitnachweis Mai 2027 · <Job> · Soll Mo–Do 8:15 h, Fr 5:00 h (38:00 h/Woche) ·
+    /// Feiertage Bayern · Anfangssaldo +40:00 h".
+    static func header(month: LocalDate, settings: Settings, opening: Int) -> String {
+        let region = settings.holidayRegion == .nationwide
+            ? "Feiertage nur bundesweit" : "Feiertage \(settings.holidayRegion.germanName)"
+        return ["Arbeitszeitnachweis \(monthNames[month.month - 1]) \(month.year)",
+                settings.jobName.trimmingCharacters(in: .whitespacesAndNewlines),
+                scheduleSummary(settings.schedule(on: month.lastOfMonth)),
+                region,
+                "Anfangssaldo \(StatementFormat.signed(opening)) h"]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+
+    /// Consecutive weekdays with the same target folded, e.g. "Soll Mo–Do 8:15 h, Fr 5:00 h (38:00 h/Woche)".
+    static func scheduleSummary(_ schedule: WeekSchedule) -> String {
+        let order = [2, 3, 4, 5, 6, 7, 1]
+        var groups: [(first: Int, last: Int, seconds: Int)] = []
+        for (position, weekday) in order.enumerated() {
+            let seconds = schedule.days[weekday]?.targetSeconds ?? 0
+            guard seconds > 0 else { continue }
+            if let previous = groups.last, previous.seconds == seconds, previous.last == position - 1 {
+                groups[groups.count - 1].last = position
+            } else {
+                groups.append((position, position, seconds))
+            }
+        }
+        guard !groups.isEmpty else { return "" }
+        let name = { CSVExport.weekdays[order[$0] - 1] }
+        let parts = groups.map { group in
+            (group.first == group.last ? name(group.first) : "\(name(group.first))–\(name(group.last))")
+                + " \(StatementFormat.hours(group.seconds)) h"
+        }
+        return "Soll \(parts.joined(separator: ", ")) (\(StatementFormat.hours(schedule.weeklyTargetSeconds)) h/Woche)"
+    }
+}

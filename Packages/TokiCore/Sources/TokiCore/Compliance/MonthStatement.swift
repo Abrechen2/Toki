@@ -1,0 +1,92 @@
+import Foundation
+
+/// How a statement row is highlighted (PDF background / text colour).
+public enum RowStyle: String, Codable, Hashable, Sendable {
+    case normal, weekendWork, absence, violation
+}
+
+/// One day of a monthly statement, already as display text (German), except the hour columns,
+/// which stay seconds so PDF and CSV can format them; nil = "–" (not applicable).
+public struct StatementRow: Codable, Hashable, Sendable {
+    public var date: LocalDate
+    /// German short weekday, "Mo" … "So".
+    public var weekday: String
+    /// Places of the day, plus a second line with foreign zones, e.g. "Ausland\nGST (MESZ+2)".
+    public var place: String
+    /// One line per block, e.g. "08:00–12:00 GST"; "–" without timed entries.
+    public var times: String
+    /// Total break, "0:30", or "–".
+    public var breaks: String
+    public var legalWork: Int?
+    public var travel: Int?
+    public var target: Int?
+    public var credit: Int?
+    public var delta: Int?
+    /// "Arbeit", "Urlaub", "Krank", "Feiertag", "Ausgleich", "Ersatz-ruhetag", "WE/Feiert.-Einsatz", "frei".
+    public var kind: String
+    public var remark: String
+    /// ArbZG check text, e.g. "ok", "Verstoß: …", "Sonntagsarbeit – Ersatzruhetag bis 22.05.".
+    public var check: String
+    public var style: RowStyle
+
+    public init(date: LocalDate, weekday: String, place: String, times: String, breaks: String,
+                legalWork: Int?, travel: Int?, target: Int?, credit: Int?, delta: Int?, kind: String,
+                remark: String, check: String, style: RowStyle) {
+        self.date = date
+        self.weekday = weekday
+        self.place = place
+        self.times = times
+        self.breaks = breaks
+        self.legalWork = legalWork
+        self.travel = travel
+        self.target = target
+        self.credit = credit
+        self.delta = delta
+        self.kind = kind
+        self.remark = remark
+        self.check = check
+        self.style = style
+    }
+}
+
+/// A frozen monthly statement: rows, header, rules and totals as they were when it was created.
+/// Later edits never change it; they produce a new revision.
+public struct MonthStatement: Codable, Hashable, Sendable {
+    /// First day of the month.
+    public var month: LocalDate
+    /// 1 for the first statement of a month, +1 for each new one.
+    public var revision: Int
+    public var createdAt: Date
+    public var sentAt: Date?
+    public var confirmedAt: Date?
+    public var confirmationNote: String
+    /// Account at the end of the month (incl. opening balance).
+    public var closingBalanceSeconds: Int
+    /// Account at the end of the previous month.
+    public var openingBalanceSeconds: Int
+    public var header: String
+    public var rules: ComplianceRules
+    public var rows: [StatementRow]
+    /// Set when a day of an earlier month changed after this statement was confirmed.
+    public var invalidatedBy: LocalDate?
+
+    public init(month: LocalDate, revision: Int, createdAt: Date, sentAt: Date? = nil, confirmedAt: Date? = nil,
+                confirmationNote: String = "", closingBalanceSeconds: Int, openingBalanceSeconds: Int,
+                header: String, rules: ComplianceRules, rows: [StatementRow], invalidatedBy: LocalDate? = nil) {
+        self.month = month
+        self.revision = revision
+        self.createdAt = createdAt
+        self.sentAt = sentAt
+        self.confirmedAt = confirmedAt
+        self.confirmationNote = confirmationNote
+        self.closingBalanceSeconds = closingBalanceSeconds
+        self.openingBalanceSeconds = openingBalanceSeconds
+        self.header = header
+        self.rules = rules
+        self.rows = rows
+        self.invalidatedBy = invalidatedBy
+    }
+
+    /// Month balance: closing − opening.
+    public var monthBalanceSeconds: Int { closingBalanceSeconds - openingBalanceSeconds }
+}
