@@ -58,18 +58,18 @@ struct MonthCloseView: View {
                 if let date = latest.invalidatedBy {
                     Label("Bestätigung ungültig – neu senden (\(DateText.dayMonth(date)) wurde geändert)",
                           systemImage: "exclamationmark.arrow.circlepath")
-                        .foregroundStyle(Severity.violation.color)
+                        .foregroundStyle(Severity.violation.textColor)
                         .accessibilityIdentifier("invalidated")
                 }
                 if let date = latest.settingsChangedOn {
                     Label("Bestätigung ungültig – neu senden (Einstellungen geändert am \(DateText.dayMonth(date)))",
                           systemImage: "exclamationmark.arrow.circlepath")
-                        .foregroundStyle(Severity.violation.color)
+                        .foregroundStyle(Severity.violation.textColor)
                         .accessibilityIdentifier("invalidatedBySettings")
                 }
                 if let warning = autoBackup.archiveWarning(for: latest) {
                     Text(warning)
-                        .foregroundStyle(Severity.warning.color)
+                        .foregroundStyle(Severity.warning.textColor)
                         .accessibilityIdentifier("archiveWarning")
                 }
             }
@@ -109,7 +109,7 @@ struct MonthCloseView: View {
     private func pendingChanges(_ latest: MonthStatement, _ draft: MonthStatement) -> some View {
         Section {
             Text("Geändert seit Version \(latest.revision)")
-                .foregroundStyle(Severity.warning.color)
+                .foregroundStyle(Severity.warning.textColor)
                 .accessibilityIdentifier("changedSince")
             ForEach(StatementReport.corrections(old: latest, new: draft), id: \.0) { correction in
                 CorrectionRow(correction: correction, id: "pending-\(correction.0.iso)")

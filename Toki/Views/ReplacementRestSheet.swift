@@ -106,7 +106,7 @@ struct ReplacementRestSheet: View {
                     }
                     Text("fällig bis \(DateText.weekdayShort(obligation.due)) \(DateText.dayMonth(obligation.due))")
                         .font(.caption)
-                        .foregroundStyle(obligation.due < .today() ? Theme.negative : Theme.weekend)
+                        .foregroundStyle(obligation.due < .today() ? Theme.negativeText : Theme.weekend)
                 }
                 Spacer()
                 if selected == obligation.workDate { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }

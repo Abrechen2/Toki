@@ -54,7 +54,8 @@ struct DayEditorView: View {
                     targetSection
                 }
             }
-            .compactTitle(DateText.title(date))
+            .compactTitle(DateText.title(date),
+                          subtitle: documented ? record.flatMap { StatementTimes.placeLine(of: previewRecord($0), homeZone: store.homeZone) } : nil)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -176,7 +177,7 @@ struct DayEditorView: View {
             }
             if creditOn {
                 Text("Gutschrift: +1 Urlaubstag, der Tag zählt 0 Überstunden.")
-                    .font(.caption).foregroundStyle(Theme.positive)
+                    .font(.caption).foregroundStyle(Theme.positiveText)
             }
         }
     }

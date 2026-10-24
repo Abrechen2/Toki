@@ -48,7 +48,7 @@ struct BlockBreaksSection: View {
             Text("Pausen")
         } footer: {
             if let problem {
-                Text(problem.message).foregroundStyle(Theme.negative)
+                Text(problem.message).foregroundStyle(Theme.negativeText)
             } else if breaks.contains(where: { $0.isAutomatic && !$0.confirmed }) {
                 Text("Automatisch eingetragene Pausen zählen sofort, bleiben aber als unbestätigt markiert, bis du sie bestätigst.")
             } else if entry.details?.breaks == nil, entry.breakSeconds > 0 {
@@ -112,10 +112,10 @@ struct BreakEditorView: View {
                         .accessibilityIdentifier("breakEnd")
                 } footer: {
                     if target == nil {
-                        Text("Die Pause muss innerhalb eines Arbeitsblocks liegen.").foregroundStyle(Theme.negative)
+                        Text("Die Pause muss innerhalb eines Arbeitsblocks liegen.").foregroundStyle(Theme.negativeText)
                     } else if let problem = updated?.entries.first(where: { $0.id == target?.entry.id })?
                         .breakProblem(on: record.date, homeZone: store.homeZone) {
-                        Text(problem.message).foregroundStyle(Theme.negative)
+                        Text(problem.message).foregroundStyle(Theme.negativeText)
                     } else {
                         Text("Zeiten in der Zeitzone des iPhones (\(ZoneText.short(.current))).")
                     }

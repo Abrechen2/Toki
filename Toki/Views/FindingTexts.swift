@@ -62,6 +62,7 @@ extension FindingCode {
 }
 
 extension Severity {
+    /// Borders, fills and buttons.
     var color: Color {
         switch self {
         case .violation: return Theme.negative
@@ -69,4 +70,19 @@ extension Severity {
         case .hint: return Theme.secondaryText
         }
     }
+
+    /// Titles and words in the severity's colour.
+    var textColor: Color {
+        switch self {
+        case .violation: return Theme.negativeText
+        case .warning: return Theme.warningText
+        case .hint: return Theme.secondaryText
+        }
+    }
+
+    /// Fill of a badge: a darker red for violations, so white text stays readable.
+    var badgeFill: Color { self == .violation ? Theme.violationFill : color }
+
+    /// Text on `badgeFill`: white on red, dark on orange.
+    var badgeText: Color { self == .violation ? .white : Theme.onWarning }
 }

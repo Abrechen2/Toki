@@ -14,7 +14,7 @@ struct MonthCloseSummary: View {
                 StatTile(title: "Soll", value: StatementFormat.hours(totals.target))
                 StatTile(title: "Gutschrift", value: StatementFormat.hours(totals.credit))
                 StatTile(title: "Saldo", value: StatementFormat.signed(statement.monthBalanceSeconds),
-                         color: statement.monthBalanceSeconds < 0 ? Theme.negative : Theme.positive)
+                         color: statement.monthBalanceSeconds < 0 ? Theme.negativeText : Theme.positiveText)
             }
             Text("Arbeit \(StatementFormat.hours(totals.legalWork)) · Reise passiv \(StatementFormat.hours(totals.travel)) · Mindestgutschrift \(totals.other < 0 ? StatementFormat.signed(totals.other) : StatementFormat.hours(totals.other))")
                 .font(.subheadline)
@@ -24,7 +24,7 @@ struct MonthCloseSummary: View {
         } header: {
             if case .overdue(_, let since)? = status {
                 Text("\(DateText.monthYear(statement.month)) · überfällig seit \(DateText.dayMonth(since))")
-                    .foregroundStyle(Theme.negative)
+                    .foregroundStyle(Theme.negativeText)
                     .accessibilityIdentifier("closeOverdue")
             } else {
                 Text("\(DateText.monthYear(statement.month)) · fällig bis \(DateText.dayMonth(statement.dueDate))")
@@ -42,26 +42,26 @@ struct MonthCloseCheck: View {
             let violations = statement.violationDates
             if !violations.isEmpty {
                 row(violations.count == 1 ? String(localized: "1 Verstoß") : String(localized: "\(violations.count) Verstöße"),
-                    violations.map(DateText.dayMonth).joined(separator: ", "), Severity.violation.color)
+                    violations.map(DateText.dayMonth).joined(separator: ", "), Severity.violation.badgeFill, .white)
             }
             let open = statement.openObligations ?? []
             if !open.isEmpty {
                 row(String(localized: "\(open.count) offen"),
                     String(localized: "Ersatzruhetag: \(open.map { "\(DateText.dayMonth($0.workDate)) bis \(DateText.dayMonth($0.due))" }.joined(separator: ", "))"),
-                    Severity.warning.color)
+                    Severity.warning.badgeFill, Severity.warning.badgeText)
             }
-            row(String(localized: "ok"), String(localized: "Ruhezeiten, Pausen an \(statement.okWorkdays) Arbeitstagen"), Theme.positive)
+            row(String(localized: "ok"), String(localized: "Ruhezeiten, Pausen an \(statement.okWorkdays) Arbeitstagen"), Theme.positiveText, Theme.positiveBackground)
         }
     }
 
-    private func row(_ badge: String, _ text: String, _ color: Color) -> some View {
+    private func row(_ badge: String, _ text: String, _ fill: Color, _ textColor: Color) -> some View {
         HStack(spacing: 10) {
             Text(badge)
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 2)
-                .background(color, in: RoundedRectangle(cornerRadius: 8))
-                .foregroundStyle(.black)
+                .background(fill, in: RoundedRectangle(cornerRadius: 8))
+                .foregroundStyle(textColor)
             Text(text).font(.subheadline)
         }
         .accessibilityElement(children: .combine)

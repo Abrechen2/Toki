@@ -341,6 +341,16 @@
         }
       }
     },
+    "ArbZG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ArbZG"
+          }
+        }
+      }
+    },
     "Aus": {
       "localizations": {
         "en": {
@@ -1447,6 +1457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "After every change Toki writes “Toki-Sicherung.json” and one file per day (30 days) to the folder. An empty app never overwrites an existing backup."
+          }
+        }
+      }
+    },
+    "Nachweis nach ArbZG an": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working Time Act record on"
           }
         }
       }

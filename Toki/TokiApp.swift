@@ -52,6 +52,9 @@ struct TokiApp: App {
         if inMemory, ProcessInfo.processInfo.environment["TOKI_COMPLIANCE_DEMO"] == "1" {
             store.restore(ComplianceDemo.snapshot())
         }
+        if inMemory, ProcessInfo.processInfo.environment["TOKI_DESIGN_DEMO"] == "1" {
+            store.restore(DesignDemo.snapshot())
+        }
         if inMemory, ProcessInfo.processInfo.environment["TOKI_DEMO"] == "1" {
             DemoData.seed(into: store)
         }
@@ -175,7 +178,7 @@ struct RootView: View {
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
                     .background(.regularMaterial, in: Capsule())
-                    .foregroundStyle(Theme.positive)
+                    .foregroundStyle(Theme.positiveText)
                     .padding(.top, 8)
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .accessibilityElement(children: .ignore)

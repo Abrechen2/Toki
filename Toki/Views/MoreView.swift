@@ -35,7 +35,7 @@ struct MoreView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Automatisch per Ort")
                                 if let office = store.settings.office {
-                                    Text("An · \(office.name)").font(.caption).foregroundStyle(Theme.positive)
+                                    Text("An · \(office.name)").font(.caption).foregroundStyle(Theme.positiveText)
                                 } else {
                                     Text("Aus").font(.caption).foregroundStyle(Theme.secondaryText)
                                 }
@@ -114,7 +114,7 @@ struct MoreView: View {
                 }
                 if let error = autoBackup.lastError {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(Theme.negative)
+                        .foregroundStyle(Theme.negativeText)
                         .font(.footnote)
                 }
                 Button { autoBackup.backup(store.snapshot) } label: {

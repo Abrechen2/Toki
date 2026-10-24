@@ -71,6 +71,7 @@ struct MonthView: View {
                         .accessibilityLabel("Nächster Monat")
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
+                    if store.settings.compliance?.isOn == true { ArbZGBadge() }
                     Button("Heute") { month = LocalDate.today().firstOfMonth }
                     Menu {
                         Button { selection = DaySelection(date: .today()) } label: {
@@ -105,6 +106,22 @@ struct MonthView: View {
         // Results of other revisions are stale; keep only this one.
         findingsCache = findingsCache.filter { $0.value.revision == revision }
         findingsCache[month] = (revision, found)
+    }
+}
+
+/// Green "ArbZG" label in the header while the documentation mode is on.
+private struct ArbZGBadge: View {
+    var body: some View {
+        Label("ArbZG", systemImage: "shield")
+            .font(.caption.weight(.semibold))
+            .labelStyle(.titleAndIcon)
+            .foregroundStyle(Theme.positiveText)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Theme.positiveBackground, in: Capsule())
+            .fixedSize()
+            .accessibilityLabel("Nachweis nach ArbZG an")
+            .accessibilityIdentifier("arbzgBadge")
     }
 }
 
@@ -146,7 +163,7 @@ struct DayRow: View {
                     let text = credit.note.isEmpty ? String(localized: "Urlaubstag-Gutschrift") : credit.note
                     Label(credit.days == 1 ? text : "+\(HoursFormat.days(credit.days)) · \(text)", systemImage: "plus.circle.fill")
                         .font(.caption)
-                        .foregroundStyle(Theme.positive)
+                        .foregroundStyle(Theme.positiveText)
                 }
                 if let correction = day.vacationCorrection {
                     Label("Urlaubskonto \(correction.days > 0 ? "+" : "")\(HoursFormat.days(correction.days))"
@@ -216,7 +233,7 @@ struct EntrySummary: View {
                         .font(.subheadline.monospacedDigit())
                 } else if entry.isRunning {
                     Text("läuft seit \(HoursFormat.clock(start))").font(.subheadline.monospacedDigit())
-                        .foregroundStyle(Theme.positive)
+                        .foregroundStyle(Theme.positiveText)
                 } else {
                     Text("\(HoursFormat.clock(start))–?").font(.subheadline.monospacedDigit())
                 }
@@ -290,9 +307,9 @@ private struct FindingBadges: View {
     var body: some View {
         HStack(spacing: 6) {
             if let violation = findings.first(where: { $0.severity == .violation }) {
-                badge(FindingBadge(text: violation.code.shortLabel, color: Severity.violation.color))
+                badge(FindingBadge(text: violation.code.shortLabel, severity: .violation))
             } else if let warning = findings.first(where: { $0.severity == .warning && $0.code != .missingRecord }) {
-                badge(FindingBadge(text: warning.code.shortLabel, color: Severity.warning.color))
+                badge(FindingBadge(text: warning.code.shortLabel, severity: .warning))
             } else if findings.contains(where: { $0.code == .missingRecord }) {
                 badge(FindingBadge(text: FindingCode.missingRecord.shortLabel, color: Theme.secondaryText, filled: false))
             }

@@ -35,7 +35,7 @@ struct OverviewView: View {
                 Section("Überstunden je Monat") {
                     Chart(months) { value in
                         BarMark(x: .value("Monat", value.month), y: .value("Stunden", value.overtime))
-                            .foregroundStyle(value.overtime >= 0 ? Theme.positive : Theme.negative)
+                            .foregroundStyle(value.overtime >= 0 ? Theme.positiveText : Theme.negativeText)
                     }
                     .chartXScale(domain: 0.5...12.5)
                     .chartXAxis {

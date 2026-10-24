@@ -157,7 +157,7 @@ private struct MonthCloseList: View {
                         let status = store.closeStatus(of: month)
                         LabeledContent {
                             Text(Self.text(status))
-                                .foregroundStyle(status.isOverdue ? Theme.negative : Theme.secondaryText)
+                                .foregroundStyle(status.isOverdue ? Theme.negativeText : Theme.secondaryText)
                         } label: {
                             Text(DateText.monthYear(month))
                         }

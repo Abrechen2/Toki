@@ -12,6 +12,19 @@ enum Theme {
     /// Passive travel blocks in the timeline of documented days.
     static let travel = Color(red: 0x9B / 255, green: 0x7B / 255, blue: 0xFF / 255)
 
+    // Text tones: numbers and words in colour use these lighter shades; the saturated colours
+    // above stay for fills, borders and buttons.
+    static let positiveText = Color(red: 0x7B / 255, green: 0xE2 / 255, blue: 0x9A / 255)
+    static let negativeText = Color(red: 0xFF / 255, green: 0x8A / 255, blue: 0x84 / 255)
+    static let warningText = Color(red: 0xF7 / 255, green: 0xB3 / 255, blue: 0x6B / 255)
+    static let travelText = Color(red: 0xC3 / 255, green: 0xA6 / 255, blue: 0xFF / 255)
+    /// Dark green behind the light green text of the ArbZG badge and the "ok" badge.
+    static let positiveBackground = Color(red: 0x12 / 255, green: 0x30 / 255, blue: 0x1C / 255)
+    /// Red fill of a violation badge; carries white text.
+    static let violationFill = Color(red: 0xC9 / 255, green: 0x3A / 255, blue: 0x33 / 255)
+    /// Dark text on orange fills.
+    static let onWarning = Color(red: 0x1A / 255, green: 0x11 / 255, blue: 0)
+
     /// Palette for categories (index stored in `EntryCategory.colorIndex`).
     static let categoryColors: [Color] = [.red, .orange, .yellow, .green, .teal, .blue, .purple, .pink]
 
@@ -19,7 +32,7 @@ enum Theme {
 
     static func overtimeColor(_ seconds: Int) -> Color {
         if abs(seconds) < 30 { return secondaryText }
-        return seconds > 0 ? positive : negative
+        return seconds > 0 ? positiveText : negativeText
     }
 }
 
@@ -150,12 +163,20 @@ extension StatTile {
 extension View {
     /// Inline navigation title that shrinks instead of being cut off between toolbar buttons
     /// (long German month names); the bar keeps `text` as its title for accessibility.
-    func compactTitle(_ text: String) -> some View {
+    /// `subtitle` adds a small grey line under it (place and zone of a documented day).
+    func compactTitle(_ text: String, subtitle: String? = nil) -> some View {
         navigationTitle(text)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text(text).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                    VStack(spacing: 0) {
+                        Text(text).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                        if let subtitle {
+                            Text(subtitle).font(.caption).foregroundStyle(Theme.secondaryText)
+                                .lineLimit(1).minimumScaleFactor(0.7)
+                                .accessibilityIdentifier("daySubtitle")
+                        }
+                    }
                 }
             }
     }

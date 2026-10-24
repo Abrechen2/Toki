@@ -116,7 +116,7 @@ private struct PlannedDayRow: View {
             case .holiday(let name):
                 Text(name).font(.caption).foregroundStyle(Theme.weekend)
             case .hasEntries:
-                Text("hat Einträge").font(.caption).foregroundStyle(Theme.negative)
+                Text("hat Einträge").font(.caption).foregroundStyle(Theme.negativeText)
             }
         }
     }

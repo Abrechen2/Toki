@@ -59,7 +59,7 @@ struct VacationView: View {
                                 Text(line.date.display).monospacedDigit()
                                 Text(line.note).foregroundStyle(Theme.secondaryText).lineLimit(1)
                                 Spacer()
-                                Text("+\(HoursFormat.days(line.change))").foregroundStyle(Theme.positive)
+                                Text("+\(HoursFormat.days(line.change))").foregroundStyle(Theme.positiveText)
                             }
                         }
                         .buttonStyle(.plain)
@@ -168,7 +168,7 @@ private struct HistoryRow: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
                 Text(item.kind == .anchor ? "=" : (item.change > 0 ? "+" : "") + HoursFormat.days(item.change))
-                    .foregroundStyle(item.change > 0 && item.kind != .anchor ? Theme.positive : .primary)
+                    .foregroundStyle(item.change > 0 && item.kind != .anchor ? Theme.positiveText : .primary)
                 Text("\(HoursFormat.days(item.balance)) d").font(.caption).foregroundStyle(Theme.secondaryText)
             }
             .monospacedDigit()

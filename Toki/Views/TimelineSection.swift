@@ -1,7 +1,8 @@
 import SwiftUI
 import TokiCore
 
-/// Day summary of a documented day: target, working time by law, credit and balance.
+/// Day summary of a documented day in one row: target, working time by law (red over 10 h),
+/// credit and balance.
 struct DocumentedSummarySection: View {
     @Environment(AppStore.self) private var store
     /// The day as it would be saved (credit and corrections applied).
@@ -10,17 +11,14 @@ struct DocumentedSummarySection: View {
     var body: some View {
         let account = store.account(record)
         let delta = store.overtime(record)
-        Section("Zusammenfassung Tag") {
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
-                GridRow {
-                    SummaryValue(title: "Soll", value: HoursFormat.plain(store.target(record)), id: "dayTarget")
-                    SummaryValue(title: "Arbeit ArbZG", value: HoursFormat.plain(account.legalWorkSeconds), id: "dayLegalWork")
-                }
-                GridRow {
-                    SummaryValue(title: "Gutschrift", value: HoursFormat.plain(account.creditSeconds), id: "dayCredit")
-                    SummaryValue(title: "Saldo", value: HoursFormat.signed(delta), id: "dayDelta",
-                                 color: Theme.overtimeColor(delta))
-                }
+        Section {
+            HStack(alignment: .top, spacing: 6) {
+                SummaryValue(title: "Soll", value: HoursFormat.plain(store.target(record)), id: "dayTarget")
+                SummaryValue(title: "Arbeit ArbZG", value: HoursFormat.plain(account.legalWorkSeconds), id: "dayLegalWork",
+                             color: account.legalWorkSeconds > Self.maxDailySeconds ? Theme.negativeText : .primary)
+                SummaryValue(title: "Gutschrift", value: HoursFormat.plain(account.creditSeconds), id: "dayCredit")
+                SummaryValue(title: "Saldo", value: HoursFormat.signed(delta), id: "dayDelta",
+                             color: Theme.overtimeColor(delta))
             }
             if account.travelSeconds > 0 {
                 Text("Reise passiv \(HoursFormat.plain(account.travelSeconds)), gutgeschrieben \(HoursFormat.plain(account.creditedTravelSeconds))")
@@ -28,10 +26,13 @@ struct DocumentedSummarySection: View {
             }
             if record.credit != nil {
                 Text("Gutschrift: +1 Urlaubstag, der Tag zählt 0 Überstunden.")
-                    .font(.caption).foregroundStyle(Theme.positive)
+                    .font(.caption).foregroundStyle(Theme.positiveText)
             }
         }
     }
+
+    /// § 3 ArbZG: more than 10 hours a day is a violation.
+    private static let maxDailySeconds = 36_000
 }
 
 private struct SummaryValue: View {
@@ -42,8 +43,9 @@ private struct SummaryValue: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.caption).foregroundStyle(Theme.secondaryText)
-            Text(value).font(.headline.monospacedDigit()).foregroundStyle(color).accessibilityIdentifier(id)
+            Text(title).font(.caption2).foregroundStyle(Theme.secondaryText).lineLimit(1).minimumScaleFactor(0.8)
+            Text(value).font(.headline.monospacedDigit()).foregroundStyle(color)
+                .lineLimit(1).minimumScaleFactor(0.7).accessibilityIdentifier(id)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

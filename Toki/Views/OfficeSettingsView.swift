@@ -78,7 +78,7 @@ struct OfficeSettingsView: View {
                 .accessibilityIdentifier("addressSuggestion")
             }
             if let error = search.error {
-                Text(error).font(.footnote).foregroundStyle(Theme.negative)
+                Text(error).font(.footnote).foregroundStyle(Theme.negativeText)
             }
         } header: {
             Text("Ort festlegen")
@@ -121,7 +121,7 @@ struct OfficeSettingsView: View {
             LabeledContent("Genauer Standort", value: location.hasPreciseLocation ? String(localized: "an") : String(localized: "aus"))
             if !location.hasAlwaysAccess || !location.hasPreciseLocation {
                 Text("Für die Erfassung im Hintergrund muss der Standortzugriff auf „Immer“ stehen und „Genauer Standort“ an sein.")
-                    .font(.footnote).foregroundStyle(Theme.negative)
+                    .font(.footnote).foregroundStyle(Theme.negativeText)
                 Button("Einstellungen öffnen") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
@@ -129,7 +129,7 @@ struct OfficeSettingsView: View {
             LabeledContent("Gerade im Büro", value: store.isAtOffice ? String(localized: "ja") : String(localized: "nein"))
             if let error = location.lastError {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
-                    .font(.footnote).foregroundStyle(Theme.negative)
+                    .font(.footnote).foregroundStyle(Theme.negativeText)
             }
         }
     }

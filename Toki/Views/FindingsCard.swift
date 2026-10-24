@@ -75,7 +75,7 @@ struct FindingsCard: View {
         VStack(alignment: .leading, spacing: 8) {
             Label(title, systemImage: severity == .hint ? "info.circle" : "exclamationmark.triangle.fill")
                 .font(.subheadline.bold())
-                .foregroundStyle(severity.color)
+                .foregroundStyle(severity.textColor)
             ForEach(items, id: \.self) { finding in
                 if finding.code == .travelQuestion {
                     travelPrompt(finding)
@@ -134,13 +134,22 @@ struct FindingBadge: View {
     let text: String
     let color: Color
     var filled = true
+    /// Text on the fill; dark by default (orange fills).
+    var textColor = Theme.onWarning
 
     var body: some View {
         Text(text)
             .font(.caption2.bold())
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
-            .foregroundStyle(filled ? Color(red: 0x1A / 255, green: 0x11 / 255, blue: 0) : color)
+            .foregroundStyle(filled ? textColor : color)
             .background(filled ? color : color.opacity(0.18), in: Capsule())
+    }
+}
+
+extension FindingBadge {
+    /// A filled badge in the colours of `severity`.
+    init(text: String, severity: Severity) {
+        self.init(text: text, color: severity.badgeFill, textColor: severity.badgeText)
     }
 }
