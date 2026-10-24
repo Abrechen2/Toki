@@ -35,8 +35,8 @@ final class ComplianceSettingsUITests: XCTestCase {
         app.buttons["addScheduleChange"].tap()
         let monday = app.steppers["target-2"]
         XCTAssertTrue(monday.waitForExistence(timeout: 5))
-        monday.buttons.element(boundBy: 1).tap() // 8h 00m -> 8h 15m
-        XCTAssertTrue(shows(app, "8h 15m"))
+        monday.buttons.element(boundBy: 1).tap() // 8:00 -> 8:15 (clock hours while the mode is on)
+        XCTAssertTrue(shows(app, "8:15"))
         app.navigationBars.buttons.element(boundBy: 0).tap() // editor
         XCTAssertTrue(shows(app, "37:15 h"))
         app.navigationBars.buttons.element(boundBy: 0).tap() // list
