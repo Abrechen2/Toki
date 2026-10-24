@@ -29,6 +29,7 @@ final class AppStore {
     init(context: ModelContext, onboardingAllowed: Bool = true) {
         self.context = context
         load()
+        dropOldVisits()
         needsOnboarding = onboardingAllowed && !hasSavedSettings && days.isEmpty
             && !UserDefaults.standard.bool(forKey: Self.onboardingDoneKey)
     }
@@ -282,6 +283,10 @@ final class AppStore {
         if onlyWithStays && !visits.contains(where: { LocalDate(date: $0.arrival, calendar: .current) == date }) {
             return
         }
+        if let policy = settings.compliance, policy.documents(date) {
+            applyLocationBlocks(on: date, visits: visits, policy: policy)
+            return
+        }
         let computed = LocationDay.entry(for: date, visits: visits, now: Date(), calendar: .current,
                                          schedule: settings.schedule(on: date), region: settings.holidayRegion)
         var record = day(date)
@@ -303,6 +308,60 @@ final class AppStore {
             record.entries.append(computed)
         }
         save(record)
+    }
+
+    /// Documented days: exact blocks from the stays. Hand-made and confirmed entries still win; the
+    /// user's gap answers, notes and confirmed automatic breaks survive a recomputation.
+    private func applyLocationBlocks(on date: LocalDate, visits: [Visit], policy: CompliancePolicy) {
+        var record = day(date)
+        if record.entries.contains(where: { !$0.isUnconfirmedAutomatic }) {
+            persist()
+            return
+        }
+        let previous = record.entries.filter(\.isUnconfirmedAutomatic)
+        let computed = LocationDay.blocks(for: date, visits: visits, now: Date(), calendar: .current, policy: policy)
+            .enumerated().map { index, entry in
+                index < previous.count ? Self.carryOver(previous[index], into: entry) : entry
+            }
+        guard previous != computed else {
+            persist()
+            return
+        }
+        record.entries.removeAll { $0.isUnconfirmedAutomatic }
+        record.entries.append(contentsOf: computed)
+        save(record)
+    }
+
+    /// Keeps what the user added to an automatic block: id, note, gap answers and confirmed breaks
+    /// that still lie at the same times.
+    private static func carryOver(_ previous: TimeEntry, into computed: TimeEntry) -> TimeEntry {
+        var result = computed
+        result.id = previous.id
+        result.note = previous.note
+        if let gaps = result.details?.gaps {
+            result.details?.gaps = gaps.map { gap in
+                var kept = gap
+                kept.answer = previous.details?.gaps?.first {
+                    $0.startSeconds == gap.startSeconds && $0.endSeconds == gap.endSeconds
+                }?.answer
+                return kept
+            }
+        }
+        if let breaks = result.details?.breaks, let old = previous.details?.breaks,
+           old.map({ [$0.startSeconds, $0.endSeconds] }) == breaks.map({ [$0.startSeconds, $0.endSeconds] }) {
+            result.setBreaks(old)
+        }
+        return result
+    }
+
+    /// Documentation mode: stays are kept only for `visitRetentionDays`; without the mode nothing is removed.
+    private func dropOldVisits() {
+        guard let days = settings.compliance?.version(on: .today())?.rules.visitRetentionDays else { return }
+        let cutoff = Date().addingTimeInterval(-Double(days) * 86400)
+        let old = (try? context.fetch(FetchDescriptor<VisitModel>(predicate: #Predicate { $0.arrival < cutoff }))) ?? []
+        guard !old.isEmpty else { return }
+        old.forEach(context.delete)
+        persist()
     }
 
     private func openVisit() -> VisitModel? {

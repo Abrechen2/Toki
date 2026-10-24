@@ -272,6 +272,11 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         // Only a newly recorded arrival is announced; the duplicate report stays silent.
         guard let store, store.recordArrival(at: time) else { return }
         notify(String(localized: "Ankunft erfasst: \(time.formatted(date: .omitted, time: .shortened))"))
+        // Documentation mode, first to last: the absence just ended is asked as work or pause.
+        if let question = store.stayGap(closedBy: time) {
+            notify(GapNotifications.text(for: question.gap), category: GapNotifications.category,
+                   userInfo: GapNotifications.userInfo(entryID: question.entryID, date: question.date, gap: question.gap))
+        }
     }
 
     private func left(at time: Date) {
@@ -281,12 +286,14 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
         notify(String(localized: "Verlassen erfasst: \(time.formatted(date: .omitted, time: .shortened)) · heute \(HoursFormat.plain(worked))"))
     }
 
-    private func notify(_ text: String) {
+    private func notify(_ text: String, category: String? = nil, userInfo: [String: Any] = [:]) {
         guard store?.settings.office?.notify == true else { return }
         sentMessages += 1
         let content = UNMutableNotificationContent()
         content.title = "Toki"
         content.body = text
+        if let category { content.categoryIdentifier = category }
+        content.userInfo = userInfo
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content,
                                                                      trigger: nil))
     }

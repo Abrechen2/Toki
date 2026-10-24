@@ -3,7 +3,8 @@ import TokiCore
 import UserNotifications
 
 /// After stamping out with an automatic break: "Pause 12:00–12:30 gemacht?" with "Ja" (confirms
-/// the break) and "Ändern" (opens the app to correct it).
+/// the break) and "Ändern" (opens the app to correct it). Also the app's notification delegate for
+/// the stay-gap question (`GapNotifications`).
 @MainActor
 final class BreakNotifications: NSObject, UNUserNotificationCenterDelegate {
     nonisolated static let category = "toki.autoBreak"
@@ -21,8 +22,10 @@ final class BreakNotifications: NSObject, UNUserNotificationCenterDelegate {
         let confirm = UNNotificationAction(identifier: Self.confirmAction, title: String(localized: "Ja"))
         let change = UNNotificationAction(identifier: Self.changeAction, title: String(localized: "Ändern"),
                                           options: [.foreground])
-        center.setNotificationCategories([UNNotificationCategory(identifier: Self.category, actions: [confirm, change],
-                                                                 intentIdentifiers: [])])
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: Self.category, actions: [confirm, change], intentIdentifiers: []),
+            GapNotifications.notificationCategory,
+        ])
         center.delegate = self
     }
 
@@ -49,11 +52,12 @@ final class BreakNotifications: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: UNUserNotificationCenterDelegate
 
-    /// Stamping out happens in the app, so the question is shown in the foreground too; other messages
-    /// keep the system's default (not shown while the app is open).
+    /// Questions (break, stay gap) are shown in the foreground too; other messages keep the system's
+    /// default (not shown while the app is open).
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
                                             withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler(notification.request.content.categoryIdentifier == Self.category ? [.banner, .sound] : [])
+        let category = notification.request.content.categoryIdentifier
+        completionHandler(category == Self.category || category == GapNotifications.category ? [.banner, .sound] : [])
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
@@ -62,8 +66,10 @@ final class BreakNotifications: NSObject, UNUserNotificationCenterDelegate {
         let confirms = response.actionIdentifier == Self.confirmAction
         let entryID = (info[Self.entryKey] as? String).flatMap(UUID.init(uuidString:))
         let date = (info[Self.dateKey] as? String).flatMap(LocalDate.init(iso:))
+        let gap = GapNotifications.answer(action: response.actionIdentifier, userInfo: info)
         Task { @MainActor in
             if confirms, let entryID, let date { self.store?.confirmAutoBreaks(entryID: entryID, on: date) }
+            if let gap { self.store?.answerGap(entryID: gap.entryID, on: gap.date, start: gap.start, answer: gap.answer) }
             completionHandler()
         }
     }

@@ -3581,6 +3581,16 @@
         }
       }
     },
+    "%@–%@ unterwegs: Arbeit oder Pause?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@–%2$@ away: work or break?"
+          }
+        }
+      }
+    },
     "Pause %@ gemacht?": {
       "localizations": {
         "en": {
