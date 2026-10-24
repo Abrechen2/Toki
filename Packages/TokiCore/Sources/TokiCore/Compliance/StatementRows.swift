@@ -86,6 +86,14 @@ struct StatementRowBuilder {
         return scheduled > 0 ? "fehlt" : "frei"
     }
 
+    /// The home-zone date of the day's latest recording, as the app shows it for a late entry.
+    private func lastRecorded(_ day: DayRecord) -> LocalDate? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = homeZone
+        return day.entries.compactMap { $0.details?.recordedAt }.max().map { LocalDate(date: $0, calendar: calendar) }
+    }
+
+    /// Notes, holiday names, replacement rest days, the review reason and a late-entry mark.
     private func remark(_ day: DayRecord, holiday: String?, scheduled: Int) -> String {
         var parts: [String] = []
         if let holiday {
@@ -104,6 +112,9 @@ struct StatementRowBuilder {
             parts.append(entry.note)
         }
         parts.append(day.review?.reason ?? "")
+        if findings[day.date]?.contains(where: { $0.code == .lateEntry }) == true, let recorded = lastRecorded(day) {
+            parts.append("nachgetragen am \(StatementFormat.dayMonth(recorded))")
+        }
         var unique: [String] = []
         for part in parts.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) })
             where !part.isEmpty && !unique.contains(part) {

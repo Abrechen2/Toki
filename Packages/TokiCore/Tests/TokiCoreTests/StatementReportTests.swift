@@ -164,6 +164,30 @@ final class StatementReportTests: XCTestCase {
         XCTAssertTrue(csv.contains("12.05.2027;Mi;\"Ausland"), csv)
     }
 
+    /// Days entered later carry "nachgetragen am TT.MM." in the remark, in PDF and CSV (W5).
+    func testLateEntryIsMarkedInTheRemark() throws {
+        let (settings, reference) = ReferenceMonth.make()
+        let days = reference.map { day -> DayRecord in
+            guard day.date == LocalDate(2027, 5, 5) else { return day }
+            var late = day
+            late.entries[0].details?.recordedAt = Timeline.instant(t(9), on: LocalDate(2027, 5, 7), zone: berlin)
+            return late
+        }
+        let report = statement(may, days, settings)
+        XCTAssertEqual(row(report, 5)?.remark, "nachgetragen am 07.05.")
+        XCTAssertEqual(row(report, 4)?.remark, "", "no recording time: not marked")
+        XCTAssertTrue(CSVExport.statement(report).contains("05.05.2027;Mi;Büro;07:45–15:00;0:30;6:45;;8:15;6:45;−1:30;Arbeit;nachgetragen am 07.05.;ok\n"))
+
+        // Recorded the same day: not marked.
+        let sameDay = reference.map { day -> DayRecord in
+            guard day.date == LocalDate(2027, 5, 5) else { return day }
+            var record = day
+            record.entries[0].details?.recordedAt = Timeline.instant(t(15, 5), on: LocalDate(2027, 5, 5), zone: berlin)
+            return record
+        }
+        XCTAssertEqual(row(statement(may, sameDay, settings), 5)?.remark, "")
+    }
+
     func testEarlierMonthChangeInvalidatesLaterConfirmation() {
         let (settings, days) = ReferenceMonth.make()
         var april = statement(LocalDate(2027, 4, 1), days, settings)

@@ -4,8 +4,8 @@ import UIKit
 /// After the table: month overview and confirmation side by side, the corrections against the
 /// previous version, and the footer on the last page.
 extension StatementPDFWriter {
-    static let footerText = "Erfasst tagesaktuell in Toki; Zeiten in Ortszeit. Arbeitszeit nach ArbZG und "
-        + "Zeitkonto-Gutschrift werden getrennt ausgewiesen."
+    static let footerText = "Erfasst in Toki; nachträglich erfasste Tage sind in der Bemerkung markiert. "
+        + "Zeiten in Ortszeit. Arbeitszeit nach ArbZG und Zeitkonto-Gutschrift werden getrennt ausgewiesen."
 
     private var footerAttributes: [NSAttributedString.Key: Any] { Style.attributes(Style.font(8.5), color: Style.faint) }
     private var footerHeight: CGFloat { Style.height(Self.footerText, footerAttributes, width: Style.contentWidth) }
