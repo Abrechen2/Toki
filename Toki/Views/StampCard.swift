@@ -8,8 +8,9 @@ struct StampCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Heute · \(DateText.weekdayShort(.today())) \(DateText.dayMonth(.today()))")
+                Text(header)
                     .font(.footnote).foregroundStyle(Theme.secondaryText)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer()
                 Text(Self.zoneName).font(.caption).foregroundStyle(Theme.secondaryText)
             }
@@ -30,6 +31,17 @@ struct StampCard: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
         .background(Color(uiColor: .systemBackground))
+    }
+
+    /// "Heute · Mo 03.05. · Büro, per Standort": place and source of the running entry, if known.
+    private var header: String {
+        let day = "\(DateText.weekdayShort(.today())) \(DateText.dayMonth(.today()))"
+        let entry = store.runningStamp.flatMap { running in store.day(.today()).entries.first { $0.id == running.entryID } }
+        let place = entry?.details?.place.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let byLocation = entry?.origin?.source == .location
+        let source = [place, byLocation ? String(localized: "per Standort") : ""].filter { !$0.isEmpty }
+            .joined(separator: ", ")
+        return source.isEmpty ? String(localized: "Heute · \(day)") : String(localized: "Heute · \(day) · \(source)")
     }
 
     private static var zoneName: String {
@@ -72,7 +84,7 @@ private struct RunningStampView: View {
             .accessibilityIdentifier("stampOut")
         }
         if let preview = autoBreakPreview {
-            Label("Pause \(preview) wird automatisch eingetragen", systemImage: "clock")
+            Label("Pause \(preview) automatisch · beim Gehen bestätigen", systemImage: "clock")
                 .font(.footnote).foregroundStyle(Theme.secondaryText)
         }
     }

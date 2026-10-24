@@ -1,5 +1,18 @@
 import Foundation
 
+/// Weekdays `firstWeekday` through `lastWeekday` (Calendar numbers, 1 = Sunday) share a target.
+public struct WeekdayTargets: Hashable, Sendable {
+    public var firstWeekday: Int
+    public var lastWeekday: Int
+    public var seconds: Int
+
+    public init(firstWeekday: Int, lastWeekday: Int, seconds: Int) {
+        self.firstWeekday = firstWeekday
+        self.lastWeekday = lastWeekday
+        self.seconds = seconds
+    }
+}
+
 /// Builds the monthly statement behind the employer-facing PDF/CSV of the documentation mode.
 public enum StatementReport {
     static let monthNames = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September",
@@ -192,8 +205,8 @@ public enum StatementReport {
             .joined(separator: " · ")
     }
 
-    /// Consecutive weekdays with the same target folded, e.g. "Soll Mo–Do 8:15 h, Fr 5:00 h (38:00 h/Woche)".
-    static func scheduleSummary(_ schedule: WeekSchedule) -> String {
+    /// Consecutive weekdays (Monday first) with the same target, e.g. Mo–Do 8:15 and Fr 5:00.
+    public static func targetGroups(_ schedule: WeekSchedule) -> [WeekdayTargets] {
         let order = [2, 3, 4, 5, 6, 7, 1]
         var groups: [(first: Int, last: Int, seconds: Int)] = []
         for (position, weekday) in order.enumerated() {
@@ -205,10 +218,17 @@ public enum StatementReport {
                 groups.append((position, position, seconds))
             }
         }
+        return groups.map { WeekdayTargets(firstWeekday: order[$0.first], lastWeekday: order[$0.last], seconds: $0.seconds) }
+    }
+
+    /// Consecutive weekdays with the same target folded, e.g. "Soll Mo–Do 8:15 h, Fr 5:00 h (38:00 h/Woche)".
+    static func scheduleSummary(_ schedule: WeekSchedule) -> String {
+        let groups = targetGroups(schedule)
         guard !groups.isEmpty else { return "" }
-        let name = { CSVExport.weekdays[order[$0] - 1] }
+        let name = { CSVExport.weekdays[$0 - 1] }
         let parts = groups.map { group in
-            (group.first == group.last ? name(group.first) : "\(name(group.first))–\(name(group.last))")
+            (group.firstWeekday == group.lastWeekday ? name(group.firstWeekday)
+                : "\(name(group.firstWeekday))–\(name(group.lastWeekday))")
                 + " \(StatementFormat.hours(group.seconds)) h"
         }
         return "Soll \(parts.joined(separator: ", ")) (\(StatementFormat.hours(schedule.weeklyTargetSeconds)) h/Woche)"

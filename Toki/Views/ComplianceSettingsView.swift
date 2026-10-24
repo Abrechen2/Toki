@@ -38,9 +38,15 @@ struct ComplianceSettingsSections: View {
                 NavigationLink {
                     ComplianceRulesView(settings: $settings)
                 } label: {
-                    LabeledContent("Regeln", value: String(localized: "Zeitkonto, Prüfung, Abschluss"))
+                    TitleWithSubtitle(title: "Regeln fürs Zeitkonto", subtitle: RulesText.account(currentRules))
                 }
                 .accessibilityIdentifier("complianceRules")
+                NavigationLink {
+                    ComplianceRulesView(settings: $settings)
+                } label: {
+                    TitleWithSubtitle(title: "Prüfung und Monatsabschluss", subtitle: RulesText.check(currentRules))
+                }
+                .accessibilityIdentifier("complianceCheckRules")
             } header: {
                 Text("Vereinbarung mit dem Arbeitgeber")
             } footer: {
@@ -62,12 +68,13 @@ struct ComplianceSettingsSections: View {
         NavigationLink {
             ScheduleChangesView(settings: $settings)
         } label: {
-            LabeledContent("Wochenplan", value: scheduleSummary)
+            TitleWithSubtitle(title: "Wochenplan", subtitle: scheduleSummary)
         }
         .accessibilityIdentifier("scheduleChanges")
     }
 
     private var isOn: Bool { settings.compliance?.isOn ?? false }
+    private var currentRules: ComplianceRules { settings.compliance?.currentRules ?? ComplianceRules() }
 
     private var switchBinding: Binding<Bool> {
         Binding(get: { isOn }, set: { on in
@@ -132,11 +139,12 @@ struct ComplianceSettingsSections: View {
         }
     }
 
+    /// "39:00 h · ab 01.01.2027: 38:00 h".
     private var scheduleSummary: String {
-        let current = HoursFormat.plain(settings.schedule(on: LocalDate.today()).weeklyTargetSeconds)
+        let current = ScheduleText.weekly(settings.schedule(on: LocalDate.today()))
         guard let next = settings.scheduleChanges.filter({ $0.from > LocalDate.today() }).min(by: { $0.from < $1.from })
         else { return current }
-        return String(localized: "\(current) · ab \(next.from.display): \(HoursFormat.plain(next.schedule.weeklyTargetSeconds))")
+        return String(localized: "\(current) · ab \(next.from.display): \(ScheduleText.weekly(next.schedule))")
     }
 
     // MARK: Opening balance
@@ -164,7 +172,7 @@ struct ComplianceSettingsSections: View {
                         settings.compliance?.openingBalance?.confirmedOn = LocalDate.today()
                     }
                     .accessibilityIdentifier("confirmOpening")
-                    Text("noch nicht bestätigt").font(.caption).foregroundStyle(Theme.secondaryText)
+                    Text("noch nicht bestätigt").font(.caption).foregroundStyle(Theme.weekend)
                 }
             } else {
                 Button("Startsaldo festlegen") {
@@ -194,5 +202,18 @@ struct ComplianceSettingsSections: View {
                     guard let seconds = Safe.seconds(hours: hours, limitHours: 100_000, allowNegative: true) else { return }
                     settings.setOpeningBalanceSeconds(seconds)
                 })
+    }
+}
+
+/// A settings row title with a grey line below, e.g. the live summary of the rules.
+private struct TitleWithSubtitle: View {
+    let title: LocalizedStringKey
+    let subtitle: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text(subtitle).font(.caption).foregroundStyle(Theme.secondaryText)
+        }
     }
 }

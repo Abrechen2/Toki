@@ -191,6 +191,16 @@
         }
       }
     },
+    "%lld von %lld min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld min"
+          }
+        }
+      }
+    },
     "+%@": {
       "localizations": {
         "en": {
@@ -247,6 +257,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "30"
+          }
+        }
+      }
+    },
+    "ab 2 Tagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "after 2 days"
+          }
+        }
+      }
+    },
+    "ab 7 Tagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "after 7 days"
+          }
+        }
+      }
+    },
+    "ab Folgetag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from the next day"
           }
         }
       }
@@ -317,6 +357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "All entries"
+          }
+        }
+      }
+    },
+    "Als nachgetragen markieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as recorded late"
           }
         }
       }
@@ -417,6 +467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Book workday"
+          }
+        }
+      }
+    },
+    "Arbeitstag ohne Erfassung – nachtragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workday without a record – add it"
           }
         }
       }
@@ -931,6 +991,26 @@
         }
       }
     },
+    "Erinnerung bis zum %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminder by day %lld"
+          }
+        }
+      }
+    },
+    "Ersatzruhe versäumt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "replacement rest missed"
+          }
+        }
+      }
+    },
     "Ersetzen": {
       "localizations": {
         "en": {
@@ -1121,6 +1201,16 @@
         }
       }
     },
+    "Grenzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limits"
+          }
+        }
+      }
+    },
     "Grund": {
       "localizations": {
         "en": {
@@ -1217,6 +1307,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Today"
+          }
+        }
+      }
+    },
+    "Heute · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today · %@"
+          }
+        }
+      }
+    },
+    "Heute · %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today · %1$@ · %2$@"
           }
         }
       }
@@ -1501,6 +1611,26 @@
         }
       }
     },
+    "Konto %@ h – unter der Untergrenze": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account %@ h – below the lower limit"
+          }
+        }
+      }
+    },
+    "Konto %@ h – über der Obergrenze": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account %@ h – above the upper limit"
+          }
+        }
+      }
+    },
     "Korrektur": {
       "localizations": {
         "en": {
@@ -1617,6 +1747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "at least %lld per year (§ 11 (1))"
+          }
+        }
+      }
+    },
+    "Mindestgutschrift %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimum credit %@"
           }
         }
       }
@@ -1931,6 +2071,36 @@
         }
       }
     },
+    "Pause %@ automatisch · beim Gehen bestätigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break %@ automatic · confirm when leaving"
+          }
+        }
+      }
+    },
+    "Pause ab %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break from %@"
+          }
+        }
+      }
+    },
+    "Pause zu kurz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "break too short"
+          }
+        }
+      }
+    },
     "PDF erstellen": {
       "localizations": {
         "en": {
@@ -1991,12 +2161,112 @@
         }
       }
     },
+    "per Standort": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "by location"
+          }
+        }
+      }
+    },
+    "Prüfung und Monatsabschluss": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks and month close"
+          }
+        }
+      }
+    },
     "Radius: %lld m": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Radius: %lld m"
+          }
+        }
+      }
+    },
+    "Regeln fürs Zeitkonto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account rules"
+          }
+        }
+      }
+    },
+    "Reise: immer fragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel: always ask"
+          }
+        }
+      }
+    },
+    "Reise: nie fragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel: never ask"
+          }
+        }
+      }
+    },
+    "Reise: nur wenn nötig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel: only when needed"
+          }
+        }
+      }
+    },
+    "Reisezeit %lld Prozent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel %lld percent"
+          }
+        }
+      }
+    },
+    "Reisezeit 1:1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel 1:1"
+          }
+        }
+      }
+    },
+    "Reisezeit höchstens %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel at most %@"
+          }
+        }
+      }
+    },
+    "Reisezeit ohne Gutschrift": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel not credited"
           }
         }
       }
@@ -2077,6 +2347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rest until the next start of work: %@."
+          }
+        }
+      }
+    },
+    "Ruhezeit zu kurz": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rest too short"
           }
         }
       }
@@ -2661,6 +2941,16 @@
         }
       }
     },
+    "wenn erst später erfasst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "when recorded later"
+          }
+        }
+      }
+    },
     "Willkommen bei Toki": {
       "localizations": {
         "en": {
@@ -3001,6 +3291,36 @@
         }
       }
     },
+    "Ø 24 Wochen (ArbZG)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ø 24 weeks (ArbZG)"
+          }
+        }
+      }
+    },
+    "über 10 h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "over 10 h"
+          }
+        }
+      }
+    },
+    "über 6 h am Stück": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "over 6 h at a stretch"
+          }
+        }
+      }
+    },
     "Übernehmen": {
       "localizations": {
         "en": {
@@ -3227,16 +3547,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rules"
-          }
-        }
-      }
-    },
-    "Zeitkonto, Prüfung, Abschluss": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Account, checks, close"
           }
         }
       }
@@ -3961,32 +4271,12 @@
         }
       }
     },
-    "Heute · %@ %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today · %1$@ %2$@"
-          }
-        }
-      }
-    },
     "seit %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "since %@"
-          }
-        }
-      }
-    },
-    "Pause %@ wird automatisch eingetragen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Break %@ will be added automatically"
           }
         }
       }
@@ -4561,26 +4851,6 @@
         }
       }
     },
-    "Konto %@ – über der Obergrenze": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Account %@ – above the upper limit"
-          }
-        }
-      }
-    },
-    "Konto %@ – unter der Untergrenze": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Account %@ – below the lower limit"
-          }
-        }
-      }
-    },
     "Schnitt 24 Wochen %@ pro Werktag – über 8 h (§ 3)": {
       "localizations": {
         "en": {
@@ -4727,16 +4997,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rest day due"
-          }
-        }
-      }
-    },
-    "Verstoß": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Violation"
           }
         }
       }

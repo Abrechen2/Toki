@@ -2,7 +2,7 @@ import XCTest
 
 /// Documentation mode: a 14-hour day without breaks shows its violations, asks about passive
 /// travel and records a reason, the § 14 flag and the date the employer was informed; the
-/// month row then carries a red "Verstoß" badge. Nothing of this blocks saving.
+/// month row then carries a red badge naming the problem ("über 10 h"). Nothing of this blocks saving.
 final class FindingsUITests: XCTestCase {
     func testLongDayAsksForTravelAndRecordsReason() {
         let day = Self.testDay
@@ -14,6 +14,8 @@ final class FindingsUITests: XCTestCase {
 
         let row = app.buttons["day-\(iso)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["arbzgBadge"].exists, "the header shows the mode is on")
+        XCTAssertTrue(app.descendants(matching: .any)["average24Weeks"].exists, "24-week average tile")
         reveal(row, in: app)
         row.tap()
         addLongBlock(app)
@@ -46,7 +48,7 @@ final class FindingsUITests: XCTestCase {
 
         let badge = app.descendants(matching: .any)["dayBadge-\(iso)"]
         XCTAssertTrue(badge.waitForExistence(timeout: 5))
-        XCTAssertEqual(badge.label, "Verstoß")
+        XCTAssertEqual(badge.label, "über 10 h", "the badge names the problem")
 
         reveal(row, in: app)
         row.tap()
@@ -78,14 +80,14 @@ final class FindingsUITests: XCTestCase {
         app.buttons["travelSplitSave"].tap()
 
         XCTAssertTrue(app.staticTexts["dayLegalWork"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["dayLegalWork"].label, "4h 00m")
+        XCTAssertEqual(app.staticTexts["dayLegalWork"].label, "4:00")
         XCTAssertFalse(app.buttons["markTravel"].exists, "a travel entry ends the question")
 
         // The row shows the credit (4 h work + 10 h travel 1:1) with the ArbZG time below (W4).
         app.buttons["Sichern"].tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        XCTAssertTrue(row.label.contains("14h 00m"), row.label)
-        XCTAssertTrue(row.label.contains("ArbZG 4h 00m"), row.label)
+        XCTAssertTrue(row.label.contains("14:00"), row.label)
+        XCTAssertTrue(row.label.contains("ArbZG 4:00"), row.label)
     }
 
     // MARK: Steps

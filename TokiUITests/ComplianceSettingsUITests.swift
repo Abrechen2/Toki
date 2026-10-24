@@ -27,6 +27,7 @@ final class ComplianceSettingsUITests: XCTestCase {
         XCTAssertTrue(shows(app, "8:15"))
         reveal(app.buttons["locationSpan"], in: app)
         XCTAssertTrue(shows(app, "erster bis letzter"))
+        XCTAssertTrue(shows(app, "ab Folgetag"), "late-entry setting with its neutral default")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         reveal(app.buttons["scheduleChanges"], in: app)
@@ -37,7 +38,7 @@ final class ComplianceSettingsUITests: XCTestCase {
         monday.buttons.element(boundBy: 1).tap() // 8h 00m -> 8h 15m
         XCTAssertTrue(shows(app, "8h 15m"))
         app.navigationBars.buttons.element(boundBy: 0).tap() // editor
-        XCTAssertTrue(shows(app, "37h 15m"))
+        XCTAssertTrue(shows(app, "37:15 h"))
         app.navigationBars.buttons.element(boundBy: 0).tap() // list
         app.navigationBars.buttons.element(boundBy: 0).tap() // Mehr
 
@@ -49,7 +50,7 @@ final class ComplianceSettingsUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         reveal(app.buttons["scheduleChanges"], in: app)
         app.buttons["scheduleChanges"].tap()
-        XCTAssertTrue(shows(app, "37h 15m"))
+        XCTAssertTrue(shows(app, "37:15 h"))
 
         // Removed without statements: everything the mode brought is reset, the planned change too
         // (owner decision D1).
@@ -91,7 +92,7 @@ final class ComplianceSettingsUITests: XCTestCase {
         let row = app.buttons["day-\(Self.iso(missing))"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Kein Eintrag"), row.label)
-        XCTAssertNotNil(row.label.range(of: "−[0-9]+h [0-9]{2}m", options: .regularExpression), row.label)
+        XCTAssertNotNil(row.label.range(of: "−[0-9]+:[0-9]{2}", options: .regularExpression), row.label)
     }
 
     /// Compact date picker: opens a calendar popover; the day button's label is "<Wochentag>, <d>. <Monat>".
@@ -136,11 +137,12 @@ final class ComplianceSettingsUITests: XCTestCase {
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
     }
 
-    /// The Form is lazy: scroll until the element exists.
+    /// The Form is lazy: scroll until the element exists, down first, then back up (after returning from a
+    /// pushed page the list may sit below the element).
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         var swipes = 0
-        while !(element.exists && element.isHittable) && swipes < 8 {
-            app.swipeUp()
+        while !(element.exists && element.isHittable) && swipes < 14 {
+            if swipes < 7 { app.swipeUp() } else { app.swipeDown() }
             swipes += 1
         }
         XCTAssertTrue(element.exists, "\(element) not found")

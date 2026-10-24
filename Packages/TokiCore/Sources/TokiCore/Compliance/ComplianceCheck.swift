@@ -22,6 +22,13 @@ public enum ComplianceCheck {
         CheckContext(days: days, settings: settings, homeZone: homeZone, now: now).findings(for: date)
     }
 
+    /// Legal work per Werktag over the 24 weeks through `date` (the "Schnitt 24 Wochen" check),
+    /// also below 8 h; nil while no Werktag of that period is documented.
+    public static func average24Weeks(through date: LocalDate, days: [LocalDate: DayRecord], settings: Settings,
+                                      homeZone: TimeZone, now: Date) -> Int? {
+        CheckContext(days: days, settings: settings, homeZone: homeZone, now: now).average24Weeks(through: date)?.seconds
+    }
+
     /// Findings of every day in `range`, in date order.
     public static func period(_ range: ClosedRange<LocalDate>, days: [LocalDate: DayRecord], settings: Settings,
                               homeZone: TimeZone, now: Date) -> [Finding] {
@@ -47,7 +54,7 @@ extension CheckContext {
         }
         result += overlapFindings(day)
         if isMissingRecord(date) { result.append(Finding(code: .missingRecord, date: date)) }
-        result += entryFindings(day)
+        result += entryFindings(day, rules: version.rules)
         if let question = travelQuestion(day, rules: version.rules, found: result) { result.append(question) }
         if let fatigue = travelFatigue(day) { result.append(fatigue) }
         result += sundayHolidayFindings(day)
@@ -106,7 +113,7 @@ extension CheckContext {
     }
 
     /// unconfirmed, autoBreakUnconfirmed, gapUnconfirmed, ambiguousTime, foreignWork, lateEntry.
-    private func entryFindings(_ day: WorkDay) -> [Finding] {
+    private func entryFindings(_ day: WorkDay, rules: ComplianceRules) -> [Finding] {
         let date = day.record.date
         let entries = day.record.entries
         var codes: [FindingCode] = []
@@ -120,7 +127,9 @@ extension CheckContext {
         }
         if entries.contains(where: { isAmbiguous($0, on: date) }) { codes.append(.ambiguousTime) }
         if entries.contains(where: { isForeign($0, on: date) }) { codes.append(.foreignWork) }
-        if entries.contains(where: { isLate($0, on: date) }) { codes.append(.lateEntry) }
+        if entries.contains(where: { isLate($0, on: date, afterDays: rules.lateEntryAfterDays) }) {
+            codes.append(.lateEntry)
+        }
         return codes.map { Finding(code: $0, date: date) }
     }
 
@@ -152,9 +161,10 @@ extension CheckContext {
         }
     }
 
-    private func isLate(_ entry: TimeEntry, on date: LocalDate) -> Bool {
-        guard let recorded = entry.details?.recordedAt else { return false }
-        return LocalDate(date: recorded, calendar: calendar) > date
+    /// Written down `afterDays` days after the day or later (home-zone dates); 0 = never late.
+    private func isLate(_ entry: TimeEntry, on date: LocalDate, afterDays: Int) -> Bool {
+        guard afterDays > 0, let recorded = entry.details?.recordedAt else { return false }
+        return LocalDate(date: recorded, calendar: calendar) >= date.adding(days: afterDays)
     }
 
     /// Asks whether travel was involved when it could change a check (`.whenNeeded`) or on every

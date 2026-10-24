@@ -39,6 +39,9 @@ public struct ComplianceRules: Codable, Hashable, Sendable {
     public var recipient = ""
     public var signatureFields = true
     public var archiveStatements = true
+    /// A day counts as recorded late ("nachgetragen") when it was written down this many days
+    /// after it or later; 1 = from the next day (the default), 0 = never.
+    public var lateEntryAfterDays = 1
     /// Named in the statement header ("Mitarbeiter: …"); empty = not named.
     public var employeeName = ""
     /// Optional, named next to the employee ("Arbeitgeber: …").
@@ -55,7 +58,7 @@ public struct ComplianceRules: Codable, Hashable, Sendable {
         case travelCredit, businessMealsCount, weekendMinimumSeconds, holidaySurchargePercent, restDayDebitsTarget
         case upperLimitSeconds, lowerLimitSeconds, askForTravel, autoBreakStartSeconds, locationSpan
         case visitRetentionDays, reminderDay, recipient, signatureFields, archiveStatements
-        case employeeName, employerName
+        case employeeName, employerName, lateEntryAfterDays
     }
 
     /// Fields added later decode with their neutral defaults.
@@ -76,6 +79,7 @@ public struct ComplianceRules: Codable, Hashable, Sendable {
         recipient = try c.decodeIfPresent(String.self, forKey: .recipient) ?? ""
         signatureFields = try c.decodeIfPresent(Bool.self, forKey: .signatureFields) ?? true
         archiveStatements = try c.decodeIfPresent(Bool.self, forKey: .archiveStatements) ?? true
+        lateEntryAfterDays = try c.decodeIfPresent(Int.self, forKey: .lateEntryAfterDays) ?? 1
         employeeName = try c.decodeIfPresent(String.self, forKey: .employeeName) ?? ""
         employerName = try c.decodeIfPresent(String.self, forKey: .employerName) ?? ""
     }

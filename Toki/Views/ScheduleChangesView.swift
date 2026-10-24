@@ -10,11 +10,10 @@ struct ScheduleChangesView: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("Aktuell", value: HoursFormat.plain(settings.schedule(on: LocalDate.today()).weeklyTargetSeconds))
+                row(String(localized: "Aktuell"), settings.schedule(on: LocalDate.today()))
                 ForEach(sortedIndices, id: \.self) { index in
                     let change = settings.scheduleChanges[index]
-                    let label = LabeledContent(String(localized: "Ab \(change.from.display)"),
-                                               value: HoursFormat.plain(change.schedule.weeklyTargetSeconds))
+                    let label = row(String(localized: "Ab \(change.from.display)"), change.schedule)
                     if settings.isScheduleChangeLocked(at: index) {
                         label.foregroundStyle(Theme.secondaryText)
                             .deleteDisabled(true)
@@ -44,6 +43,16 @@ struct ScheduleChangesView: View {
                 ScheduleView(schedule: $settings.scheduleChanges[index].schedule, from: fromBinding(index),
                              earliest: settings.firstUnlockedDate)
             }
+        }
+    }
+
+    /// Title with the weekday breakdown below ("Mo–Do 8:30 · Fr 5:00") and the week total on the right.
+    private func row(_ title: String, _ schedule: WeekSchedule) -> some View {
+        LabeledContent {
+            Text(ScheduleText.weekly(schedule)).monospacedDigit()
+        } label: {
+            Text(title)
+            Text(ScheduleText.breakdown(schedule))
         }
     }
 

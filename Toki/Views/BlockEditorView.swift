@@ -82,7 +82,7 @@ struct BlockEditorView: View {
                 zoneLink("Zeitzone Ende", zone: endZone, id: "blockEndZone") { picked in
                     entry.details?.endZoneID = picked.identifier
                 }
-                LabeledContent("Dauer", value: HoursFormat.plain(durationSeconds))
+                LabeledContent("Dauer", value: StatementFormat.hours(durationSeconds))
             }
         }
     }

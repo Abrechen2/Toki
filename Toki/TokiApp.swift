@@ -132,6 +132,8 @@ struct TokiApp: App {
                 .environment(location)
                 .preferredColorScheme(.dark)
                 .tint(Theme.accent)
+                // Switches are green, as on iOS by default and in the design.
+                .toggleStyle(SwitchToggleStyle(tint: Theme.positive))
         }
         .modelContainer(container)
     }

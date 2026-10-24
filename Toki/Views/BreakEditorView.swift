@@ -13,7 +13,7 @@ struct BlockBreaksSection: View {
         Section {
             if entry.details?.breaks == nil, entry.breakSeconds > 0 {
                 Stepper(value: $entry.breakSeconds, in: 0...(4 * 3600), step: 300) {
-                    LabeledContent("Pause ohne Uhrzeit", value: HoursFormat.plain(entry.breakSeconds))
+                    LabeledContent("Pause ohne Uhrzeit", value: StatementFormat.hours(entry.breakSeconds))
                 }
             }
             ForEach(breaks.indices, id: \.self) { index in

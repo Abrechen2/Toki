@@ -46,7 +46,7 @@ struct RestQuickButton: View {
             .font(.footnote.weight(selected ? .semibold : .regular))
             .foregroundStyle(selected ? Color.primary : Theme.secondaryText)
             .frame(maxWidth: .infinity, minHeight: 64)
-            .background(selected ? Theme.selectedFill : Theme.card, in: RoundedRectangle(cornerRadius: 14))
+            .background(selected ? Theme.selectedFill : Color(white: 0.17), in: RoundedRectangle(cornerRadius: 14))
             .overlay { if selected { RoundedRectangle(cornerRadius: 14).stroke(Theme.accent, lineWidth: 2) } }
         }
         .buttonStyle(.plain)
@@ -147,8 +147,8 @@ struct ReplacementRestSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(DateText.weekdayShort(obligation.workDate)) \(DateText.dayMonth(obligation.workDate)) · \(kind)")
                         .foregroundStyle(.primary)
-                    Text(basis.isEmpty ? HoursFormat.plain(work)
-                         : String(localized: "\(HoursFormat.plain(work)) · Grundlage: \(basis)"))
+                    Text(basis.isEmpty ? Hours.text(work)
+                         : String(localized: "\(Hours.text(work)) · Grundlage: \(basis)"))
                         .font(.caption).foregroundStyle(Theme.secondaryText)
                 }
                 Spacer()
@@ -161,6 +161,7 @@ struct ReplacementRestSheet: View {
             }
             .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(chosen ? .isSelected : [])
         .accessibilityIdentifier("obligation-\(obligation.workDate.iso)")
@@ -232,16 +233,18 @@ private struct RestPreviewSection: View {
         }
     }
 
-    /// "−5h 00m (Tagessoll Fr)" when the rest day debits the day's target.
+    /// "−5:00 h (Tagessoll Fr)" when the rest day debits the day's target.
     private func debitText(_ delta: Int) -> String {
         let target = store.day(date).targetSeconds
-        guard delta < 0, -delta == target else { return HoursFormat.signed(delta) }
-        return String(localized: "\(HoursFormat.signed(delta)) (Tagessoll \(DateText.weekdayShort(date)))")
+        let hours = "\(StatementFormat.signed(delta)) h"
+        guard delta < 0, -delta == target else { return hours }
+        return String(localized: "\(hours) (Tagessoll \(DateText.weekdayShort(date)))")
     }
 
-    /// "Do 16:45 – Sa 08:00" in the home zone.
+    /// "Do 16:45 – Sa 08:00" in the home zone; with the date when the stretch is a week or longer.
     private func range(_ interval: DateInterval) -> String {
         var style = Date.FormatStyle.dateTime.weekday(.abbreviated).hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits)
+        if interval.duration >= 6 * 86_400 { style = style.day(.twoDigits).month(.twoDigits) }
         style.timeZone = store.homeZone
         return "\(interval.start.formatted(style)) – \(interval.end.formatted(style))"
     }

@@ -24,7 +24,7 @@ final class TimelineUITests: XCTestCase {
 
         let travel = Self.travelSeconds(on: day)
         let credit = Self.format(5 * 3600 + 15 * 60 + travel)
-        XCTAssertEqual(app.staticTexts["dayLegalWork"].label, "5h 15m")
+        XCTAssertEqual(app.staticTexts["dayLegalWork"].label, "5:15")
         XCTAssertEqual(app.staticTexts["dayCredit"].label, credit)
         XCTAssertTrue(app.staticTexts["dayTravel"].exists, "passive travel has its own column")
         let inline = app.switches.matching(NSPredicate(format: "identifier BEGINSWITH 'inlineLegalWork-'")).firstMatch
@@ -42,7 +42,7 @@ final class TimelineUITests: XCTestCase {
         reveal(row, in: app)
         row.tap()
         XCTAssertTrue(app.staticTexts["dayLegalWork"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.staticTexts["dayLegalWork"].label, "5h 15m")
+        XCTAssertEqual(app.staticTexts["dayLegalWork"].label, "5:15")
         XCTAssertEqual(app.staticTexts["dayCredit"].label, credit)
         // The passed checks are listed too ("Prüfung ArbZG").
         let check = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Blöcke unter 6 h'")).firstMatch
@@ -163,7 +163,7 @@ final class TimelineUITests: XCTestCase {
     }
 
     private static func format(_ seconds: Int) -> String {
-        String(format: "%dh %02dm", seconds / 3600, seconds % 3600 / 60)
+        String(format: "%d:%02d", seconds / 3600, seconds % 3600 / 60)
     }
 
     private static func iso(_ date: Date) -> String {

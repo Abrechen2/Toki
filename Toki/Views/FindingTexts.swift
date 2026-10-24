@@ -5,13 +5,13 @@ extension FindingCode {
     /// One line for the findings card. `legalWorkSeconds` is the day's working time by law; the
     /// break total needs it to name the required breaks.
     func localizedTitle(_ finding: Finding, legalWorkSeconds: Int = 0) -> String {
-        let value = HoursFormat.plain(finding.seconds ?? 0)
+        let value = Hours.text(finding.seconds ?? 0)
         let related = finding.relatedDate.map(DateText.dayMonth) ?? ""
         switch self {
         case .maxDaily: return String(localized: "Arbeitszeit \(value) – über 10 h (§ 3)")
         case .longDay: return String(localized: "Arbeitszeit \(value) – über 8 h, braucht Ausgleich (§ 3)")
         case .breakTotal:
-            let required = HoursFormat.plain(legalWorkSeconds > 32_400 ? 2700 : 1800)
+            let required = Hours.text(legalWorkSeconds > 32_400 ? 2700 : 1800)
             return String(localized: "Pausen \(value) – nötig sind \(required) (§ 4)")
         case .continuousWork: return String(localized: "\(value) am Stück ohne Pause – höchstens 6 h (§ 4)")
         case .breaksUnpositioned: return String(localized: "Pausen ohne Uhrzeit – Lage nicht prüfbar (§ 4)")
@@ -30,8 +30,8 @@ extension FindingCode {
         case .holidayWork: return String(localized: "Feiertagsarbeit \(value) – Ersatzruhetag fällig (§ 11)")
         case .missingLegalBasis: return String(localized: "Grundlage für Sonn- oder Feiertagsarbeit fehlt (§ 10)")
         case .foreignWork: return String(localized: "Arbeit im Ausland – geprüft nach deutschem Recht")
-        case .accountUpper: return String(localized: "Konto \(HoursFormat.signed(finding.seconds ?? 0)) – über der Obergrenze")
-        case .accountLower: return String(localized: "Konto \(HoursFormat.signed(finding.seconds ?? 0)) – unter der Untergrenze")
+        case .accountUpper: return String(localized: "Konto \(StatementFormat.signed(finding.seconds ?? 0)) h – über der Obergrenze")
+        case .accountLower: return String(localized: "Konto \(StatementFormat.signed(finding.seconds ?? 0)) h – unter der Untergrenze")
         case .average24Weeks: return String(localized: "Schnitt 24 Wochen \(value) pro Werktag – über 8 h (§ 3)")
         case .freeSundays: return String(localized: "Weniger als 15 freie Sonntage im Jahr möglich (§ 11)")
         case .restDeadlineSoon: return String(localized: "Ersatzruhetag fällig bis \(related) (§ 11)")
@@ -39,7 +39,7 @@ extension FindingCode {
         }
     }
 
-    /// Short label for the month row badge of a warning.
+    /// Short label for the month row badge: names the problem.
     var shortLabel: String {
         switch self {
         case .breaksUnpositioned: return String(localized: "Pausenlage fehlt")
@@ -54,7 +54,11 @@ extension FindingCode {
         case .average24Weeks: return String(localized: "Schnitt über 8 h")
         case .freeSundays: return String(localized: "Sonntage")
         case .restDeadlineSoon: return String(localized: "Ersatzruhe fällig")
-        case .maxDaily, .breakTotal, .continuousWork, .restPeriod, .restDeadlinePassed: return String(localized: "Verstoß")
+        case .maxDaily: return String(localized: "über 10 h")
+        case .breakTotal: return String(localized: "Pause zu kurz")
+        case .continuousWork: return String(localized: "über 6 h am Stück")
+        case .restPeriod: return String(localized: "Ruhezeit zu kurz")
+        case .restDeadlinePassed: return String(localized: "Ersatzruhe versäumt")
         case .longDay, .lateEntry, .travelFatigue, .sundayWork, .holidayWork, .foreignWork:
             return String(localized: "Hinweis")
         }

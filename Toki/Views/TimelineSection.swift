@@ -14,20 +14,20 @@ struct DocumentedSummarySection: View {
         Section {
             HStack(alignment: .top, spacing: 6) {
                 if account.travelSeconds == 0 {
-                    SummaryValue(title: "Soll", value: HoursFormat.plain(store.target(record)), id: "dayTarget")
+                    SummaryValue(title: "Soll", value: StatementFormat.hours(store.target(record)), id: "dayTarget")
                 }
-                SummaryValue(title: "Arbeit ArbZG", value: HoursFormat.plain(account.legalWorkSeconds), id: "dayLegalWork",
+                SummaryValue(title: "Arbeit ArbZG", value: StatementFormat.hours(account.legalWorkSeconds), id: "dayLegalWork",
                              color: account.legalWorkSeconds > Self.maxDailySeconds ? Theme.negativeText : .primary)
                 if account.travelSeconds > 0 {
-                    SummaryValue(title: "Reise passiv", value: HoursFormat.plain(account.travelSeconds), id: "dayTravel",
+                    SummaryValue(title: "Reise passiv", value: StatementFormat.hours(account.travelSeconds), id: "dayTravel",
                                  color: Theme.travelText)
                 }
-                SummaryValue(title: "Gutschrift", value: HoursFormat.plain(account.creditSeconds), id: "dayCredit")
-                SummaryValue(title: "Saldo", value: HoursFormat.signed(delta), id: "dayDelta",
+                SummaryValue(title: "Gutschrift", value: StatementFormat.hours(account.creditSeconds), id: "dayCredit")
+                SummaryValue(title: "Saldo", value: StatementFormat.signed(delta), id: "dayDelta",
                              color: Theme.overtimeColor(delta))
             }
             if account.travelSeconds > 0 {
-                Text("Soll \(HoursFormat.plain(store.target(record))) · Reise gutgeschrieben \(HoursFormat.plain(account.creditedTravelSeconds))")
+                Text("Soll \(StatementFormat.hours(store.target(record))) · Reise gutgeschrieben \(StatementFormat.hours(account.creditedTravelSeconds))")
                     .font(.caption).foregroundStyle(Theme.secondaryText)
                     .accessibilityIdentifier("dayTarget")
             }
@@ -84,12 +84,15 @@ struct TimelineSection: View {
                         .swipeActions { deleteButton(entry.id) }
                 }
             }
-            HStack(spacing: 8) {
-                Button(action: addBlock) { Label("Block", systemImage: "plus") }
-                    .accessibilityIdentifier("addBlock")
-                Button(action: addBreak) { Label("Pause", systemImage: "plus") }
-                    .accessibilityIdentifier("addBreak")
-                    .disabled(!rows.contains { if case .block(let block) = $0 { return block.end != nil } else { return false } })
+            // "+ Block" and "+ Pause" as two wide buttons, the day type below (never cut off).
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
+                    Button(action: addBlock) { Label("Block", systemImage: "plus").frame(maxWidth: .infinity) }
+                        .accessibilityIdentifier("addBlock")
+                    Button(action: addBreak) { Label("Pause", systemImage: "plus").frame(maxWidth: .infinity) }
+                        .accessibilityIdentifier("addBreak")
+                        .disabled(!rows.contains { if case .block(let block) = $0 { return block.end != nil } else { return false } })
+                }
                 Menu {
                     ForEach(EntryKind.legacyPickable.filter { !$0.hasTimes }, id: \.self) { kind in
                         Button { addDayType(kind) } label: {
@@ -97,7 +100,7 @@ struct TimelineSection: View {
                         }
                     }
                 } label: {
-                    Label("Tagesart", systemImage: "plus")
+                    Label("Tagesart", systemImage: "plus").frame(maxWidth: .infinity)
                 }
                 .accessibilityIdentifier("addDayType")
             }
@@ -152,7 +155,7 @@ struct TimelineSection: View {
                     }
                     Spacer()
                     if let net = block.netSeconds {
-                        Text(HoursFormat.plain(net)).font(.subheadline.monospacedDigit())
+                        Text(StatementFormat.hours(net)).font(.subheadline.monospacedDigit())
                     } else {
                         Text("Ende fehlt").font(.caption).foregroundStyle(Theme.weekend)
                     }
@@ -168,7 +171,7 @@ struct TimelineSection: View {
                 breakRow(pause)
             }
             if entry.details?.breaks == nil, entry.breakSeconds > 0 {
-                indented(Text("Pause \(HoursFormat.plain(entry.breakSeconds)) ohne Uhrzeit"))
+                indented(Text("Pause \(StatementFormat.hours(entry.breakSeconds)) ohne Uhrzeit"))
             }
             ForEach(Array((entry.details?.gaps ?? []).enumerated()), id: \.offset) { index, gap in
                 stayGapRow(gap, entryID: entry.id, index: index)
@@ -205,7 +208,7 @@ struct TimelineSection: View {
                 Text("automatisch").foregroundStyle(Theme.weekend)
             }
             Spacer()
-            Text(HoursFormat.plain(pause.seconds)).monospacedDigit()
+            Text(StatementFormat.hours(pause.seconds)).monospacedDigit()
         })
     }
 
@@ -234,7 +237,7 @@ struct TimelineSection: View {
         switch rule {
         case .full: return String(localized: "Wird 1:1 gutgeschrieben, ohne Kappung.")
         case .percent(let percent): return String(localized: "Wird zu \(percent) Prozent gutgeschrieben.")
-        case .cappedPerDay(let seconds): return String(localized: "Wird bis \(HoursFormat.plain(seconds)) am Tag gutgeschrieben.")
+        case .cappedPerDay(let seconds): return String(localized: "Wird bis \(Hours.text(seconds)) am Tag gutgeschrieben.")
         case .none: return String(localized: "Wird nicht gutgeschrieben.")
         }
     }
@@ -257,13 +260,15 @@ struct TimelineSection: View {
                     }
                     .buttonStyle(.bordered)
                     .tint(chosen ? Theme.accent : .gray)
+                    .lineLimit(1)
+                    .fixedSize()
                     .accessibilityIdentifier(notBreak ? "gapNotBreak" : "gapIsBreak")
                     .accessibilityAddTraits(chosen ? .isSelected : [])
                 }
             } else {
                 Text("keine Pause")
             }
-            Text(HoursFormat.plain(Int(gap.duration))).monospacedDigit()
+            Text(StatementFormat.hours(Int(gap.duration))).monospacedDigit()
         }
         .font(.caption)
         .foregroundStyle(Theme.secondaryText)

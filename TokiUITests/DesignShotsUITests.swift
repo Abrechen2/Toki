@@ -23,8 +23,9 @@ final class DesignShotsUITests: XCTestCase {
         if stamp.waitForExistence(timeout: 5) { stamp.tap() }
         shot("2-main")
         app.buttons["Vorheriger Monat"].tap()
-        open(offset: 1)
-        app.buttons["Abbrechen"].tap()
+        // The list keeps its offset when the month changes: scroll to the first days of the month.
+        let first = app.buttons["day-\(Self.iso(Self.lastMonthStart))"]
+        for _ in 0..<10 where !(first.exists && first.isHittable) { app.swipeDown(velocity: .fast) }
         shot("2-month-rows")
     }
 

@@ -91,6 +91,16 @@ struct ComplianceRulesView: View {
                 Text("jeder Aufenthalt ein Block").tag(LocationSpan.eachStay)
             }
             .accessibilityIdentifier("locationSpan")
+            Picker(selection: field(\.lateEntryAfterDays)) {
+                Text("ab Folgetag").tag(1)
+                Text("ab 2 Tagen").tag(2)
+                Text("ab 7 Tagen").tag(7)
+                Text("nie").tag(0)
+            } label: {
+                Text("Als nachgetragen markieren")
+                Text("wenn erst später erfasst").font(.caption).foregroundStyle(Theme.secondaryText)
+            }
+            .accessibilityIdentifier("lateEntryAfterDays")
             Toggle(isOn: $settings.holidayOptions.assumptionDay) {
                 Text("Mariä Himmelfahrt")
                 Text("Feiertag am Arbeitsort (Bayern)").font(.caption).foregroundStyle(Theme.secondaryText)

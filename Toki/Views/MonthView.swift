@@ -141,6 +141,9 @@ struct DayRow: View {
     /// "Kein Eintrag" badge.
     private var missingDebit: Int? { store.missingDebit(day) }
 
+    private var documented: Bool { store.settings.compliance?.documents(day.date) == true }
+    private var isMissing: Bool { day.entries.isEmpty && findings.contains { $0.code == .missingRecord } }
+
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
@@ -152,12 +155,14 @@ struct DayRow: View {
             .frame(width: 52, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 2) {
-                if day.entries.isEmpty {
+                if isMissing {
+                    Text("Kein Eintrag").foregroundStyle(Theme.negativeText)
+                    Text("Arbeitstag ohne Erfassung – nachtragen").font(.caption).foregroundStyle(Theme.secondaryText)
+                } else if day.entries.isEmpty {
                     Text(day.credit == nil ? "–" : "Kein Eintrag").foregroundStyle(Theme.secondaryText)
                 }
                 ForEach(day.entries) { entry in
-                    EntrySummary(entry: entry, documented: store.settings.compliance?.documents(day.date) == true,
-                                 date: day.date)
+                    EntrySummary(entry: entry, documented: documented, date: day.date)
                 }
                 if let credit = day.credit {
                     let text = credit.note.isEmpty ? String(localized: "Urlaubstag-Gutschrift") : credit.note
@@ -179,19 +184,19 @@ struct DayRow: View {
             let account = store.account(day)
             let overtime = account.deltaSeconds
             if let missingDebit {
-                Text(HoursFormat.signed(missingDebit))
+                Text(Hours.signed(missingDebit, clock: documented))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(Theme.overtimeColor(missingDebit))
             } else if isStored && (account.creditSeconds > 0 || overtime != 0) {
                 let hours = ActualHours([account])
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(HoursFormat.plain(hours.actualSeconds)).font(.subheadline.monospacedDigit())
+                    Text(Hours.plain(hours.actualSeconds, clock: documented)).font(.subheadline.monospacedDigit())
                     if let legalWork = hours.legalWorkCaptionSeconds {
-                        Text("ArbZG \(HoursFormat.plain(legalWork))")
+                        Text("ArbZG \(Hours.plain(legalWork, clock: documented))")
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(Theme.secondaryText)
                     }
-                    Text(HoursFormat.signed(overtime))
+                    Text(Hours.signed(overtime, clock: documented))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(Theme.overtimeColor(overtime))
                 }
@@ -202,131 +207,54 @@ struct DayRow: View {
     }
 }
 
-struct EntrySummary: View {
-    @Environment(AppStore.self) private var store
-    let entry: TimeEntry
-    /// Documented days use the documentation mode's names ("Ausgleichstag").
-    var documented = false
-    /// The entry's day; on documented days times outside the home zone then show their zones.
-    var date: LocalDate? = nil
-
-    /// "12:00 GST–19:30 MESZ" like the statement, nil for times in the home zone.
-    private var zonedSpan: String? {
-        guard documented, let date else { return nil }
-        return StatementTimes.span(of: entry, on: date, homeZone: store.homeZone)
-    }
-
-    var body: some View {
-        if entry.kind.hasTimes, let start = entry.startSeconds {
-            HStack(spacing: 6) {
-                if entry.isUnconfirmedAutomatic {
-                    if entry.origin?.source == .template {
-                        Image(systemName: "calendar.badge.clock").font(.caption2).foregroundStyle(Theme.accent)
-                            .accessibilityLabel("Vorschlag aus dem Wochenplan")
-                    } else {
-                        Image(systemName: "location.fill").font(.caption2).foregroundStyle(Theme.accent)
-                            .accessibilityLabel("Automatisch per Ort")
-                    }
-                }
-                if let end = entry.endSeconds {
-                    Text(zonedSpan ?? "\(HoursFormat.clock(start))–\(HoursFormat.clock(end))")
-                        .font(.subheadline.monospacedDigit())
-                } else if entry.isRunning {
-                    Text("läuft seit \(HoursFormat.clock(start))").font(.subheadline.monospacedDigit())
-                        .foregroundStyle(Theme.positiveText)
-                } else {
-                    Text("\(HoursFormat.clock(start))–?").font(.subheadline.monospacedDigit())
-                }
-                if entry.breakSeconds > 0 {
-                    Text("Pause \(HoursFormat.plain(entry.breakSeconds))")
-                        .font(.caption).foregroundStyle(Theme.secondaryText)
-                }
-                if let category = store.category(entry.categoryID) {
-                    CategoryBadge(category: category)
-                }
-            }
-            if entry.kind == .separateTime {
-                Text("\(HoursFormat.plain(entry.durationSeconds)) getrennt")
-                    .font(.caption).foregroundStyle(Theme.secondaryText)
-            }
-            if entry.isUnconfirmedAutomatic, let reasons = entry.origin?.uncertain, !reasons.isEmpty {
-                Label("Unsicher: \(reasons.map(\.localizedName).joined(separator: ", "))",
-                      systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption)
-                    .foregroundStyle(Theme.weekend)
-                    .accessibilityIdentifier("uncertain")
-            }
-            if !entry.note.isEmpty {
-                Text(entry.note).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
-            }
-        } else {
-            let kindName = entry.kind.name(documented: documented)
-            let name = entry.dayFraction == 0.5 ? "½ \(kindName)" : kindName
-            Label(entry.note.isEmpty ? name : "\(name) · \(entry.note)",
-                  systemImage: entry.kind.symbol)
-                .font(.subheadline)
-                .lineLimit(1)
-        }
-    }
-}
-
 struct MonthSummaryCard: View {
     @Environment(AppStore.self) private var store
     let month: LocalDate
+    /// Legal work per Werktag over the last 24 weeks, while the documentation mode is on.
+    @State private var average: Int?
 
     var body: some View {
         let days = store.days(in: month)
         let monthOvertime = store.overtimeSum(days)
         let today = LocalDate.today()
+        // With the mode on, hours show as clock values and the account sits next to the
+        // 24-week average (the vacation balance stays in the Urlaub tab).
+        let mode = store.settings.compliance?.isOn == true
         VStack(spacing: 8) {
             HStack {
-                StatTile(hours: store.actualHours(days), title: "Ist Monat")
-                StatTile(title: "Überstunden Monat", value: HoursFormat.signed(monthOvertime),
+                StatTile(hours: store.actualHours(days), title: "Ist Monat", clock: mode)
+                StatTile(title: "Überstunden Monat", value: Hours.signed(monthOvertime, clock: mode),
                          color: Theme.overtimeColor(monthOvertime))
             }
             HStack {
-                StatTile(title: "Überstundenkonto", value: HoursFormat.signed(store.overtimeTotal),
-                         color: Theme.overtimeColor(store.overtimeTotal))
-                StatTile(title: "Resturlaub heute", value: "\(HoursFormat.days(store.vacationBalance(on: today))) d")
+                if mode {
+                    StatTile(title: "Zeitkonto", value: StatementFormat.signed(store.overtimeTotal),
+                             color: Theme.overtimeColor(store.overtimeTotal))
+                    StatTile(title: "Ø 24 Wochen (ArbZG)", value: average.map(Hours.text) ?? "–")
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("average24Weeks")
+                } else {
+                    StatTile(title: "Überstundenkonto", value: HoursFormat.signed(store.overtimeTotal),
+                             color: Theme.overtimeColor(store.overtimeTotal))
+                    StatTile(title: "Resturlaub heute", value: "\(HoursFormat.days(store.vacationBalance(on: today))) d")
+                }
             }
         }
+        .task(id: store.revision) { await refreshAverage() }
         .padding(12)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
         .padding(.horizontal, 12)
         .padding(.bottom, 4)
     }
-}
 
-/// At most one badge for the most serious finding of a day, plus a grey chip for a late record.
-private struct FindingBadges: View {
-    @Environment(AppStore.self) private var store
-    let date: LocalDate
-    let day: DayRecord
-    let findings: [Finding]
-
-    var body: some View {
-        HStack(spacing: 6) {
-            if let violation = findings.first(where: { $0.severity == .violation }) {
-                badge(FindingBadge(text: violation.code.shortLabel, severity: .violation))
-            } else if let warning = findings.first(where: { $0.severity == .warning && $0.code != .missingRecord }) {
-                badge(FindingBadge(text: warning.code.shortLabel, severity: .warning))
-            } else if findings.contains(where: { $0.code == .missingRecord }) {
-                badge(FindingBadge(text: FindingCode.missingRecord.shortLabel, color: Theme.secondaryText, filled: false))
-            }
-            if findings.contains(where: { $0.code == .lateEntry }), let recorded = lastRecorded {
-                FindingBadge(text: String(localized: "nachgetragen \(recorded.formatted(.dateTime.day().month(.defaultDigits)))"),
-                             color: Theme.secondaryText, filled: false)
-                    .accessibilityIdentifier("dayLate-\(date.iso)")
-            }
-        }
-    }
-
-    private func badge(_ view: FindingBadge) -> some View {
-        view.accessibilityIdentifier("dayBadge-\(date.iso)")
-    }
-
-    /// The home-zone day of the latest recording, as the check and the statement remark count it.
-    private var lastRecorded: Date? {
-        day.entries.compactMap { $0.details?.recordedAt }.max().map { LocalDate(date: $0, calendar: store.homeCalendar).date() }
+    private func refreshAverage() async {
+        guard store.settings.compliance?.isOn == true else { average = nil; return }
+        let days = store.days, settings = store.settings
+        let found = await Task.detached(priority: .utility) {
+            ComplianceCheck.average24Weeks(through: .today(), days: days, settings: settings,
+                                           homeZone: settings.homeZone, now: Date())
+        }.value
+        guard !Task.isCancelled else { return }
+        average = found
     }
 }

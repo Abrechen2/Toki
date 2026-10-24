@@ -55,9 +55,11 @@ struct DayEditorView: View {
                         summary(record)
                         entriesSection(record)
                     }
-                    creditSection
-                    correctionSection
-                    targetSection
+                    // Documented days show only summary, findings, timeline and checks; the legacy
+                    // sections stay for days that already use them.
+                    if !documented || record.credit != nil { creditSection }
+                    if !documented || record.vacationCorrection != nil { correctionSection }
+                    if !documented || record.adjustmentSeconds != 0 { targetSection }
                 }
             }
             .compactTitle(DateText.title(date),

@@ -107,6 +107,21 @@ extension UncertainReason {
     }
 }
 
+/// Hours as the documentation mode shows them: clock values ("8:15", "+2:45", as in the
+/// statement); elsewhere the legacy "8h 15m".
+enum Hours {
+    static func plain(_ seconds: Int, clock: Bool) -> String {
+        clock ? StatementFormat.hours(seconds) : HoursFormat.plain(seconds)
+    }
+
+    static func signed(_ seconds: Int, clock: Bool) -> String {
+        clock ? StatementFormat.signed(seconds) : HoursFormat.signed(seconds)
+    }
+
+    /// "11:00 h" inside a sentence.
+    static func text(_ seconds: Int) -> String { "\(StatementFormat.hours(seconds)) h" }
+}
+
 enum DateText {
     static func weekdayShort(_ date: LocalDate) -> String {
         date.date().formatted(.dateTime.weekday(.abbreviated))
@@ -156,9 +171,9 @@ struct StatTile: View {
 
 extension StatTile {
     /// "Ist": the credit the balance is computed from, the ArbZG working time below where it differs.
-    init(hours: ActualHours, title: LocalizedStringKey) {
-        self.init(title: title, value: HoursFormat.plain(hours.actualSeconds),
-                  caption: hours.legalWorkCaptionSeconds.map { String(localized: "ArbZG \(HoursFormat.plain($0))") })
+    init(hours: ActualHours, title: LocalizedStringKey, clock: Bool = false) {
+        self.init(title: title, value: Hours.plain(hours.actualSeconds, clock: clock),
+                  caption: hours.legalWorkCaptionSeconds.map { String(localized: "ArbZG \(Hours.plain($0, clock: clock))") })
     }
 }
 

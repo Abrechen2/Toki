@@ -92,7 +92,7 @@ struct FindingsCard: View {
     private func travelCard(_ finding: Finding) -> some View {
         CardFrame(severity: .warning) {
             title(legalWorkSeconds > 36_000
-                  ? String(localized: "\(HoursFormat.plain(legalWorkSeconds)) Arbeit – über 10 h")
+                  ? String(localized: "\(Hours.text(legalWorkSeconds)) Arbeit – über 10 h")
                   : String(localized: "Bitte prüfen"), .warning)
             Text(finding.code.localizedTitle(finding))
                 .font(.subheadline)
