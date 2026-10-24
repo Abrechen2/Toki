@@ -43,7 +43,9 @@ final class ComplianceWalkthroughUITests: XCTestCase {
 
         app = launch(mode: true)
         shot(app, "01-mode-october")
-        note("mode account=\(tile(app, "Überstundenkonto")) vacation=\(tile(app, "Resturlaub heute"))")
+        // With the mode on the card shows Zeitkonto and the 24-week average (vacation stays in its tab).
+        note("mode account=\(tile(app, "Zeitkonto")) average=\(label(app.descendants(matching: .any)["average24Weeks"])) title=\(label(app.staticTexts["monthTitle"]))")
+        XCTAssertTrue(app.staticTexts["monthTitle"].exists, "month title next to the ArbZG badge")
         showMonth(app, back: 1)
         shot(app, "01-mode-september")
         note("mode september monthOvertime=\(tile(app, "Überstunden Monat")) actual=\(tile(app, "Ist Monat"))")
@@ -100,7 +102,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
                     if stepper.exists { stepper.buttons.element(boundBy: 0).tap() }
                 }
                 shot(app, "02-schedule-change-38h")
-                note("schedule change weekly=\(shows(app, "38h 00m") ? "38h 00m" : "not 38h")")
+                note("schedule change weekly=\(shows(app, "38:00") ? "38:00" : "not 38:00")")
                 back(app)
                 shot(app, "02-schedule-changes-list")
             }
@@ -197,7 +199,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
         shot(app, "05-long-day-month")
         let badge = app.descendants(matching: .any)["dayBadge-\(longDay)"]
         note("long day badge=\(badge.waitForExistence(timeout: 5) ? badge.label : "none") late=\(label(app.descendants(matching: .any)["dayLate-\(longDay)"]))")
-        XCTAssertEqual(badge.label, "Verstoß")
+        XCTAssertEqual(badge.label, "über 10 h")
     }
 
     private func travelDayScenario(_ app: XCUIApplication) {
@@ -210,8 +212,8 @@ final class ComplianceWalkthroughUITests: XCTestCase {
         shot(app, "06-travel-day")
         let legal = label(app.staticTexts["dayLegalWork"]), credit = label(app.staticTexts["dayCredit"])
         note("travel day legal=\(legal) credit=\(credit)")
-        XCTAssertEqual(legal, "5h 15m")
-        XCTAssertEqual(credit, "14h 45m")
+        XCTAssertEqual(legal, "5:15")
+        XCTAssertEqual(credit, "14:45")
         app.swipeUp()
         shot(app, "06-travel-day-2")
         app.swipeUp()
@@ -269,6 +271,8 @@ final class ComplianceWalkthroughUITests: XCTestCase {
             XCTAssertTrue(waitFor { FileManager.default.fileExists(atPath: pdf.path) }, "PDF v1 exported")
         }
         shot(app, "08-close-v1")
+        // The warning sits above the steps; scroll back up before reading it.
+        scrollToTop(app)
         note("statement=\(label(app.staticTexts["statementVersion"])) archive=\(label(app.staticTexts["archiveWarning"]))")
         app.swipeUp()
         shot(app, "08-close-v1-2")
@@ -329,7 +333,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
         addBlock(app, kind: nil, start: (7, 0), startZone: nil, end: (19, 30), endZone: nil)
         save(app)
         showMonth(app, back: 0)
-        note("before off account=\(tile(app, "Überstundenkonto")) vacation=\(tile(app, "Resturlaub heute"))")
+        note("before off account=\(tile(app, "Zeitkonto")) average=\(label(app.descendants(matching: .any)["average24Weeks"]))")
 
         app.tabBars.buttons["Mehr"].tap()
         guard tap(app.buttons["editJob"]) else { return }
