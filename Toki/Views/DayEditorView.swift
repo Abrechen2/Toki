@@ -25,6 +25,9 @@ struct DayEditorView: View {
     /// ArbZG check of the day as it would be saved, recomputed (debounced) when the preview changes.
     @State private var check = DayCheckResult()
     @State private var findingsLoaded = false
+    /// The day as it was when the editor opened: decides which legacy sections a documented day shows,
+    /// so a section does not vanish while its value is stepped to zero.
+    @State private var opened: DayRecord?
 
     var body: some View {
         NavigationStack {
@@ -57,9 +60,9 @@ struct DayEditorView: View {
                     }
                     // Documented days show only summary, findings, timeline and checks; the legacy
                     // sections stay for days that already use them.
-                    if !documented || record.credit != nil { creditSection }
-                    if !documented || record.vacationCorrection != nil { correctionSection }
-                    if !documented || record.adjustmentSeconds != 0 { targetSection }
+                    if !documented || opened?.credit != nil { creditSection }
+                    if !documented || opened?.vacationCorrection != nil { correctionSection }
+                    if !documented || opened?.adjustmentSeconds ?? 0 != 0 { targetSection }
                 }
             }
             .compactTitle(DateText.title(date),
@@ -369,6 +372,7 @@ struct DayEditorView: View {
         guard record == nil else { return }
         let day = store.day(date)
         record = day
+        opened = day
         creditOn = day.credit != nil
         creditDays = day.credit?.days ?? 1
         correctionDays = day.vacationCorrection?.days ?? 0
