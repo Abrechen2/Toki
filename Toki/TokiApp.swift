@@ -189,6 +189,8 @@ struct RootView: View {
             guard !Task.isCancelled else { return }
             autoBackup.backup(store.snapshot)
         }
+        // Reminders for open replacement-rest deadlines follow every saved change.
+        .task(id: store.revision) { await Reminders.refresh(store) }
         // Any change of the office (editor, restore, switching off) reconfigures monitoring.
         .onChange(of: store.settings.office) { _, office in location.apply(office) }
         .onChange(of: scenePhase) { _, phase in

@@ -4550,6 +4550,156 @@
           }
         }
       }
+    },
+    "Eintragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Book"
+          }
+        }
+      }
+    },
+    "Für welchen Einsatz?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For which assignment?"
+          }
+        }
+      }
+    },
+    "Gesetzliche Frist: 2 bzw. 8 Wochen, der Einsatztag zählt mit (§ 11 Abs. 3). Letzter Termin ist immer ein Werktag.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statutory deadline: 2 or 8 weeks, the day of the assignment counts (§ 11 (3)). The last date is always a working day."
+          }
+        }
+      }
+    },
+    "Keine offenen Ersatzruhetage. Sie entstehen durch Arbeit an einem Sonntag oder gesetzlichen Feiertag.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No open replacement rest days. They arise from work on a Sunday or a public holiday."
+          }
+        }
+      }
+    },
+    "Feiertagsarbeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holiday work"
+          }
+        }
+      }
+    },
+    "Sonntagsarbeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunday work"
+          }
+        }
+      }
+    },
+    "Grundlage: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basis: %@"
+          }
+        }
+      }
+    },
+    "fällig bis %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "due by %@ %@"
+          }
+        }
+      }
+    },
+    "Zusammenhängend frei": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uninterrupted free time"
+          }
+        }
+      }
+    },
+    "Danach offen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open afterwards"
+          }
+        }
+      }
+    },
+    "Dieser Tag erfüllt die Pflicht nicht: nach der Frist, ein Sonntag oder Feiertag, oder es wurde gearbeitet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day does not fulfil the obligation: after the deadline, a Sunday or holiday, or work was recorded."
+          }
+        }
+      }
+    },
+    "1 Ersatzruhetag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 replacement rest day"
+          }
+        }
+      }
+    },
+    "%lld Ersatzruhetage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld replacement rest days"
+          }
+        }
+      }
+    },
+    "Freie Sonntage %@: %lld (mindestens %lld)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free Sundays %@: %lld (at least %lld)"
+          }
+        }
+      }
+    },
+    "Ersatzruhetag für den %@ bis %@ nehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take the replacement rest day for %@ by %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

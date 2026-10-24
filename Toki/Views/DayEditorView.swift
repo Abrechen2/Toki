@@ -20,6 +20,7 @@ struct DayEditorView: View {
     @State private var quickEntry = TimeEntry(kind: .work)
     @State private var addingBreak = false
     @State private var splittingTravel = false
+    @State private var choosingRest = false
     @FocusState private var findingsFocus: FindingsField?
 
     var body: some View {
@@ -27,6 +28,9 @@ struct DayEditorView: View {
             Form {
                 if let record {
                     if documented {
+                        if record.entries.isEmpty {
+                            DocumentedQuickSection(date: date, finish: { dismiss() }, chooseRest: { choosingRest = true })
+                        }
                         DocumentedSummarySection(record: previewRecord(record))
                         findingsCard(record)
                         TimelineSection(record: recordBinding(record), edit: { editing = EntryEditing(entry: $0, isNew: false) },
@@ -75,6 +79,9 @@ struct DayEditorView: View {
                 if let record {
                     TravelSplitView(record: record) { self.record = $0 }
                 }
+            }
+            .sheet(isPresented: $choosingRest) {
+                ReplacementRestSheet(date: date) { dismiss() }
             }
             .onAppear(perform: load)
         }
