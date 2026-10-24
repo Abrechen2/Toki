@@ -7,8 +7,11 @@ extension StatementPDFWriter {
     static let footerText = "Erfasst in Toki; nachträglich erfasste Tage sind in der Bemerkung markiert. "
         + "Zeiten in Ortszeit. Arbeitszeit nach ArbZG und Zeitkonto-Gutschrift werden getrennt ausgewiesen."
 
+    /// The footer; it names the retention when the statements are kept in the backup folder.
+    var footerLine: String { Self.footerText + (statement.rules.archiveStatements ? " Aufbewahrung dauerhaft." : "") }
+
     private var footerAttributes: [NSAttributedString.Key: Any] { Style.attributes(Style.font(8.5), color: Style.faint) }
-    private var footerHeight: CGFloat { Style.height(Self.footerText, footerAttributes, width: Style.contentWidth) }
+    private var footerHeight: CGFloat { Style.height(footerLine, footerAttributes, width: Style.contentWidth) }
     /// Lowest y the content after the table may reach.
     private var contentBottom: CGFloat { Style.bottom - footerHeight - Style.gap }
     private var columnGap: CGFloat { 28 * Style.scale }
@@ -19,7 +22,6 @@ extension StatementPDFWriter {
         let previous = StatementReport.monthName(statement.month.addingMonths(-1))
         let month = StatementReport.monthName(statement.month)
         let other = totals.other < 0 ? StatementFormat.signed(totals.other) : StatementFormat.hours(totals.other)
-        let violations = statement.violationDates
         let open = statement.openObligations ?? []
         return [
             ("Soll \(statement.monthTitle)", StatementFormat.hours(totals.target), false),
@@ -32,9 +34,7 @@ extension StatementPDFWriter {
              false),
             ("Offene Ersatzruhetage",
              open.isEmpty ? "keine" : "\(open.count): \(StatementReport.obligationsText(open))", false),
-            ("Überschreitungen ArbZG",
-             violations.isEmpty ? "keine" : "\(violations.count) (\(violations.map(Self.dayMonth).joined(separator: ", ")))",
-             false),
+            ("Überschreitungen ArbZG", StatementReport.violationsText(statement), false),
             (statement.revision > 1 ? "Korrekturen gegenüber Version \(statement.revision - 1)" : "Korrekturen nach Erstellung",
              corrections.isEmpty ? "keine" : "\(corrections.count), siehe unten", false),
         ]
@@ -156,7 +156,7 @@ extension StatementPDFWriter {
     }
 
     func footer() {
-        Style.draw(Self.footerText, footerAttributes, at: CGPoint(x: Style.marginX, y: Style.bottom - footerHeight),
+        Style.draw(footerLine, footerAttributes, at: CGPoint(x: Style.marginX, y: Style.bottom - footerHeight),
                    width: Style.contentWidth)
     }
 }

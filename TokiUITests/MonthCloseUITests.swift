@@ -34,6 +34,8 @@ final class MonthCloseUITests: XCTestCase {
         }
         XCTAssertTrue(text.contains("Arbeitszeitnachweis"))
         XCTAssertTrue(text.contains("Monatsübersicht"))
+        XCTAssertTrue(text.contains("Aufbewahrung"), "retention named in the footer")
+        XCTAssertTrue(reveal(app.buttons["shareStatement"], in: app), "PDF share button under the steps")
         let archived = backup.appendingPathComponent("Nachweise/Toki-Nachweis-\(Self.lastMonthKey)-v1.pdf")
         XCTAssertTrue(waitForFile(archived), "statement archived in the backup folder")
         XCTAssertEqual(app.staticTexts["statementVersion"].label, "Version 1")

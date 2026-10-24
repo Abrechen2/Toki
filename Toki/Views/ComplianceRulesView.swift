@@ -105,6 +105,17 @@ struct ComplianceRulesView: View {
 
     private var closeSection: some View {
         Section("Monatsabschluss") {
+            LabeledContent("Name (für den Nachweis)") {
+                TextField("Vor- und Nachname", text: field(\.employeeName))
+                    .multilineTextAlignment(.trailing)
+                    .textContentType(.name)
+                    .accessibilityIdentifier("employeeName")
+            }
+            LabeledContent("Arbeitgeber") {
+                TextField("optional", text: field(\.employerName))
+                    .multilineTextAlignment(.trailing)
+                    .accessibilityIdentifier("employerName")
+            }
             Stepper(value: field(\.reminderDay), in: 1...28) {
                 LabeledContent("Erinnerung bis zum", value: String(localized: "\(rules.wrappedValue.reminderDay). des Folgemonats"))
             }

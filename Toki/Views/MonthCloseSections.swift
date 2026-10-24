@@ -19,8 +19,17 @@ struct MonthCloseSummary: View {
             Text("Arbeit \(StatementFormat.hours(totals.legalWork)) · Reise passiv \(StatementFormat.hours(totals.travel)) · Mindestgutschrift \(totals.other < 0 ? StatementFormat.signed(totals.other) : StatementFormat.hours(totals.other))")
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)
-            LabeledContent("Zeitkonto", value: "\(StatementFormat.signed(statement.openingBalanceSeconds)) → \(StatementFormat.signed(statement.closingBalanceSeconds))")
-                .accessibilityIdentifier("closeAccount")
+            LabeledContent("Zeitkonto") {
+                HStack(spacing: 4) {
+                    Text("\(StatementFormat.signed(statement.openingBalanceSeconds)) →")
+                    Text(StatementFormat.signed(statement.closingBalanceSeconds))
+                        .fontWeight(.semibold)
+                        .foregroundStyle(statement.closingBalanceSeconds < 0 ? Theme.negativeText : Theme.positiveText)
+                }
+                .monospacedDigit()
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("closeAccount")
         } header: {
             if case .overdue(_, let since)? = status {
                 Text("\(DateText.monthYear(statement.month)) · überfällig seit \(DateText.dayMonth(since))")
@@ -39,10 +48,10 @@ struct MonthCloseCheck: View {
 
     var body: some View {
         Section("Prüfung ArbZG") {
-            let violations = statement.violationDates
+            let violations = statement.violations
             if !violations.isEmpty {
                 row(violations.count == 1 ? String(localized: "1 Verstoß") : String(localized: "\(violations.count) Verstöße"),
-                    violations.map(DateText.dayMonth).joined(separator: ", "), Severity.violation.badgeFill, .white)
+                    violations.map(Self.line).joined(separator: "\n"), Severity.violation.badgeFill, .white)
             }
             let open = statement.openObligations ?? []
             if !open.isEmpty {
@@ -54,6 +63,16 @@ struct MonthCloseCheck: View {
         }
     }
 
+    /// "10.05. Kunde · begründet, Arbeitgeber informiert"; date and place only for statements
+    /// frozen before the status was kept.
+    static func line(_ violation: StatementViolation) -> String {
+        let day = [DateText.dayMonth(violation.date), violation.place].filter { !$0.isEmpty }.joined(separator: " ")
+        guard let review = violation.review else { return day }
+        var status = [review.reasoned ? String(localized: "begründet") : String(localized: "ohne Begründung")]
+        if review.informed { status.append(String(localized: "Arbeitgeber informiert")) }
+        return "\(day) · \(status.joined(separator: ", "))"
+    }
+
     private func row(_ badge: String, _ text: String, _ fill: Color, _ textColor: Color) -> some View {
         HStack(spacing: 10) {
             Text(badge)
@@ -62,7 +81,7 @@ struct MonthCloseCheck: View {
                 .padding(.vertical, 2)
                 .background(fill, in: RoundedRectangle(cornerRadius: 8))
                 .foregroundStyle(textColor)
-            Text(text).font(.subheadline)
+            Text(text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }

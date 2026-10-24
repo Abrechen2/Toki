@@ -53,7 +53,7 @@ final class StatementReportTests: XCTestCase {
         let twelfth = try XCTUnwrap(row(report, 12))
         XCTAssertEqual(twelfth.times.split(separator: "\n").count, 3, twelfth.times)
         XCTAssertTrue(twelfth.times.hasPrefix("08:00–12:00 "), twelfth.times)
-        XCTAssertTrue(twelfth.times.hasSuffix("\n19:45–21:00"), twelfth.times)
+        XCTAssertTrue(twelfth.times.hasSuffix("\n19:45–21:00 · Kunde"), twelfth.times)
 
         XCTAssertEqual(row(report, 3)?.times, "07:45–16:30")
         XCTAssertEqual(row(report, 3)?.check, "ok")

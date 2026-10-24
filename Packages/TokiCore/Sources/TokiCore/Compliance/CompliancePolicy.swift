@@ -39,6 +39,10 @@ public struct ComplianceRules: Codable, Hashable, Sendable {
     public var recipient = ""
     public var signatureFields = true
     public var archiveStatements = true
+    /// Named in the statement header ("Mitarbeiter: …"); empty = not named.
+    public var employeeName = ""
+    /// Optional, named next to the employee ("Arbeitgeber: …").
+    public var employerName = ""
 
     public init() {}
 
@@ -51,6 +55,7 @@ public struct ComplianceRules: Codable, Hashable, Sendable {
         case travelCredit, businessMealsCount, weekendMinimumSeconds, holidaySurchargePercent, restDayDebitsTarget
         case upperLimitSeconds, lowerLimitSeconds, askForTravel, autoBreakStartSeconds, locationSpan
         case visitRetentionDays, reminderDay, recipient, signatureFields, archiveStatements
+        case employeeName, employerName
     }
 
     /// Fields added later decode with their neutral defaults.
@@ -71,6 +76,8 @@ public struct ComplianceRules: Codable, Hashable, Sendable {
         recipient = try c.decodeIfPresent(String.self, forKey: .recipient) ?? ""
         signatureFields = try c.decodeIfPresent(Bool.self, forKey: .signatureFields) ?? true
         archiveStatements = try c.decodeIfPresent(Bool.self, forKey: .archiveStatements) ?? true
+        employeeName = try c.decodeIfPresent(String.self, forKey: .employeeName) ?? ""
+        employerName = try c.decodeIfPresent(String.self, forKey: .employerName) ?? ""
     }
 }
 

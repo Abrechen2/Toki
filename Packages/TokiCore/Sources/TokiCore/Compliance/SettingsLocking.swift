@@ -172,6 +172,8 @@ extension ComplianceRules {
         var rules = self
         let neutral = ComplianceRules()
         rules.recipient = neutral.recipient
+        rules.employeeName = neutral.employeeName
+        rules.employerName = neutral.employerName
         rules.signatureFields = neutral.signatureFields
         rules.archiveStatements = neutral.archiveStatements
         rules.reminderDay = neutral.reminderDay

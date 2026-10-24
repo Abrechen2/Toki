@@ -14,7 +14,7 @@ final class DesignShotsUITests: XCTestCase {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
-        app.launchEnvironment = ["TOKI_DESIGN_DEMO": "1"]
+        app.launchEnvironment = ["TOKI_DESIGN_DEMO": "1", "TOKI_EXPORT_DIR": dir.path]
         app.launch()
     }
 

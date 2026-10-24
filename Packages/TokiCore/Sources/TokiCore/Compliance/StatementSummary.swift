@@ -48,6 +48,25 @@ extension MonthStatement {
     /// Day of the reminder and the deadline of the close: `reminderDay` of the following month.
     public var dueDate: LocalDate { StatementReport.dueDate(month: month, reminderDay: rules.reminderDay) }
 
+    /// The days with a violation, with place and review status, oldest first.
+    public var violations: [StatementViolation] {
+        rows.filter { $0.style == .violation }.map { row in
+            let place = row.place.components(separatedBy: "\n")[0]
+            return StatementViolation(date: row.date, place: place == "–" ? "" : place, review: row.violationReview)
+        }
+    }
+
+    /// The persons of the header without their labels ("Erika Muster · Beispiel GmbH"), or the job
+    /// for statements without names; for the head of the following pages.
+    public var headerPersons: String {
+        headerJobName.components(separatedBy: " · ").map { part in
+            for label in ["Mitarbeiter: ", "Arbeitgeber: "] where part.hasPrefix(label) {
+                return String(part.dropFirst(label.count))
+            }
+            return part
+        }.joined(separator: " · ")
+    }
+
     /// Days with a violation, oldest first.
     public var violationDates: [LocalDate] { rows.filter { $0.style == .violation }.map(\.date) }
 

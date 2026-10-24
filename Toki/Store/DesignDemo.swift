@@ -27,6 +27,8 @@ enum DesignDemo {
         var rules = ComplianceRules()
         rules.weekendMinimumSeconds = t(8, 15)
         rules.autoBreakStartSeconds = t(12)
+        rules.employeeName = "Erika Muster"
+        rules.employerName = "Beispiel GmbH"
         settings.compliance = CompliancePolicy(
             versions: [PolicyVersion(documentationFrom: monday, accountRulesFrom: monday, rules: rules)],
             openingBalance: OpeningBalance(date: monday.adding(days: -1), seconds: t(40)),

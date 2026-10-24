@@ -71,6 +71,16 @@
         }
       }
     },
+    "%@ →": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ →"
+          }
+        }
+      }
+    },
     "%@–%@": {
       "localizations": {
         "en": {
@@ -341,6 +351,16 @@
         }
       }
     },
+    "Arbeitgeber": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Employer"
+          }
+        }
+      }
+    },
     "Arbeitstag": {
       "localizations": {
         "en": {
@@ -481,6 +501,16 @@
         }
       }
     },
+    "begründet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reason given"
+          }
+        }
+      }
+    },
     "Beim Verwenden": {
       "localizations": {
         "en": {
@@ -527,6 +557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Office"
+          }
+        }
+      }
+    },
+    "CSV": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CSV"
           }
         }
       }
@@ -1571,6 +1611,16 @@
         }
       }
     },
+    "Name (für den Nachweis)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name (for the record)"
+          }
+        }
+      }
+    },
     "Name, z. B. Schweiz": {
       "localizations": {
         "en": {
@@ -1711,12 +1761,32 @@
         }
       }
     },
+    "ohne Begründung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no reason given"
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "optional": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "optional"
           }
         }
       }
@@ -2457,6 +2527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "From–to"
+          }
+        }
+      }
+    },
+    "Vor- und Nachname": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First and last name"
           }
         }
       }
@@ -5077,16 +5157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Share PDF"
-          }
-        }
-      }
-    },
-    "CSV teilen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share CSV"
           }
         }
       }

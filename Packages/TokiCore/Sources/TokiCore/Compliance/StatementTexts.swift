@@ -60,8 +60,12 @@ struct StatementCheck {
 
     var isViolation: Bool { !violations.isEmpty || missedRest }
 
-    /// `legalWork` nil = no timed entries that day.
-    func text(legalWork: Int?, isReplacementRest: Bool) -> String {
+    /// Rest before a day that is named on an ok row ("ok; Ruhezeit 12:30 h"): below 13 hours.
+    static let shortRestSeconds = 13 * 3600
+
+    /// `legalWork` nil = no timed entries that day; `restBefore` the rest since the previous
+    /// working day.
+    func text(legalWork: Int?, isReplacementRest: Bool, restBefore: Int? = nil) -> String {
         var head: String?
         if !violations.isEmpty {
             head = "Verstoß: " + Self.list(violations.map { violationText($0, legalWork: legalWork ?? 0) })
@@ -78,6 +82,9 @@ struct StatementCheck {
                 head = "ok (Samstag: kein Ersatzruhetag)"
             } else {
                 head = legalWork > ComplianceCheck.nineHours ? "ok (über 9 h: 45 min Pause)" : "ok"
+            }
+            if let restBefore, restBefore < Self.shortRestSeconds, head?.hasPrefix("ok") == true {
+                head! += "; Ruhezeit \(StatementFormat.hours(restBefore)) h"
             }
         }
         let notes = findings.compactMap(noteText)

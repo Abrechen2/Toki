@@ -30,6 +30,7 @@ struct MonthCloseView: View {
                 MonthCloseCheck(statement: shown)
             }
             steps
+            shareButtons
             if let latest, changed, let draft { pendingChanges(latest, draft) }
             if let latest, latest.revision > 1 { correctionsSection(latest) }
             changeLog
@@ -153,14 +154,32 @@ struct MonthCloseView: View {
             }
             .disabled(latest != nil && !changed)
             .accessibilityIdentifier("createStatement")
-            if let files {
-                ShareLink(item: files.pdf) { Label("PDF teilen", systemImage: "square.and.arrow.up") }
-                    .accessibilityIdentifier("shareStatement")
-                ShareLink(item: files.csv) { Label("CSV teilen", systemImage: "tablecells") }
-                    .accessibilityIdentifier("shareStatementCSV")
-            }
         } footer: {
             if latest != nil && !changed { Text("Keine Änderungen seit der letzten Version.") }
+        }
+    }
+
+    @ViewBuilder private var shareButtons: some View {
+        if let files {
+            Section {
+                HStack(spacing: 10) {
+                    ShareLink(item: files.pdf) {
+                        Text("PDF teilen").font(.headline).frame(maxWidth: .infinity, minHeight: 50)
+                    }
+                    .foregroundStyle(.white)
+                    .background(Theme.accent, in: RoundedRectangle(cornerRadius: 14))
+                    .accessibilityIdentifier("shareStatement")
+                    ShareLink(item: files.csv) {
+                        Text("CSV").frame(maxWidth: .infinity, minHeight: 50)
+                    }
+                    .foregroundStyle(Theme.accent)
+                    .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+                    .accessibilityIdentifier("shareStatementCSV")
+                }
+                .buttonStyle(.plain)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
         }
     }
 

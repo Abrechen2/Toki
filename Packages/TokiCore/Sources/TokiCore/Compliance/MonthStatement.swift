@@ -29,10 +29,13 @@ public struct StatementRow: Codable, Hashable, Sendable {
     /// ArbZG check text, e.g. "ok", "Verstoß: …", "Sonntagsarbeit – Ersatzruhetag bis 22.05.".
     public var check: String
     public var style: RowStyle
+    /// What the user stated about a violation of this day; nil without a violation and in
+    /// statements frozen before it was kept.
+    public var violationReview: ViolationReview?
 
     public init(date: LocalDate, weekday: String, place: String, times: String, breaks: String,
                 legalWork: Int?, travel: Int?, target: Int?, credit: Int?, delta: Int?, kind: String,
-                remark: String, check: String, style: RowStyle) {
+                remark: String, check: String, style: RowStyle, violationReview: ViolationReview? = nil) {
         self.date = date
         self.weekday = weekday
         self.place = place
@@ -47,7 +50,41 @@ public struct StatementRow: Codable, Hashable, Sendable {
         self.remark = remark
         self.check = check
         self.style = style
+        self.violationReview = violationReview
     }
+}
+
+/// Whether a violation was explained: reason given, employer informed, § 14 claimed.
+public struct ViolationReview: Codable, Hashable, Sendable {
+    public var reasoned: Bool
+    public var informed: Bool
+    public var emergency14: Bool
+
+    public init(reasoned: Bool, informed: Bool, emergency14: Bool) {
+        self.reasoned = reasoned
+        self.informed = informed
+        self.emergency14 = emergency14
+    }
+
+    init(_ review: DayReview?) {
+        reasoned = !(review?.reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+        informed = review?.employerInformedOn != nil
+        emergency14 = review?.emergency14 ?? false
+    }
+
+    /// "begründet, Arbeitgeber informiert" / "ohne Begründung" (statement wording).
+    public var german: String {
+        ([reasoned ? "begründet" : "ohne Begründung"] + (informed ? ["Arbeitgeber informiert"] : []))
+            .joined(separator: ", ")
+    }
+}
+
+/// A day with a violation in a statement, for the month close and the overview.
+public struct StatementViolation: Hashable, Sendable {
+    public var date: LocalDate
+    /// First line of the row's place ("" when none was recorded).
+    public var place: String
+    public var review: ViolationReview?
 }
 
 /// A frozen monthly statement: rows, header, rules and totals as they were when it was created.

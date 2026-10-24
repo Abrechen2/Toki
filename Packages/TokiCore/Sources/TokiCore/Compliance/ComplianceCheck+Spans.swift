@@ -6,15 +6,20 @@ extension CheckContext {
     /// Rest between the last legal-work end of the previous working day (up to two days back) and
     /// the first legal-work start of this day, in absolute time; reported on the later day.
     func restFinding(_ day: WorkDay) -> Finding? {
+        guard let rest = restBefore(day), rest.seconds < ComplianceCheck.restSeconds else { return nil }
+        return Finding(code: .restPeriod, date: day.record.date, seconds: rest.seconds, relatedDate: rest.date)
+    }
+
+    /// Rest since the last legal-work end of the previous working day (up to two days back); nil
+    /// without work, without such a day, or while that day is still running.
+    func restBefore(_ day: WorkDay) -> (seconds: Int, date: LocalDate)? {
         guard let start = day.legal.map(\.interval.start).min() else { return nil }
         for back in 1...2 {
             let date = day.record.date.adding(days: -back)
             let previous = workDay(date)
             if previous.isRunning { return nil }
             guard let end = previous.legal.map(\.interval.end).max() else { continue }
-            let rest = max(0, Int(start.timeIntervalSince(end).rounded()))
-            guard rest < ComplianceCheck.restSeconds else { return nil }
-            return Finding(code: .restPeriod, date: day.record.date, seconds: rest, relatedDate: date)
+            return (max(0, Int(start.timeIntervalSince(end).rounded())), date)
         }
         return nil
     }

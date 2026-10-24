@@ -17,12 +17,20 @@ public enum StatementReport {
         let today = LocalDate(date: now, calendar: calendar)
 
         let index = Dictionary(days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
-        let findings = Dictionary(grouping: ComplianceCheck.period(first...last, days: index, settings: settings,
-                                                                    homeZone: homeZone, now: now), by: \.date)
+        let context = CheckContext(days: index, settings: settings, homeZone: homeZone, now: now)
+        var checked: [Finding] = []
+        var rests: [LocalDate: Int] = [:]
+        var day = first
+        while day <= last {
+            checked += context.findings(for: day)
+            rests[day] = context.restBefore(context.workDay(day))?.seconds
+            day = day.adding(days: 1)
+        }
+        let findings = Dictionary(grouping: checked, by: \.date)
         let obligations = RestObligations.all(days: days, settings: settings, homeZone: homeZone)
         let builder = StatementRowBuilder(
             settings: settings, homeZone: homeZone, today: today, findings: findings,
-            obligations: obligations,
+            obligations: obligations, restBefore: rests,
             holidays: Holidays.dates(year: first.year, region: settings.holidayRegion,
                                      options: settings.holidayOptions))
 
@@ -82,7 +90,7 @@ public enum StatementReport {
         return Set(before.keys).union(after.keys).sorted().compactMap { date in
             switch (before[date], after[date]) {
             case let (old?, new?):
-                let (old, new) = withoutOneSidedLateMark(withCurrentKind(old), new)
+                let (old, new) = withoutOneSidedLateMark(withoutTimeLabels(withCurrentKind(old)), withoutTimeLabels(new))
                 let changed = columns.filter { old[keyPath: $0] != new[keyPath: $0] }
                 return changed.isEmpty ? nil : (date, text(old, changed), text(new, changed))
             case let (old?, nil): return (date, text(old, columns), "")
@@ -93,6 +101,28 @@ public enum StatementReport {
     }
 
     static let lateMarkPrefix = "nachgetragen am "
+
+    /// Statements frozen before the time lines named their kind ("09:15–21:00 · Reise") compare
+    /// only the times, so the labels never show as a correction.
+    private static func withoutTimeLabels(_ row: StatementRow) -> StatementRow {
+        var result = row
+        result.times = row.times.components(separatedBy: "\n")
+            .map { $0.components(separatedBy: StatementTimes.labelSeparator)[0] }
+            .joined(separator: "\n")
+        return result
+    }
+
+    /// "1 (10.05., begründet, Arbeitgeber informiert)" for the overview; statements frozen before
+    /// the status was kept list only the dates ("2 (10.05., 12.05.)"); "keine" without violations.
+    public static func violationsText(_ statement: MonthStatement) -> String {
+        let violations = statement.violations
+        guard !violations.isEmpty else { return "keine" }
+        let withStatus = violations.contains { $0.review != nil }
+        let items = violations.map { violation in
+            StatementFormat.dayMonth(violation.date) + (violation.review.map { ", " + $0.german } ?? "")
+        }
+        return "\(violations.count) (\(items.joined(separator: withStatus ? "; " : ", ")))"
+    }
 
     /// Kind names of older statements, renamed to the app's names and without PDF hyphenation.
     private static let renamedKinds = ["Ausgleich": "Ausgleichstag", "Ersatz-ruhetag": "Ersatzruhetag"]
@@ -138,14 +168,23 @@ public enum StatementReport {
         }
     }
 
-    /// "Arbeitszeitnachweis Mai 2027 · <Job> · Soll Mo–Do 8:15 h, Fr 5:00 h (38:00 h/Woche) ·
-    /// Feiertage Bayern · Anfangssaldo +40:00 h"; "… h am 15.05.2027" when the opening balance is
-    /// set inside or after the month.
+    /// "Arbeitszeitnachweis Mai 2027 · Mitarbeiter: <Name> · Arbeitgeber: <Firma> · Soll Mo–Do 8:15 h,
+    /// Fr 5:00 h (38:00 h/Woche) · Feiertage Bayern · Anfangssaldo +40:00 h"; the job instead of the
+    /// names when neither is set; "… h am 15.05.2027" when the opening balance is set inside or
+    /// after the month.
     static func header(month: LocalDate, settings: Settings, opening: Int, openingDate: LocalDate? = nil) -> String {
         let region = settings.holidayRegion == .nationwide
             ? "Feiertage nur bundesweit" : "Feiertage \(settings.holidayRegion.germanName)"
+        let rules = settings.compliance?.rules(forMonth: month)
+        let persons = [("Mitarbeiter: ", rules?.employeeName ?? ""), ("Arbeitgeber: ", rules?.employerName ?? "")]
+            .compactMap { label, name -> String? in
+                let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                return trimmed.isEmpty ? nil : label + trimmed
+            }
+        let who = persons.isEmpty ? settings.jobName.trimmingCharacters(in: .whitespacesAndNewlines)
+            : persons.joined(separator: " · ")
         return ["Arbeitszeitnachweis \(monthNames[month.month - 1]) \(month.year)",
-                settings.jobName.trimmingCharacters(in: .whitespacesAndNewlines),
+                who,
                 scheduleSummary(settings.schedule(on: month.lastOfMonth)),
                 region,
                 "Anfangssaldo \(StatementFormat.signed(opening)) h" + (openingDate.map { " am \($0.german)" } ?? "")]

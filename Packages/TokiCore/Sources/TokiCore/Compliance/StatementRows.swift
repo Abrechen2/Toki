@@ -7,6 +7,8 @@ struct StatementRowBuilder {
     let today: LocalDate
     let findings: [LocalDate: [Finding]]
     let obligations: [RestObligation]
+    /// Rest before each day's first work (seconds), where a previous working day is close enough.
+    var restBefore: [LocalDate: Int] = [:]
     /// Holidays of the statement's year, valued by German name.
     let holidays: [LocalDate: String]
 
@@ -28,7 +30,8 @@ struct StatementRowBuilder {
         let check = StatementCheck(date: date, review: day.review, findings: findings[date] ?? [],
                                    obligations: obligations, today: today)
         let checkText = check.text(legalWork: timed ? account.legalWorkSeconds : nil,
-                                   isReplacementRest: day.entries.contains { $0.kind == .replacementRest })
+                                   isReplacementRest: day.entries.contains { $0.kind == .replacementRest },
+                                   restBefore: restBefore[date])
 
         let style: RowStyle
         if check.isViolation {
@@ -50,7 +53,8 @@ struct StatementRowBuilder {
             delta: !timed && delta == 0 ? nil : delta,
             kind: kind(day, timed: timed, freeDay: freeDay, scheduled: scheduled, holiday: holiday != nil),
             remark: remark(day, holiday: holiday, scheduled: scheduled),
-            check: checkText, style: style)
+            check: checkText, style: style,
+            violationReview: check.isViolation ? ViolationReview(day.review) : nil)
     }
 
     /// Distinct places joined with " / ", plus a line with the zones that differ from home.
@@ -150,10 +154,16 @@ public enum StatementTimes {
         var endZone: TimeZone
         var endInstant: Date
         var isTravel: Bool
+        /// "Reise", "Geschäftsessen", or the place of the work ("Arbeit" without one).
+        var label: String
     }
 
+    /// Between the times of a line and its label: "09:15–21:00 · Reise".
+    static let labelSeparator = " · "
+
     /// One line per block; touching work/meal blocks in the same zone are joined ("08:00–19:30").
-    /// A zone suffix is added only where the zone is not the home zone.
+    /// A zone suffix is added only where the zone is not the home zone; with several lines each
+    /// names its kind or place ("09:15–21:00 · Reise").
     static func lines(_ blocks: [Block], entries: [UUID: TimeEntry], homeZone: TimeZone) -> String {
         var lines: [Line] = []
         for block in blocks {
@@ -161,6 +171,8 @@ public enum StatementTimes {
             else { continue }
             let zones = zonesOf(entry, homeZone: homeZone)
             let travel = block.activity == .travel
+            let place = entry.details?.place.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let label = travel ? "Reise" : (block.activity == .meal ? "Geschäftsessen" : (place.isEmpty ? "Arbeit" : place))
             if var last = lines.last, !last.isTravel, !travel, last.endInstant == block.interval.start,
                last.endZone.identifier == zones.start.identifier {
                 last.end = HoursFormat.clock(end)
@@ -170,17 +182,19 @@ public enum StatementTimes {
             } else {
                 lines.append(Line(start: HoursFormat.clock(start), startZone: zones.start,
                                   startInstant: block.interval.start, end: HoursFormat.clock(end),
-                                  endZone: zones.end, endInstant: block.interval.end, isTravel: travel))
+                                  endZone: zones.end, endInstant: block.interval.end, isTravel: travel,
+                                  label: label))
             }
         }
+        let labelled = lines.count > 1
         return lines.map { line in
             func suffix(_ zone: TimeZone, _ instant: Date) -> String {
                 zone.identifier == homeZone.identifier ? "" : " " + StatementFormat.zoneLabel(zone, at: instant)
             }
-            if line.startZone.identifier == line.endZone.identifier {
-                return "\(line.start)–\(line.end)" + suffix(line.endZone, line.endInstant)
-            }
-            return "\(line.start)\(suffix(line.startZone, line.startInstant))–\(line.end)\(suffix(line.endZone, line.endInstant))"
+            let times = line.startZone.identifier == line.endZone.identifier
+                ? "\(line.start)–\(line.end)" + suffix(line.endZone, line.endInstant)
+                : "\(line.start)\(suffix(line.startZone, line.startInstant))–\(line.end)\(suffix(line.endZone, line.endInstant))"
+            return labelled ? times + labelSeparator + line.label : times
         }.joined(separator: "\n")
     }
 
