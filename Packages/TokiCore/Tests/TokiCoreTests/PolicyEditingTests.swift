@@ -45,8 +45,9 @@ struct PolicyEditingTests {
         #expect(settings.switchOffRemovesDocumentation)
         settings.switchComplianceOff(today: today)
         #expect(settings.compliance == nil)
-        #expect(settings.scheduleChanges.count == 1, "kept, harmless")
-        #expect(settings.holidayOptions.assumptionDay == false)
+        // Owner decision D1: "Aus" resets everything the mode brought.
+        #expect(settings.scheduleChanges.isEmpty)
+        #expect(settings.holidayOptions == HolidayOptions())
     }
 
     @Test func switchOffWithStatementsEndsTheVersionYesterday() {
@@ -55,8 +56,10 @@ struct PolicyEditingTests {
         settings.statements = [MonthStatement(month: LocalDate(2026, 9, 1), revision: 1, createdAt: Date(),
                                               closingBalanceSeconds: 0, openingBalanceSeconds: 0, header: "",
                                               rules: ComplianceRules(), rows: [])]
+        settings.scheduleChanges = [ScheduleChange(from: LocalDate(2026, 11, 1), schedule: .standard)]
         #expect(!settings.switchOffRemovesDocumentation)
         settings.switchComplianceOff(today: today)
+        #expect(settings.scheduleChanges.count == 1, "with statements the past keeps its settings")
         #expect(settings.compliance?.versions.first?.until == LocalDate(2026, 10, 23))
         #expect(settings.compliance?.isOn(today: today) == false)
     }

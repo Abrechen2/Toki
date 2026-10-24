@@ -5291,16 +5291,6 @@
         }
       }
     },
-    "Aus: Der Nachweis wird komplett entfernt; erfasste Tage zählen wieder wie vor dem Einschalten. Geplante Wochenplan-Änderungen bleiben und gelten für neue Tage ab ihrem Datum.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Off: the record is removed completely; recorded days count again as before it was switched on. Planned weekly schedule changes stay and apply to new days from their date."
-          }
-        }
-      }
-    },
     "Geplante Wochenplan-Änderungen gelten auch ohne Nachweis für neue Tage ab ihrem Datum.": {
       "localizations": {
         "en": {

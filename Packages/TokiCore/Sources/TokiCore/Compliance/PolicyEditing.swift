@@ -86,11 +86,14 @@ extension Settings {
     /// as before it was switched on; with statements the past keeps its rules.
     public var switchOffRemovesDocumentation: Bool { statements.isEmpty }
 
-    /// Switches the mode off from `today`: removed entirely while there is no statement (planned
-    /// schedule changes and holiday options stay), else the open version ends yesterday.
+    /// Switches the mode off from `today`. While there is no statement everything the mode brought
+    /// is reset (policy, planned schedule changes, holiday options), so all days count as before;
+    /// otherwise the open version ends yesterday and the past keeps its settings.
     public mutating func switchComplianceOff(today: LocalDate) {
         if switchOffRemovesDocumentation {
             compliance = nil
+            scheduleChanges = []
+            holidayOptions = HolidayOptions()
         } else {
             compliance?.switchOff(today: today)
         }
