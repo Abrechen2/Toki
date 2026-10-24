@@ -12,7 +12,8 @@ final class GapChoiceTests: XCTestCase {
 
     private func day(notBreak: Bool) -> DayRecord {
         var review = DayReview()
-        if notBreak { review.notBreakGaps = [Timeline.instant(t(12), on: date, zone: berlin)] }
+        if notBreak { review.notBreakGaps = [GapMark(start: Timeline.instant(t(12), on: date, zone: berlin),
+                                                    end: Timeline.instant(t(12, 30), on: date, zone: berlin))] }
         return DayRecord(date: date, targetSeconds: t(8, 15), entries: [
             ReferenceMonth.work(t(8), t(12), place: "Büro"),
             ReferenceMonth.work(t(12, 30), t(15, 30), place: "Büro"),
@@ -53,4 +54,46 @@ final class GapChoiceTests: XCTestCase {
         let review = try XCTUnwrap(day(notBreak: true).review)
         XCTAssertEqual(try JSONDecoder().decode(DayReview.self, from: JSONEncoder().encode(review)), review)
     }
+
+    // MARK: Review round 2, item 2: marks are keyed by start and end
+
+    private func threeBlocks() -> DayRecord {
+        var record = DayRecord(date: date, targetSeconds: t(8, 15), entries: [
+            ReferenceMonth.work(t(8), t(10), place: "Büro"),
+            ReferenceMonth.work(t(10, 30), t(12), place: "Büro"),
+            ReferenceMonth.work(t(12, 30), t(15), place: "Büro"),
+        ])
+        record.setNotBreak(Timeline.gaps(of: record, homeZone: berlin)[0], true)
+        return record
+    }
+
+    func testDeletingTheMiddleBlockDropsTheMark() {
+        var record = threeBlocks()
+        record.entries.remove(at: 1)
+        let gap = Timeline.gaps(of: record, homeZone: berlin)[0]
+        XCTAssertEqual(gap.duration, t(2, 30).asInterval, "one larger gap with the same start")
+        XCTAssertFalse(record.isNotBreak(gap), "the mark does not carry over to the larger gap")
+        XCTAssertNil(record.withoutStaleGapMarks(homeZone: berlin).review, "the stale mark is dropped")
+    }
+
+    func testMovingABlockDropsTheMark() {
+        var record = threeBlocks()
+        record.entries[1].startSeconds = t(10, 45)
+        XCTAssertFalse(Timeline.gaps(of: record, homeZone: berlin).contains(where: record.isNotBreak))
+        XCTAssertNil(record.withoutStaleGapMarks(homeZone: berlin).review)
+        let kept = threeBlocks()
+        XCTAssertEqual(kept.withoutStaleGapMarks(homeZone: berlin), kept, "a mark that still matches stays")
+    }
+
+    /// Marks stored by start only (wave 3 before the review) decode without error and are ignored.
+    func testStartOnlyMarksAreIgnored() throws {
+        let json = #"{"reason":"","emergency14":false,"travelAnswered":false,"workBasis":"","notBreakGaps":[800000000]}"#
+        let review = try JSONDecoder().decode(DayReview.self, from: Data(json.utf8))
+        XCTAssertEqual(review.notBreakGaps, [])
+        XCTAssertEqual(review, DayReview())
+    }
+}
+
+private extension Int {
+    var asInterval: TimeInterval { TimeInterval(self) }
 }

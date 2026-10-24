@@ -91,6 +91,22 @@ public struct EntryDetails: Codable, Hashable, Sendable {
 }
 
 /// What the user stated about a day that needs a reason (violation, emergency, Sunday work).
+/// A gap between two blocks, by its start and end instant.
+public struct GapMark: Codable, Hashable, Sendable {
+    public var start: Date
+    public var end: Date
+
+    public init(start: Date, end: Date) {
+        self.start = start
+        self.end = end
+    }
+
+    /// The same gap, within a second.
+    public func matches(_ gap: DateInterval) -> Bool {
+        abs(start.timeIntervalSince(gap.start)) < 1 && abs(end.timeIntervalSince(gap.end)) < 1
+    }
+}
+
 public struct DayReview: Codable, Hashable, Sendable {
     public var reason: String = ""
     /// § 14 ArbZG emergency / exceptional case.
@@ -101,12 +117,12 @@ public struct DayReview: Codable, Hashable, Sendable {
     public var travelAnswered = false
     /// Lawful basis of Sunday or holiday work.
     public var workBasis: String = ""
-    /// Starts of free time between blocks that the user marked "keine Pause" (see `isNotBreak`).
-    public var notBreakGaps: [Date] = []
+    /// Free time between blocks that the user marked "keine Pause" (see `isNotBreak`).
+    public var notBreakGaps: [GapMark] = []
 
     public init(reason: String = "", emergency14: Bool = false, employerInformedOn: LocalDate? = nil,
                 employerInformedVia: String = "", travelAnswered: Bool = false, workBasis: String = "",
-                notBreakGaps: [Date] = []) {
+                notBreakGaps: [GapMark] = []) {
         self.reason = reason
         self.emergency14 = emergency14
         self.employerInformedOn = employerInformedOn
@@ -128,7 +144,9 @@ public struct DayReview: Codable, Hashable, Sendable {
         employerInformedVia = try c.decodeIfPresent(String.self, forKey: .employerInformedVia) ?? ""
         travelAnswered = try c.decodeIfPresent(Bool.self, forKey: .travelAnswered) ?? false
         workBasis = try c.decodeIfPresent(String.self, forKey: .workBasis) ?? ""
-        notBreakGaps = try c.decodeIfPresent([Date].self, forKey: .notBreakGaps) ?? []
+        // Marks stored by their start only (before start and end were kept) cannot be matched safely
+        // and are dropped.
+        notBreakGaps = (try? c.decodeIfPresent([GapMark].self, forKey: .notBreakGaps)) ?? []
     }
 
     /// Fields added later are written only when set, so earlier reviews keep their stored form.

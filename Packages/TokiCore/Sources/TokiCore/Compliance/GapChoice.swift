@@ -9,17 +9,29 @@ extension Timeline {
 }
 
 extension DayRecord {
-    /// The user marked this gap "keine Pause": it is no break and does not interrupt the work at a
-    /// stretch. A gap is recognised by its start, so moving a block forgets the mark.
+    /// The user marked this gap "keine Pause". A mark holds the gap's start and end, so a gap that
+    /// changed (a block moved or was deleted) is no longer marked.
     public func isNotBreak(_ gap: DateInterval) -> Bool {
-        review?.notBreakGaps.contains { abs($0.timeIntervalSince(gap.start)) < 1 } ?? false
+        review?.notBreakGaps.contains { $0.matches(gap) } ?? false
     }
 
     public mutating func setNotBreak(_ gap: DateInterval, _ value: Bool) {
         var updated = review ?? DayReview()
-        updated.notBreakGaps.removeAll { abs($0.timeIntervalSince(gap.start)) < 1 }
-        if value { updated.notBreakGaps.append(gap.start) }
+        updated.notBreakGaps.removeAll { $0.matches(gap) }
+        if value { updated.notBreakGaps.append(GapMark(start: gap.start, end: gap.end)) }
         review = updated == DayReview() ? nil : updated
+    }
+
+    /// The day without marks of gaps that no longer exist; saved days keep only current marks.
+    public func withoutStaleGapMarks(homeZone: TimeZone) -> DayRecord {
+        guard let marks = review?.notBreakGaps, !marks.isEmpty else { return self }
+        let gaps = Timeline.gaps(of: self, homeZone: homeZone)
+        let kept = marks.filter { mark in gaps.contains(where: mark.matches) }
+        guard kept.count != marks.count else { return self }
+        var copy = self
+        copy.review?.notBreakGaps = kept
+        if copy.review == DayReview() { copy.review = nil }
+        return copy
     }
 
     /// The gaps of the day that are marked "keine Pause".

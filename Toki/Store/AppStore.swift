@@ -125,6 +125,8 @@ final class AppStore {
     }
 
     func save(_ record: DayRecord) {
+        // Marks of gaps that changed with the blocks are dropped ("keine Pause" belongs to one gap).
+        let record = record.withoutStaleGapMarks(homeZone: homeZone)
         // A blank day counts no target, so it is not stored; this keeps it following the schedule.
         let isDefault = record.isBlank
         let before = days
@@ -141,6 +143,7 @@ final class AppStore {
 
     /// Saves several days together, e.g. a stamp that ends after midnight and starts the next block.
     func save(_ records: [DayRecord]) {
+        let records = records.map { $0.withoutStaleGapMarks(homeZone: homeZone) }
         let before = days
         for record in records { days[record.date] = record.isBlank ? nil : record }
         transaction {
