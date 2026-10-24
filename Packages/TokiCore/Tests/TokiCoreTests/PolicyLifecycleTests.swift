@@ -184,6 +184,21 @@ final class PolicyLifecycleTests: XCTestCase {
         XCTAssertEqual(invalidated(old: old, new: holidays), [LocalDate(2027, 3, 1), LocalDate(2027, 4, 1)])
     }
 
+    /// Review round 2, R1: without an opening balance the initial overtime carries every balance.
+    func testInitialOvertimeChangeWithoutOpeningBalanceInvalidates() {
+        var old = confirmedSpring
+        old.compliance?.openingBalance = nil
+        var new = old
+        new.initialOvertimeSeconds += t(2)
+        XCTAssertEqual(ChangeLog.earliestAffectedDate(old: old, new: new), LocalDate(2027, 2, 28))
+        XCTAssertEqual(invalidated(old: old, new: new), [LocalDate(2027, 3, 1), LocalDate(2027, 4, 1)])
+
+        // With an opening balance the initial value does not count in the mode.
+        var withBalance = confirmedSpring
+        withBalance.initialOvertimeSeconds += t(2)
+        XCTAssertNil(ChangeLog.earliestAffectedDate(old: confirmedSpring, new: withBalance))
+    }
+
     // MARK: Finding 9
 
     func testSameDayOnOffLeavesNoVersion() {

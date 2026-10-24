@@ -93,8 +93,9 @@ extension ChangeLog {
     /// day differently: documented or not, governed or not, or number-relevant rules (a changed
     /// recipient, reminder day or the like never counts). Also a changed opening balance (not just
     /// its confirmation) and planned schedule changes. A changed base schedule or holiday set alters
-    /// every documented day, so it returns the day before the first documented month: the statement
-    /// of that month is invalidated as well. Nil when nothing of this changed or the mode was never on.
+    /// every documented day, and without an opening balance a changed initial overtime moves every
+    /// balance, so these return the day before the first documented month: the statement of that
+    /// month is invalidated as well. Nil when nothing of this changed or the mode was never on.
     public static func earliestAffectedDate(old: Settings, new: Settings) -> LocalDate? {
         guard old.compliance != nil || new.compliance != nil else { return nil }
         var dates: [LocalDate] = []
@@ -105,10 +106,17 @@ extension ChangeLog {
         }
         let oldChanges = Set(old.scheduleChanges), newChanges = Set(new.scheduleChanges)
         dates += oldChanges.symmetricDifference(newChanges).map(\.from)
+        let versions = (old.compliance?.versions ?? []) + (new.compliance?.versions ?? [])
+        let beforeFirstMonth = versions.map { $0.documentationFrom.firstOfMonth.adding(days: -1) }
         if old.schedule != new.schedule || old.holidayRegion != new.holidayRegion
             || old.holidayOptions != new.holidayOptions {
-            let versions = (old.compliance?.versions ?? []) + (new.compliance?.versions ?? [])
-            dates += versions.map { $0.documentationFrom.firstOfMonth.adding(days: -1) }
+            dates += beforeFirstMonth
+        }
+        // Without an opening balance the account starts from the initial overtime, so every
+        // statement's balances move with it.
+        let startsFromInitial = [old, new].contains { $0.compliance != nil && $0.compliance?.openingBalance == nil }
+        if old.initialOvertimeSeconds != new.initialOvertimeSeconds && startsFromInitial {
+            dates += beforeFirstMonth
         }
         return dates.min()
     }
