@@ -151,10 +151,16 @@ final class MonthCloseUITests: XCTestCase {
         let row = app.buttons["day-\(Self.iso(day))"]
         var tries = 0
         func placed() -> Bool { row.exists && row.isHittable && (280...620).contains(row.frame.midY) }
-        while !placed() && tries < 24 {
+        // Short drags near the row: a swipe overshoots the window between the stamping card and the
+        // month card.
+        func drag(_ from: CGFloat, _ to: CGFloat) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)))
+        }
+        while !placed() && tries < 30 {
             // The list keeps its offset when the month changes: towards the top first, then down.
             if row.exists {
-                if row.frame.midY < 200 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+                if row.frame.midY < 280 { drag(0.45, 0.6) } else { drag(0.6, 0.45) }
             } else if tries < 10 {
                 app.swipeDown(velocity: .slow)
             } else {
