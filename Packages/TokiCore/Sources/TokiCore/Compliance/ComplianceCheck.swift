@@ -33,10 +33,18 @@ public enum ComplianceCheck {
     /// (an empty or running today would count as a Werktag without its hours).
     public static func currentAverage24Weeks(days: [LocalDate: DayRecord], settings: Settings, homeZone: TimeZone,
                                              now: Date) -> Int? {
+        currentAverage(days: days, settings: settings, homeZone: homeZone, now: now)?.seconds
+    }
+
+    /// `currentAverage24Weeks` with the weeks it covers: 24, or fewer while the mode has documented
+    /// less than 24 weeks ("Ø 8 Wochen").
+    public static func currentAverage(days: [LocalDate: DayRecord], settings: Settings, homeZone: TimeZone,
+                                      now: Date) -> AverageSpan? {
         let context = CheckContext(days: days, settings: settings, homeZone: homeZone, now: now)
         let today = context.workDay(context.today)
         let through = today.legalWork > 0 && !today.isRunning ? context.today : context.today.adding(days: -1)
-        return context.average24Weeks(through: through)?.seconds
+        guard let average = context.average24Weeks(through: through) else { return nil }
+        return AverageSpan(seconds: average.seconds, weeks: (average.documentedDays + 6) / 7)
     }
 
     /// Findings of every day in `range`, in date order.
@@ -202,5 +210,17 @@ extension CheckContext {
         let basis = day.record.review?.workBasis.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if !result.isEmpty && basis.isEmpty { result.append(Finding(code: .missingLegalBasis, date: date)) }
         return result
+    }
+}
+
+/// Legal work per Werktag over the documented part of the last 24 weeks.
+public struct AverageSpan: Hashable, Sendable {
+    public var seconds: Int
+    /// Weeks the average covers (documented days rounded up to weeks), at most 24.
+    public var weeks: Int
+
+    public init(seconds: Int, weeks: Int) {
+        self.seconds = seconds
+        self.weeks = weeks
     }
 }

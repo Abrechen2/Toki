@@ -77,15 +77,18 @@ extension CheckContext {
                        seconds: average.seconds)
     }
 
-    /// The average behind `averageFinding`; `complete` once the whole period is documented.
-    func average24Weeks(through date: LocalDate) -> (seconds: Int, complete: Bool)? {
+    /// The average behind `averageFinding`; `complete` once the whole period is documented, and
+    /// how many days of the period are documented.
+    func average24Weeks(through date: LocalDate) -> (seconds: Int, complete: Bool, documentedDays: Int)? {
         guard let policy = settings.compliance else { return nil }
         var work = 0
         var werktage = 0.0
         var complete = true
+        var documentedDays = 0
         for offset in 0..<168 {
             let other = date.adding(days: -offset)
             guard policy.documents(other) else { complete = false; continue }
+            documentedDays += 1
             if isMissingRecord(other) { continue }
             work += workDay(other).legalWork
             guard other.weekday != 1, !isHoliday(other) else { continue }
@@ -95,7 +98,7 @@ extension CheckContext {
             werktage += 1 - min(1, absent)
         }
         guard werktage > 0 else { return nil }
-        return (Int((Double(work) / werktage).rounded()), complete)
+        return (Int((Double(work) / werktage).rounded()), complete, documentedDays)
     }
 
     /// Reported once, on the worked Sunday after which the year can no longer have 15 free Sundays

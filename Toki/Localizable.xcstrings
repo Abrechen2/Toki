@@ -3351,12 +3351,22 @@
         }
       }
     },
-    "Ø 24 Wochen (ArbZG)": {
+    "Ø %lld Wochen (ArbZG)": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ø 24 weeks (ArbZG)"
+            "value": "Ø %lld weeks (ArbZG)"
+          }
+        }
+      }
+    },
+    "Ø 1 Woche (ArbZG)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ø 1 week (ArbZG)"
           }
         }
       }

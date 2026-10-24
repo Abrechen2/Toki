@@ -118,4 +118,28 @@ final class Walkthrough3Tests: XCTestCase {
                                entries: [ReferenceMonth.work(t(6), t(8), place: "Büro")])]
         XCTAssertFalse(RestPreview.freeStretch(around: friday, days: short, homeZone: berlin).isLongEnough, "31 h")
     }
+
+    // MARK: W3-B8 the average names the weeks it covers
+
+    func testAverageNamesTheCoveredWeeks() throws {
+        var settings = ReferenceMonth.settings
+        let from = LocalDate(2027, 4, 5)
+        settings.compliance?.versions[0].documentationFrom = from
+        settings.compliance?.versions[0].accountRulesFrom = from
+        let monday = LocalDate(2027, 5, 10)
+        let days = [monday: DayRecord(date: monday, targetSeconds: t(8, 15), entries: [
+            ReferenceMonth.work(t(7), t(15, 45), breaks: [(t(12), t(12, 45))], place: "Büro"),
+        ])]
+        let sunday = instant(LocalDate(2027, 5, 30), t(12))
+        let average = try XCTUnwrap(ComplianceCheck.currentAverage(days: days, settings: settings, homeZone: berlin,
+                                                                   now: sunday))
+        XCTAssertEqual(average.weeks, 8, "05.04.–29.05. = 55 documented days")
+        XCTAssertEqual(average.seconds, ComplianceCheck.currentAverage24Weeks(days: days, settings: settings,
+                                                                              homeZone: berlin, now: sunday))
+        settings.compliance?.versions[0].documentationFrom = LocalDate(2026, 1, 1)
+        settings.compliance?.versions[0].accountRulesFrom = LocalDate(2026, 1, 1)
+        let full = try XCTUnwrap(ComplianceCheck.currentAverage(days: days, settings: settings, homeZone: berlin,
+                                                                now: sunday))
+        XCTAssertEqual(full.weeks, 24)
+    }
 }

@@ -250,8 +250,9 @@ struct DayRow: View {
 struct MonthSummaryCard: View {
     @Environment(AppStore.self) private var store
     let month: LocalDate
-    /// Legal work per Werktag over the last 24 weeks, while the documentation mode is on.
-    @State private var average: Int?
+    /// Legal work per Werktag over the last 24 weeks (or the documented part), while the
+    /// documentation mode is on.
+    @State private var average: AverageSpan?
 
     var body: some View {
         let days = store.days(in: month)
@@ -270,7 +271,7 @@ struct MonthSummaryCard: View {
                 if mode {
                     StatTile(title: "Zeitkonto", value: StatementFormat.signed(store.overtimeTotal),
                              color: Theme.overtimeColor(store.overtimeTotal))
-                    StatTile(title: "Ø 24 Wochen (ArbZG)", value: average.map(Hours.text) ?? "–")
+                    StatTile(title: averageTitle, value: average.map { Hours.text($0.seconds) } ?? "–")
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("average24Weeks")
                 } else {
@@ -287,11 +288,17 @@ struct MonthSummaryCard: View {
         .padding(.bottom, 4)
     }
 
+    /// "Ø 24 Wochen (ArbZG)", or the weeks documented so far ("Ø 8 Wochen (ArbZG)").
+    private var averageTitle: LocalizedStringKey {
+        let weeks = average?.weeks ?? 24
+        return weeks == 1 ? "Ø 1 Woche (ArbZG)" : "Ø \(weeks) Wochen (ArbZG)"
+    }
+
     private func refreshAverage() async {
         guard store.settings.compliance?.isOn == true else { average = nil; return }
         let days = store.days, settings = store.settings
         let found = await Task.detached(priority: .utility) {
-            ComplianceCheck.currentAverage24Weeks(days: days, settings: settings, homeZone: settings.homeZone, now: Date())
+            ComplianceCheck.currentAverage(days: days, settings: settings, homeZone: settings.homeZone, now: Date())
         }.value
         guard !Task.isCancelled else { return }
         average = found
