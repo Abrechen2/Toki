@@ -1,7 +1,7 @@
 import Foundation
 
 /// A replacement rest day owed for work on a Sunday or a public holiday (§ 11 Abs. 3 ArbZG).
-public struct RestObligation: Hashable, Sendable {
+public struct RestObligation: Codable, Hashable, Sendable {
     public var workDate: LocalDate
     /// True when the work day is a public holiday that is not a Sunday (8 weeks instead of 2).
     public var isHoliday: Bool

@@ -19,9 +19,10 @@ public enum StatementReport {
         let index = Dictionary(days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
         let findings = Dictionary(grouping: ComplianceCheck.period(first...last, days: index, settings: settings,
                                                                     homeZone: homeZone, now: now), by: \.date)
+        let obligations = RestObligations.all(days: days, settings: settings, homeZone: homeZone)
         let builder = StatementRowBuilder(
             settings: settings, homeZone: homeZone, today: today, findings: findings,
-            obligations: RestObligations.all(days: days, settings: settings, homeZone: homeZone),
+            obligations: obligations,
             holidays: Holidays.dates(year: first.year, region: settings.holidayRegion,
                                      options: settings.holidayOptions))
 
@@ -48,7 +49,15 @@ public enum StatementReport {
             month: first, revision: revision, createdAt: now, closingBalanceSeconds: closing,
             openingBalanceSeconds: opening,
             header: header(month: first, settings: settings, opening: opening, openingDate: start?.date),
-            rules: settings.compliance?.version(on: last)?.rules ?? ComplianceRules(), rows: rows)
+            rules: settings.compliance?.version(on: last)?.rules ?? ComplianceRules(), rows: rows,
+            openObligations: openAtEnd(obligations, first: first, last: last))
+    }
+
+    /// Obligations from work up to the month's end that were not fulfilled by then and were still
+    /// due in the month or later.
+    static func openAtEnd(_ obligations: [RestObligation], first: LocalDate, last: LocalDate) -> [RestObligation] {
+        obligations.filter { $0.workDate <= last && $0.due >= first && ($0.fulfilledOn.map { $0 > last } ?? true) }
+            .sorted { ($0.due, $0.workDate) < ($1.due, $1.workDate) }
     }
 
     private static func beforeOpening(_ row: StatementRow) -> StatementRow {

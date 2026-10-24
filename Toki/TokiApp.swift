@@ -21,6 +21,7 @@ struct TokiApp: App {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: inMemory)
         do {
             container = try ModelContainer(for: DayModel.self, EntryModel.self, SettingsModel.self, VisitModel.self,
+                                           ChangeModel.self,
                                            configurations: configuration)
         } catch {
             fatalError("SwiftData store could not be opened: \(error)")
@@ -47,6 +48,9 @@ struct TokiApp: App {
            let data = FileManager.default.contents(atPath: path), let snapshot = try? Snapshot.decode(data) {
             store.restore(snapshot)
             store.completeOnboarding()
+        }
+        if inMemory, ProcessInfo.processInfo.environment["TOKI_COMPLIANCE_DEMO"] == "1" {
+            store.restore(ComplianceDemo.snapshot())
         }
         if inMemory, ProcessInfo.processInfo.environment["TOKI_DEMO"] == "1" {
             DemoData.seed(into: store)
@@ -188,8 +192,9 @@ struct RootView: View {
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled else { return }
             autoBackup.backup(store.snapshot)
+            autoBackup.archiveMissing(store.settings)
         }
-        // Reminders for open replacement-rest deadlines follow every saved change.
+        // Reminders for open replacement-rest deadlines and unsent statements follow every saved change.
         .task(id: store.revision) { await Reminders.refresh(store) }
         // Any change of the office (editor, restore, switching off) reconfigures monitoring.
         .onChange(of: store.settings.office) { _, office in location.apply(office) }

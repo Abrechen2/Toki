@@ -1,0 +1,219 @@
+import PDFKit
+import XCTest
+
+/// Documentation mode, monthly close: last month's statement is created as PDF (also archived in
+/// the backup folder), marked as sent, and a later edit of that month leads to version 2 with one
+/// correction. Without a usable backup folder the statement stays in the app with a warning.
+final class MonthCloseUITests: XCTestCase {
+    private var folders: [URL] = []
+
+    override func tearDown() {
+        folders.forEach { try? FileManager.default.removeItem(at: $0) }
+        super.tearDown()
+    }
+
+    func testCloseMonth() throws {
+        let export = try folder("export"), backup = try folder("backup")
+        let app = launch(["TOKI_EXPORT_DIR": export.path, "TOKI_BACKUP_FOLDER": backup.path])
+        openClose(app)
+
+        app.buttons["createStatement"].tap()
+        let pdf = export.appendingPathComponent("Toki-Nachweis-\(Self.lastMonthKey)-v1.pdf")
+        XCTAssertTrue(waitForFile(pdf), "statement PDF exported")
+        let size = (try? FileManager.default.attributesOfItem(atPath: pdf.path)[.size] as? Int) ?? 0
+        XCTAssertGreaterThan(size, 0)
+        let text = try XCTUnwrap(PDFDocument(url: pdf)?.string)
+        for day in Self.weekdaysOfLastMonth() {
+            XCTAssertTrue(text.contains(day), "\(day) in the PDF text")
+        }
+        XCTAssertTrue(text.contains("Arbeitszeitnachweis"))
+        XCTAssertTrue(text.contains("Monatsübersicht"))
+        let archived = backup.appendingPathComponent("Nachweise/Toki-Nachweis-\(Self.lastMonthKey)-v1.pdf")
+        XCTAssertTrue(waitForFile(archived), "statement archived in the backup folder")
+        XCTAssertEqual(app.staticTexts["statementVersion"].label, "Version 1")
+        XCTAssertFalse(app.staticTexts["archiveWarning"].exists)
+        keep(pdf, app: app, name: "month-close-v1")
+
+        XCTAssertTrue(reveal(app.buttons["markSent"], in: app))
+        app.buttons["markSent"].tap()
+        let sent = app.staticTexts["sentDate"]
+        XCTAssertTrue(sent.waitForExistence(timeout: 5))
+        XCTAssertEqual(sent.label, Self.dayMonth(Date()))
+
+        // Change a day of the closed month afterwards: a weekday in its middle gets a vacation day.
+        app.tabBars.buttons["Monat"].tap()
+        let previous = app.buttons["Vorheriger Monat"]
+        XCTAssertTrue(previous.waitForExistence(timeout: 5))
+        previous.tap()
+        open(day: Self.midMonthWeekday(), in: app)
+        let vacation = app.buttons["quick-vacation"]
+        XCTAssertTrue(vacation.waitForExistence(timeout: 5))
+        vacation.tap()
+        XCTAssertFalse(app.buttons["Sichern"].waitForExistence(timeout: 2), "quick booking closes the editor")
+
+        app.tabBars.buttons["Export"].tap()
+        let changed = app.staticTexts["changedSince"]
+        XCTAssertTrue(reveal(changed, in: app), "close screen notices the edit")
+        let create = app.buttons["createStatement"]
+        XCTAssertTrue(reveal(create, in: app))
+        XCTAssertTrue(create.isEnabled)
+        create.tap()
+        let version = app.staticTexts["statementVersion"]
+        XCTAssertTrue(reveal(version, in: app))
+        XCTAssertTrue(waitFor { version.label == "Version 2" }, version.label)
+        let corrections = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'correction-'"))
+        XCTAssertTrue(reveal(corrections.firstMatch, in: app), "corrections against version 1")
+        XCTAssertEqual(corrections.count, 1)
+        XCTAssertTrue(waitForFile(export.appendingPathComponent("Toki-Nachweis-\(Self.lastMonthKey)-v2.pdf")))
+        keep(export.appendingPathComponent("Toki-Nachweis-\(Self.lastMonthKey)-v2.pdf"), app: app, name: "month-close-v2")
+    }
+
+    func testArchiveWarnings() throws {
+        // No backup folder: the statement stays in the app, a warning says it is not archived.
+        var app = launch([:])
+        openClose(app)
+        app.buttons["createStatement"].tap()
+        XCTAssertTrue(app.staticTexts["statementVersion"].waitForExistence(timeout: 5))
+        let warning = app.staticTexts["archiveWarning"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        XCTAssertTrue(warning.label.hasPrefix("Nicht im Sicherungsordner abgelegt"), warning.label)
+        app.terminate()
+
+        // The archive folder cannot be created (a file is in its way): warning, nothing lost.
+        let backup = try folder("blocked")
+        try Data("x".utf8).write(to: backup.appendingPathComponent("Nachweise"))
+        app = launch(["TOKI_BACKUP_FOLDER": backup.path])
+        openClose(app)
+        app.buttons["createStatement"].tap()
+        XCTAssertTrue(app.staticTexts["statementVersion"].waitForExistence(timeout: 5))
+        let failed = app.staticTexts["archiveWarning"]
+        XCTAssertTrue(failed.waitForExistence(timeout: 10))
+        XCTAssertTrue(failed.label.hasPrefix("Nicht im Sicherungsordner abgelegt"), failed.label)
+    }
+
+    // MARK: Steps
+
+    private func launch(_ environment: [String: String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchEnvironment = environment.merging(["TOKI_COMPLIANCE_DEMO": "1"]) { first, _ in first }
+        app.launch()
+        return app
+    }
+
+    private func openClose(_ app: XCUIApplication) {
+        app.tabBars.buttons["Export"].tap()
+        let row = app.buttons["close-\(Self.lastMonthKey)"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Monatsabschluss entry of last month")
+        row.tap()
+        XCTAssertTrue(app.buttons["createStatement"].waitForExistence(timeout: 5))
+    }
+
+    private func open(day: Date, in app: XCUIApplication) {
+        let toast = app.descendants(matching: .any)["toast"]
+        if toast.exists { _ = toast.waitForNonExistence(timeout: 6) }
+        let row = app.buttons["day-\(Self.iso(day))"]
+        var tries = 0
+        func placed() -> Bool { row.exists && row.isHittable && (200...620).contains(row.frame.midY) }
+        while !placed() && tries < 24 {
+            // The list keeps its offset when the month changes: towards the top first, then down.
+            if row.exists {
+                if row.frame.midY < 200 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+            } else if tries < 10 {
+                app.swipeDown(velocity: .slow)
+            } else {
+                app.swipeUp(velocity: .slow)
+            }
+            tries += 1
+        }
+        XCTAssertTrue(placed(), "day row \(row.identifier) on screen")
+        row.tap()
+        XCTAssertTrue(app.buttons["Sichern"].waitForExistence(timeout: 5), "editor of \(row.identifier) opened")
+    }
+
+    /// Scrolls down, then back up, until `element` is on screen.
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        if element.waitForExistence(timeout: 3) && element.isHittable { return true }
+        for index in 0..<16 {
+            if index < 8 { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+            if element.exists && element.isHittable { return true }
+        }
+        return false
+    }
+
+    private func folder(_ name: String) throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("toki-\(name)-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        folders.append(url)
+        return url
+    }
+
+    private func waitForFile(_ url: URL, timeout: TimeInterval = 15) -> Bool {
+        waitFor(timeout: timeout) { FileManager.default.fileExists(atPath: url.path) }
+    }
+
+    private func waitFor(timeout: TimeInterval = 10, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() && Date() < deadline { usleep(250_000) }
+        return condition()
+    }
+
+    /// With SCREENSHOT_DIR set: the PDF and a screenshot of the close screen for a visual check.
+    private func keep(_ pdf: URL, app: XCUIApplication, name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] else { return }
+        let target = URL(fileURLWithPath: dir)
+        try? FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: target.appendingPathComponent(name + ".pdf"))
+        try? FileManager.default.copyItem(at: pdf, to: target.appendingPathComponent(name + ".pdf"))
+        try? app.screenshot().pngRepresentation.write(to: target.appendingPathComponent(name + ".png"))
+    }
+
+    // MARK: Dates
+
+    private static var lastMonthStart: Date {
+        let calendar = Calendar.current
+        let thisMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: Date()))!
+        return calendar.date(byAdding: .month, value: -1, to: thisMonth)!
+    }
+
+    private static var lastMonthKey: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM"
+        return formatter.string(from: lastMonthStart)
+    }
+
+    /// Every Monday to Friday of last month as "dd.MM.": each has a target or is a holiday, so
+    /// each is a row of the statement.
+    private static func weekdaysOfLastMonth() -> [String] {
+        let calendar = Calendar.current
+        let range = calendar.range(of: .day, in: .month, for: lastMonthStart)!
+        return range.compactMap { offset in
+            let day = calendar.date(byAdding: .day, value: offset - 1, to: lastMonthStart)!
+            return (2...6).contains(calendar.component(.weekday, from: day)) ? dayMonth(day) : nil
+        }
+    }
+
+    /// The first Monday to Friday from the 15th on (the demo books only the first workdays).
+    private static func midMonthWeekday() -> Date {
+        let calendar = Calendar.current
+        var day = calendar.date(byAdding: .day, value: 14, to: lastMonthStart)!
+        while !(2...6).contains(calendar.component(.weekday, from: day)) {
+            day = calendar.date(byAdding: .day, value: 1, to: day)!
+        }
+        return day
+    }
+
+    private static func iso(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
+    private static func dayMonth(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "de_DE")
+        formatter.dateFormat = "dd.MM."
+        return formatter.string(from: date)
+    }
+}

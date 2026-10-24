@@ -1,0 +1,124 @@
+import XCTest
+@testable import TokiCore
+
+/// Monthly close: totals, frozen obligations, file names, reminder months and the change log.
+final class StatementCloseTests: XCTestCase {
+    private let berlin = ReferenceMonth.berlin
+    private let may = LocalDate(2027, 5, 1)
+    private func t(_ hours: Int, _ minutes: Int = 0) -> Int { ReferenceMonth.t(hours, minutes) }
+    private var june1: Date { Timeline.instant(t(12), on: LocalDate(2027, 6, 1), zone: berlin) }
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = berlin
+        return calendar
+    }
+
+    private func referenceStatement() -> MonthStatement {
+        let (settings, days) = ReferenceMonth.make()
+        return StatementReport.make(month: may, days: days, settings: settings, homeZone: berlin, previous: nil,
+                                    now: june1)
+    }
+
+    func testTotalsOfReferenceMonth() {
+        let totals = referenceStatement().totals
+        XCTAssertEqual(totals.target, t(110, 45))
+        XCTAssertEqual(totals.credit, t(140, 45))
+        XCTAssertEqual(totals.legalWork, t(113))
+        XCTAssertEqual(totals.travel, t(21, 15))
+        XCTAssertEqual(totals.other, t(6, 30))
+        XCTAssertEqual(StatementReport.otherCreditLabel(ReferenceMonth.rules), "Mindestgutschrift")
+    }
+
+    func testOpenObligationsFrozenAtMonthEnd() throws {
+        let statement = referenceStatement()
+        let open = try XCTUnwrap(statement.openObligations)
+        XCTAssertEqual(open.map(\.workDate), [LocalDate(2027, 5, 17)])
+        XCTAssertEqual(open.first?.due, LocalDate(2027, 7, 10))
+        XCTAssertEqual(StatementReport.obligationsText(open), "17.05. bis 10.07.2027")
+        XCTAssertEqual(StatementReport.obligationsText([]), "keine")
+        let decoded = try JSONDecoder().decode(MonthStatement.self, from: JSONEncoder().encode(statement))
+        XCTAssertEqual(decoded, statement)
+    }
+
+    func testViolationsAndOkDays() {
+        let statement = referenceStatement()
+        XCTAssertEqual(statement.violationDates, [LocalDate(2027, 5, 10)])
+        XCTAssertGreaterThan(statement.okWorkdays, 10)
+    }
+
+    func testFileNameDueDateAndTitle() {
+        var statement = referenceStatement()
+        XCTAssertEqual(statement.fileName(extension: "pdf"), "Toki-Nachweis-2027-05-v1.pdf")
+        statement.revision = 2
+        XCTAssertEqual(statement.fileName(extension: "csv"), "Toki-Nachweis-2027-05-v2.csv")
+        XCTAssertEqual(statement.monthTitle, "Mai 2027")
+        XCTAssertEqual(statement.dueDate, LocalDate(2027, 6, 5))
+        XCTAssertEqual(StatementReport.dueDate(month: LocalDate(2027, 1, 1), reminderDay: 31), LocalDate(2027, 2, 28))
+    }
+
+    func testRulesLegend() {
+        XCTAssertEqual(StatementReport.rulesLegend(ReferenceMonth.rules),
+                       "Mindestgutschrift Wochenende/Feiertag 8:15 h · Ersatzruhetag belastet Konto · Reisezeit 1:1 ohne Kappung")
+        var rules = ComplianceRules()
+        rules.travelCredit = .cappedPerDay(seconds: t(2))
+        rules.restDayDebitsTarget = false
+        rules.businessMealsCount = false
+        XCTAssertEqual(StatementReport.rulesLegend(rules),
+                       "Ersatzruhetag ohne Kontobelastung · Reisezeit bis 2:00 h/Tag · Geschäftsessen ohne Gutschrift")
+        XCTAssertEqual(StatementReport.otherCreditLabel(rules), "Mindestgutschrift/Zuschlag/Kappung")
+    }
+
+    func testDocumentedMonths() {
+        let policy = CompliancePolicy(versions: [
+            PolicyVersion(documentationFrom: LocalDate(2027, 3, 15), accountRulesFrom: LocalDate(2027, 3, 15),
+                          until: LocalDate(2027, 4, 30)),
+            PolicyVersion(documentationFrom: LocalDate(2027, 7, 2), accountRulesFrom: LocalDate(2027, 7, 2)),
+        ])
+        XCTAssertEqual(StatementReport.documentedMonths(policy, through: LocalDate(2027, 8, 10)),
+                       [LocalDate(2027, 8, 1), LocalDate(2027, 7, 1), LocalDate(2027, 4, 1), LocalDate(2027, 3, 1)])
+        XCTAssertEqual(StatementReport.documentedMonths(policy, through: LocalDate(2027, 8, 10), limit: 2).count, 2)
+        XCTAssertEqual(StatementReport.documentedMonths(nil, through: LocalDate(2027, 8, 10)), [])
+    }
+
+    func testDayChangesOnlyForEndedDocumentedDays() {
+        let (settings, days) = ReferenceMonth.make()
+        let before = Dictionary(days.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
+        let may3 = before[LocalDate(2027, 5, 3)]!
+        var edited = may3
+        edited.entries[0].note = "geändert"
+        let cleared = DayRecord(date: LocalDate(2027, 5, 4), targetSeconds: 0, entries: [])
+        let newDay = DayRecord(date: LocalDate(2027, 5, 2), targetSeconds: 0, entries: [TimeEntry(kind: .vacation)])
+        let future = DayRecord(date: LocalDate(2027, 6, 2), targetSeconds: 0, entries: [TimeEntry(kind: .vacation)])
+        let undocumented = DayRecord(date: LocalDate(2027, 4, 20), targetSeconds: 0, entries: [TimeEntry(kind: .vacation)])
+        let records = ChangeLog.dayChanges(before: before, after: [edited, cleared, newDay, future, undocumented, may3],
+                                           settings: settings, now: june1, calendar: calendar)
+        // 03.05. ends unchanged (the last record of a date wins); 02.06. is today or later.
+        XCTAssertEqual(records.map(\.date), [LocalDate(2027, 5, 4), LocalDate(2027, 5, 2)])
+        XCTAssertNil(records[0].after)
+        XCTAssertNotNil(records[0].before)
+        XCTAssertNil(records[1].before)
+        XCTAssertEqual(records[1].at, june1)
+        XCTAssertEqual(ChangeLog.dayChanges(before: before, after: [edited], settings: .default, now: june1,
+                                            calendar: calendar), [], "no log without the mode")
+    }
+
+    func testPolicyNotes() {
+        let (settings, _) = ReferenceMonth.make()
+        let policy = settings.compliance!
+        XCTAssertEqual(ChangeLog.policyNote(old: policy, new: policy), "")
+        XCTAssertEqual(ChangeLog.policyNote(old: nil, new: nil), "")
+        XCTAssertTrue(ChangeLog.policyNote(old: nil, new: policy).hasPrefix("Nachweis eingeschaltet"))
+        var balance = policy
+        balance.openingBalance?.seconds = t(41)
+        XCTAssertEqual(ChangeLog.policyNote(old: policy, new: balance),
+                       "Anfangssaldo +40:00 h am 30.04.2027 → +41:00 h am 30.04.2027")
+        var rules = policy
+        var changed = rules.currentRules
+        changed.reminderDay = 9
+        rules.updateRules(changed, today: LocalDate(2027, 6, 2))
+        XCTAssertEqual(ChangeLog.policyNote(old: policy, new: rules), "Regeln geändert ab 02.06.2027")
+        var off = policy
+        off.switchOff(today: LocalDate(2027, 6, 2))
+        XCTAssertEqual(ChangeLog.policyNote(old: policy, new: off), "Nachweis beendet nach 01.06.2027")
+    }
+}

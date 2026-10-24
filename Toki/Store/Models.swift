@@ -98,3 +98,17 @@ final class VisitModel {
 
     var visit: Visit { Visit(arrival: arrival, departure: departure) }
 }
+
+/// One entry of the documentation mode's change log (`ChangeRecord` as JSON), kept for good.
+@Model
+final class ChangeModel {
+    var json: Data
+    var at: Date
+
+    init(json: Data, at: Date) {
+        self.json = json
+        self.at = at
+    }
+
+    var record: ChangeRecord? { try? JSONDecoder().decode(ChangeRecord.self, from: json) }
+}

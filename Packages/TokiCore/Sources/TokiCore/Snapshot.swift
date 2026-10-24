@@ -5,18 +5,40 @@ public struct Snapshot: Codable, Hashable, Sendable {
     public var version: Int
     public var settings: Settings
     public var days: [DayRecord]
+    /// Change log of the documentation mode, oldest first; omitted from the file when empty.
+    public var changes: [ChangeRecord]
 
     /// Newest file format this app reads.
     static let supportedVersion = 2
 
-    public init(settings: Settings, days: [DayRecord]) {
+    public init(settings: Settings, days: [DayRecord], changes: [ChangeRecord] = []) {
         self.settings = settings
         self.days = days.sorted { $0.date < $1.date }
-        self.version = Snapshot.requiredVersion(settings: settings, days: self.days)
+        self.changes = changes
+        self.version = Snapshot.requiredVersion(settings: settings, days: self.days, changes: changes)
+    }
+
+    private enum CodingKeys: String, CodingKey { case version, settings, days, changes }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decode(Int.self, forKey: .version)
+        settings = try c.decode(Settings.self, forKey: .settings)
+        days = try c.decode([DayRecord].self, forKey: .days)
+        changes = try c.decodeIfPresent([ChangeRecord].self, forKey: .changes) ?? []
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(version, forKey: .version)
+        try c.encode(settings, forKey: .settings)
+        try c.encode(days, forKey: .days)
+        if !changes.isEmpty { try c.encode(changes, forKey: .changes) }
     }
 
     /// 2 as soon as any field of the documentation mode is present, else 1 (older apps can still read it).
-    static func requiredVersion(settings: Settings, days: [DayRecord]) -> Int {
+    static func requiredVersion(settings: Settings, days: [DayRecord], changes: [ChangeRecord] = []) -> Int {
+        guard changes.isEmpty else { return 2 }
         let newSettings = settings.compliance != nil || !settings.scheduleChanges.isEmpty
             || settings.holidayOptions != HolidayOptions() || !settings.statements.isEmpty
         let newDays = days.contains { day in
@@ -31,7 +53,7 @@ public struct Snapshot: Codable, Hashable, Sendable {
 
     public func encoded() throws -> Data {
         var copy = self
-        copy.version = Snapshot.requiredVersion(settings: settings, days: days)
+        copy.version = Snapshot.requiredVersion(settings: settings, days: days, changes: changes)
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         return try encoder.encode(copy)
@@ -47,6 +69,8 @@ public struct Snapshot: Codable, Hashable, Sendable {
         let snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
         guard Limits.isValid(snapshot.settings) else { throw SnapshotError.invalidSettings }
         if let bad = snapshot.days.first(where: { !Limits.isValid($0) }) { throw SnapshotError.invalidDay(bad.date) }
+        let logged = snapshot.changes.flatMap { [$0.before, $0.after].compactMap { $0 } }
+        if let bad = logged.first(where: { !Limits.isValid($0) }) { throw SnapshotError.invalidDay(bad.date) }
         return snapshot
     }
 }

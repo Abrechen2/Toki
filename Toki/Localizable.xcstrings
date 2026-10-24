@@ -4700,6 +4700,496 @@
           }
         }
       }
+    },
+    "Bestätigung ungültig – neu senden (%@ wurde geändert)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmation no longer valid – send again (%@ was changed)"
+          }
+        }
+      }
+    },
+    "Version %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %lld"
+          }
+        }
+      }
+    },
+    "PDF + CSV erstellt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF + CSV created"
+          }
+        }
+      }
+    },
+    "An Arbeitgeber gesendet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to employer"
+          }
+        }
+      }
+    },
+    "Heute gesendet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent today"
+          }
+        }
+      }
+    },
+    "Vom Arbeitgeber bestätigt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed by employer"
+          }
+        }
+      }
+    },
+    "Bestätigt …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed …"
+          }
+        }
+      }
+    },
+    "Noch nicht erstellt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not created yet"
+          }
+        }
+      }
+    },
+    "Ablauf": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steps"
+          }
+        }
+      }
+    },
+    "Jede Version wird dauerhaft im Sicherungsordner unter „Nachweise“ abgelegt. Spätere Änderungen erscheinen als Korrektur (alt → neu) in der nächsten Version.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every version is kept permanently in the backup folder under “Nachweise”. Later changes appear as corrections (old → new) in the next version."
+          }
+        }
+      }
+    },
+    "Geändert seit Version %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed since version %lld"
+          }
+        }
+      }
+    },
+    "Erstelle eine neue Version und sende sie erneut.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a new version and send it again."
+          }
+        }
+      }
+    },
+    "Korrekturen gegenüber Version %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corrections against version %lld"
+          }
+        }
+      }
+    },
+    "keine Änderungen an Tagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no changes to days"
+          }
+        }
+      }
+    },
+    "Nachweis erstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create statement"
+          }
+        }
+      }
+    },
+    "Version %lld erstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create version %lld"
+          }
+        }
+      }
+    },
+    "PDF teilen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share PDF"
+          }
+        }
+      }
+    },
+    "CSV teilen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share CSV"
+          }
+        }
+      }
+    },
+    "Keine Änderungen seit der letzten Version.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No changes since the last version."
+          }
+        }
+      }
+    },
+    "Nachträgliche Änderungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later changes"
+          }
+        }
+      }
+    },
+    "Arbeit %@ · Reise passiv %@ · Mindestgutschrift %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work %1$@ · passive travel %2$@ · minimum credit %3$@"
+          }
+        }
+      }
+    },
+    "%@ · fällig bis %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · due by %2$@"
+          }
+        }
+      }
+    },
+    "Prüfung ArbZG": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working Hours Act check"
+          }
+        }
+      }
+    },
+    "1 Verstoß": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 violation"
+          }
+        }
+      }
+    },
+    "%lld Verstöße": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld violations"
+          }
+        }
+      }
+    },
+    "%lld offen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld open"
+          }
+        }
+      }
+    },
+    "Ersatzruhetag: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replacement rest day: %@"
+          }
+        }
+      }
+    },
+    "ok": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ok"
+          }
+        }
+      }
+    },
+    "Ruhezeiten, Pausen an %lld Arbeitstagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest periods and breaks on %lld workdays"
+          }
+        }
+      }
+    },
+    "Datum ändern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change date"
+          }
+        }
+      }
+    },
+    "Gesendet am": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent on"
+          }
+        }
+      }
+    },
+    "Bestätigt am": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed on"
+          }
+        }
+      }
+    },
+    "Notiz, z. B. per E-Mail": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note, e.g. by e-mail"
+          }
+        }
+      }
+    },
+    "Zurücksetzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        }
+      }
+    },
+    "Gesendet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent"
+          }
+        }
+      }
+    },
+    "Bestätigt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmed"
+          }
+        }
+      }
+    },
+    "Arbeitszeitnachweis nach ArbZG für den Arbeitgeber: erstellen, senden, Bestätigung festhalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working-time statement under the ArbZG for the employer: create, send, record the confirmation."
+          }
+        }
+      }
+    },
+    "offen · fällig bis %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "open · due by %@"
+          }
+        }
+      }
+    },
+    "Bestätigung ungültig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmation invalid"
+          }
+        }
+      }
+    },
+    "V%lld bestätigt %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V%1$lld confirmed %2$@"
+          }
+        }
+      }
+    },
+    "V%lld gesendet %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V%1$lld sent %2$@"
+          }
+        }
+      }
+    },
+    "V%lld erstellt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "V%lld created"
+          }
+        }
+      }
+    },
+    "kein Sicherungsordner gewählt (Mehr → Automatische Sicherung)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no backup folder chosen (More → Automatic backup)"
+          }
+        }
+      }
+    },
+    "noch nicht geschrieben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "not written yet"
+          }
+        }
+      }
+    },
+    "Nicht im Sicherungsordner abgelegt: %@. Die Version bleibt in Toki gespeichert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not stored in the backup folder: %@. The version stays saved in Toki."
+          }
+        }
+      }
+    },
+    "Monatsabschluss %@: Nachweis erstellen und senden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly close %@: create and send the statement"
+          }
+        }
+      }
+    },
+    "Tag nachgetragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day added later"
+          }
+        }
+      }
+    },
+    "Tag geleert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day cleared"
+          }
+        }
+      }
+    },
+    "Tag geändert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day changed"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

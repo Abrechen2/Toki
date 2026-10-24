@@ -11,6 +11,10 @@ import UIKit
 final class AppStore {
     private(set) var days: [LocalDate: DayRecord] = [:]
     private(set) var settings: Settings = .default
+    /// Change log of the documentation mode, oldest first.
+    private(set) var changes: [ChangeRecord] = []
+    /// Start of a run of rule edits that end up as one log record (the settings save on every keystroke).
+    @ObservationIgnored private var policyEdit: (baseline: CompliancePolicy?, at: Date)?
     var lastError: String?
     /// True on a fresh install until the first-launch assistant is finished or skipped by an import.
     private(set) var needsOnboarding = false
@@ -97,18 +101,26 @@ final class AppStore {
     func save(_ record: DayRecord) {
         // A blank day counts no target, so it is not stored; this keeps it following the schedule.
         let isDefault = record.isBlank
+        let before = days
         if isDefault {
             days[record.date] = nil
         } else {
             days[record.date] = record
         }
-        transaction { try write(record, delete: isDefault) }
+        transaction {
+            try write(record, delete: isDefault)
+            try journal([record], before: before)
+        }
     }
 
     /// Saves several days together, e.g. a stamp that ends after midnight and starts the next block.
     func save(_ records: [DayRecord]) {
+        let before = days
         for record in records { days[record.date] = record.isBlank ? nil : record }
-        transaction { for record in records { try write(record, delete: record.isBlank) } }
+        transaction {
+            for record in records { try write(record, delete: record.isBlank) }
+            try journal(records, before: before)
+        }
     }
 
     func category(_ id: UUID?) -> EntryCategory? {
@@ -125,11 +137,13 @@ final class AppStore {
             new.categories.append(category)
         }
         let changed = EntryCategory.apply(category, to: sortedDays).filter { days[$0.date] != $0 }
+        let before = days
         settings = new
         for record in changed { days[record.date] = record }
         transaction {
             try writeSettings(new)
             for record in changed { try write(record, delete: false) }
+            try journal(changed, before: before)
         }
     }
 
@@ -138,11 +152,13 @@ final class AppStore {
         var new = settings
         new.categories.removeAll { $0.id == id }
         let changed = EntryCategory.remove(id, from: sortedDays).filter { days[$0.date] != $0 }
+        let before = days
         settings = new
         for record in changed { days[record.date] = record }
         transaction {
             try writeSettings(new)
             for record in changed { try write(record, delete: false) }
+            try journal(changed, before: before)
         }
     }
 
@@ -170,6 +186,7 @@ final class AppStore {
 
     /// Adds a vacation entry to each date (planner already excluded days with entries).
     func bookVacation(_ dates: [LocalDate], note: String) {
+        let before = days
         var records: [DayRecord] = []
         for date in dates {
             var record = day(date)
@@ -177,7 +194,10 @@ final class AppStore {
             days[date] = record
             records.append(record)
         }
-        transaction { for record in records { try write(record, delete: false) } }
+        transaction {
+            for record in records { try write(record, delete: false) }
+            try journal(records, before: before)
+        }
     }
 
     /// Removes vacation entries between `start` and `end` (used to cancel a planned block).
@@ -195,9 +215,31 @@ final class AppStore {
         save(record)
     }
 
+    /// Rule and opening-balance changes are logged; edits within five minutes of each other
+    /// become one record from the state before the first of them.
     func saveSettings(_ new: Settings) {
+        let old = settings.compliance
+        let now = Date()
+        let edit = policyEdit.flatMap { edit in
+            now.timeIntervalSince(edit.at) < 300 && changes.last?.isPolicyChange == true && changes.last?.at == edit.at
+                ? edit : nil
+        }
+        let baseline = edit?.baseline ?? old
         settings = new
-        transaction { try writeSettings(new) }
+        transaction {
+            try writeSettings(new)
+            guard old != new.compliance else { return }
+            if let last = edit?.at {
+                try context.fetch(FetchDescriptor<ChangeModel>(predicate: #Predicate { $0.at == last })).forEach(context.delete)
+                changes.removeLast()
+            }
+            // Empty when a run of edits ends where it started: then no record stays.
+            let note = ChangeLog.policyNote(old: baseline, new: new.compliance)
+            policyEdit = note.isEmpty ? nil : (baseline, now)
+            guard !note.isEmpty else { return }
+            try insert(ChangeRecord(at: now, date: LocalDate(date: now, calendar: .current), before: nil, after: nil,
+                                    note: note))
+        }
     }
 
     /// Merges imported days (same date replaced, credits kept) and optionally takes the import's
@@ -205,10 +247,12 @@ final class AppStore {
     func applyImport(_ imported: MyTimeImport, takeSettings: Bool) {
         let merged = DayMerge.merge(existing: sortedDays, incoming: imported.days)
         days = Dictionary(merged.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
+        let before = days
         if takeSettings { settings = imported.settings }
         transaction {
             try replaceDayModels(merged)
             if takeSettings { try writeSettings(imported.settings) }
+            try journal(merged, before: before)
         }
     }
 
@@ -217,14 +261,18 @@ final class AppStore {
     func restore(_ snapshot: Snapshot) {
         days = Dictionary(snapshot.days.filter { !$0.isBlank }.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
         settings = snapshot.settings
+        changes = []
+        policyEdit = nil
         transaction {
             try context.delete(model: VisitModel.self)
+            try context.delete(model: ChangeModel.self)
             try replaceDayModels(snapshot.days)
             try writeSettings(snapshot.settings)
+            for record in snapshot.changes { try insert(record) }
         }
     }
 
-    var snapshot: Snapshot { Snapshot(settings: settings, days: sortedDays) }
+    var snapshot: Snapshot { Snapshot(settings: settings, days: sortedDays, changes: changes) }
 
     // MARK: Automatic entries by location
 
@@ -383,6 +431,7 @@ final class AppStore {
             }
             let records = try context.fetch(FetchDescriptor<DayModel>()).compactMap(\.record)
             days = Dictionary(records.map { ($0.date, $0) }, uniquingKeysWith: { first, _ in first })
+            changes = try context.fetch(FetchDescriptor<ChangeModel>(sortBy: [SortDescriptor(\.at)])).compactMap(\.record)
         } catch {
             lastError = error.localizedDescription
         }
@@ -418,6 +467,28 @@ final class AppStore {
         model.reviewJSON = record.review.flatMap { try? JSONEncoder().encode($0) }
         context.insert(model)
         model.entries = record.entries.enumerated().map { EntryModel($1, order: $0) }
+    }
+
+    /// Inside a transaction: logs documented days that changed after their end, and marks confirmed
+    /// statements of later months as no longer valid when an earlier day changed.
+    private func journal(_ records: [DayRecord], before: [LocalDate: DayRecord], now: Date = Date()) throws {
+        for record in ChangeLog.dayChanges(before: before, after: records, settings: settings, now: now,
+                                           calendar: .current) {
+            try insert(record)
+        }
+        guard !settings.statements.isEmpty else { return }
+        let changed = records.filter { before[$0.date].flatMap { $0.isBlank ? nil : $0 } != ($0.isBlank ? nil : $0) }
+        let statements = changed.reduce(settings.statements) {
+            StatementReport.invalidate(statements: $0, changedDate: $1.date)
+        }
+        guard statements != settings.statements else { return }
+        settings.statements = statements
+        try writeSettings(settings)
+    }
+
+    private func insert(_ change: ChangeRecord) throws {
+        context.insert(ChangeModel(json: try JSONEncoder().encode(change), at: change.at))
+        changes.append(change)
     }
 
     /// Runs all changes of one action and saves them together, or none of them.

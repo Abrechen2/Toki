@@ -69,10 +69,14 @@ public struct MonthStatement: Codable, Hashable, Sendable {
     public var rows: [StatementRow]
     /// Set when a day of an earlier month changed after this statement was confirmed.
     public var invalidatedBy: LocalDate?
+    /// Replacement rest days still owed at the end of the month for work up to then; nil in
+    /// statements written before this was frozen.
+    public var openObligations: [RestObligation]?
 
     public init(month: LocalDate, revision: Int, createdAt: Date, sentAt: Date? = nil, confirmedAt: Date? = nil,
                 confirmationNote: String = "", closingBalanceSeconds: Int, openingBalanceSeconds: Int,
-                header: String, rules: ComplianceRules, rows: [StatementRow], invalidatedBy: LocalDate? = nil) {
+                header: String, rules: ComplianceRules, rows: [StatementRow], invalidatedBy: LocalDate? = nil,
+                openObligations: [RestObligation]? = nil) {
         self.month = month
         self.revision = revision
         self.createdAt = createdAt
@@ -85,6 +89,7 @@ public struct MonthStatement: Codable, Hashable, Sendable {
         self.rules = rules
         self.rows = rows
         self.invalidatedBy = invalidatedBy
+        self.openObligations = openObligations
     }
 
     /// Month balance: closing − opening.

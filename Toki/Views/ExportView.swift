@@ -41,6 +41,7 @@ struct ExportView: View {
     var body: some View {
         NavigationStack {
             Form {
+                MonthCloseList()
                 if !store.settings.categories.isEmpty {
                     Section {
                         Picker("Inhalt", selection: $categoryID) {
@@ -138,5 +139,45 @@ struct ExportView: View {
         } catch {
             self.error = error.localizedDescription
         }
+    }
+}
+
+/// Documentation mode only: the last documented months with the state of their statement.
+private struct MonthCloseList: View {
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        let months = store.closableMonths
+        if !months.isEmpty {
+            Section {
+                ForEach(months, id: \.self) { month in
+                    NavigationLink {
+                        MonthCloseView(month: month)
+                    } label: {
+                        LabeledContent(DateText.monthYear(month), value: status(month))
+                    }
+                    .accessibilityIdentifier("close-\(month.iso.prefix(7))")
+                }
+            } header: {
+                Text("Monatsabschluss")
+            } footer: {
+                Text("Arbeitszeitnachweis nach ArbZG für den Arbeitgeber: erstellen, senden, Bestätigung festhalten.")
+            }
+        }
+    }
+
+    private func status(_ month: LocalDate) -> String {
+        guard let latest = store.latestStatement(of: month) else {
+            let reminderDay = store.settings.compliance?.version(on: month.lastOfMonth)?.rules.reminderDay ?? 5
+            return String(localized: "offen · fällig bis \(DateText.dayMonth(StatementReport.dueDate(month: month, reminderDay: reminderDay)))")
+        }
+        if latest.invalidatedBy != nil { return String(localized: "Bestätigung ungültig") }
+        if let confirmed = latest.confirmedAt {
+            return String(localized: "V\(latest.revision) bestätigt \(DateText.dayMonth(LocalDate(date: confirmed, calendar: .current)))")
+        }
+        if let sent = latest.sentAt {
+            return String(localized: "V\(latest.revision) gesendet \(DateText.dayMonth(LocalDate(date: sent, calendar: .current)))")
+        }
+        return String(localized: "V\(latest.revision) erstellt")
     }
 }

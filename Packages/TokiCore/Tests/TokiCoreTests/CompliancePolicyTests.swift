@@ -106,6 +106,34 @@ final class CompliancePolicyTests: XCTestCase {
         }
     }
 
+    func testSnapshotWithChangesRoundTrip() throws {
+        let rich = richSnapshot()
+        let day = rich.days[0]
+        var edited = day
+        edited.entries.removeLast()
+        let changes = [
+            ChangeRecord(at: Date(timeIntervalSince1970: 1_800_100_000), date: day.date, before: day, after: edited),
+            ChangeRecord(at: Date(timeIntervalSince1970: 1_800_100_100), date: day.date, before: edited, after: nil),
+            ChangeRecord(at: Date(timeIntervalSince1970: 1_800_100_200), date: LocalDate(2027, 6, 1), before: nil,
+                         after: nil, note: "Anfangssaldo +40:00 h am 30.04.2027 → +41:00 h am 30.04.2027"),
+        ]
+        let snapshot = Snapshot(settings: rich.settings, days: rich.days, changes: changes)
+        let decoded = try Snapshot.decode(try snapshot.encoded())
+        XCTAssertEqual(decoded.changes, changes)
+        XCTAssertEqual(decoded.days, snapshot.days)
+        XCTAssertTrue(decoded.changes[2].isPolicyChange)
+        XCTAssertFalse(decoded.changes[0].isPolicyChange)
+
+        // Without changes the key is left out; a legacy file decodes with none.
+        let plain = String(decoding: try rich.encoded(), as: UTF8.self)
+        XCTAssertFalse(plain.contains("\"changes\""))
+        XCTAssertEqual(try Snapshot.decode(try legacyJSON()).changes, [])
+        // A log alone needs format 2.
+        let onlyLog = Snapshot(settings: .default, days: [], changes: [changes[2]])
+        XCTAssertEqual(try Snapshot.decode(try onlyLog.encoded()).version, 2)
+        XCTAssertEqual(onlyLog.version, 2)
+    }
+
     func testPolicyDates() {
         let policy = policy()
         XCTAssertFalse(policy.documents(LocalDate(2026, 10, 31)))

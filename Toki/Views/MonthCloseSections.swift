@@ -1,0 +1,180 @@
+import SwiftUI
+import TokiCore
+
+/// Soll / Gutschrift / Saldo of the month, the split of the credit and the account before and after.
+struct MonthCloseSummary: View {
+    let statement: MonthStatement
+
+    var body: some View {
+        let totals = statement.totals
+        Section {
+            HStack {
+                StatTile(title: "Soll", value: StatementFormat.hours(totals.target))
+                StatTile(title: "Gutschrift", value: StatementFormat.hours(totals.credit))
+                StatTile(title: "Saldo", value: StatementFormat.signed(statement.monthBalanceSeconds),
+                         color: statement.monthBalanceSeconds < 0 ? Theme.negative : Theme.positive)
+            }
+            Text("Arbeit \(StatementFormat.hours(totals.legalWork)) · Reise passiv \(StatementFormat.hours(totals.travel)) · Mindestgutschrift \(totals.other < 0 ? StatementFormat.signed(totals.other) : StatementFormat.hours(totals.other))")
+                .font(.subheadline)
+                .foregroundStyle(Theme.secondaryText)
+            LabeledContent("Zeitkonto", value: "\(StatementFormat.signed(statement.openingBalanceSeconds)) → \(StatementFormat.signed(statement.closingBalanceSeconds))")
+                .accessibilityIdentifier("closeAccount")
+        } header: {
+            Text("\(DateText.monthYear(statement.month)) · fällig bis \(DateText.dayMonth(statement.dueDate))")
+        }
+    }
+}
+
+/// Violations, open replacement rest days and the days without findings.
+struct MonthCloseCheck: View {
+    let statement: MonthStatement
+
+    var body: some View {
+        Section("Prüfung ArbZG") {
+            let violations = statement.violationDates
+            if !violations.isEmpty {
+                row(violations.count == 1 ? String(localized: "1 Verstoß") : String(localized: "\(violations.count) Verstöße"),
+                    violations.map(DateText.dayMonth).joined(separator: ", "), Severity.violation.color)
+            }
+            let open = statement.openObligations ?? []
+            if !open.isEmpty {
+                row(String(localized: "\(open.count) offen"),
+                    String(localized: "Ersatzruhetag: \(open.map { "\(DateText.dayMonth($0.workDate)) bis \(DateText.dayMonth($0.due))" }.joined(separator: ", "))"),
+                    Severity.warning.color)
+            }
+            row(String(localized: "ok"), String(localized: "Ruhezeiten, Pausen an \(statement.okWorkdays) Arbeitstagen"), Theme.positive)
+        }
+    }
+
+    private func row(_ badge: String, _ text: String, _ color: Color) -> some View {
+        HStack(spacing: 10) {
+            Text(badge)
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+                .background(color, in: RoundedRectangle(cornerRadius: 8))
+                .foregroundStyle(.black)
+            Text(text).font(.subheadline)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A done step: check mark, title, date; tapping edits the date.
+struct StepRow: View {
+    let title: String
+    let date: Date
+    let id: String
+    var note = ""
+    var edit: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.positive)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                if !note.isEmpty { Text(note).font(.caption).foregroundStyle(Theme.secondaryText) }
+            }
+            Spacer()
+            Text(DateText.dayMonth(LocalDate(date: date, calendar: .current)))
+                .foregroundStyle(Theme.secondaryText)
+                .monospacedDigit()
+                .accessibilityIdentifier(id)
+            if let edit {
+                Button(action: edit) { Image(systemName: "pencil") }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Datum ändern")
+                    .accessibilityIdentifier(id + "Edit")
+            }
+        }
+    }
+}
+
+/// An open step with its action button.
+struct StepButton: View {
+    let title: String
+    let action: String
+    let id: String
+    let perform: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "circle").foregroundStyle(Theme.secondaryText)
+            Text(title)
+            Spacer()
+            Button(action, action: perform)
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier(id)
+        }
+    }
+}
+
+struct CorrectionRow: View {
+    let correction: (LocalDate, String, String)
+    let id: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(DateText.long(correction.0)).font(.subheadline.bold())
+            Text("\(correction.1.isEmpty ? "–" : correction.1) → \(correction.2.isEmpty ? "–" : correction.2)")
+                .font(.caption)
+                .foregroundStyle(Theme.secondaryText)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isStaticText)
+        .accessibilityIdentifier(id)
+    }
+}
+
+enum CloseStep: String, Identifiable {
+    case sent, confirmed
+    var id: String { rawValue }
+}
+
+/// Date (and for the confirmation a note) of a step; "Zurücksetzen" removes it again.
+struct CloseStepSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let step: CloseStep
+    let statement: MonthStatement?
+    let save: (Date?, String) -> Void
+    @State private var date = Date()
+    @State private var note = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                DatePicker(step == .sent ? "Gesendet am" : "Bestätigt am", selection: $date, displayedComponents: .date)
+                    .accessibilityIdentifier("stepDate")
+                if step == .confirmed {
+                    TextField("Notiz, z. B. per E-Mail", text: $note)
+                        .accessibilityIdentifier("confirmationNote")
+                }
+                if current != nil {
+                    Button("Zurücksetzen", role: .destructive) {
+                        save(nil, "")
+                        dismiss()
+                    }
+                }
+            }
+            .navigationTitle(step == .sent ? "Gesendet" : "Bestätigt")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Sichern") {
+                        save(date, note)
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("stepSave")
+                }
+            }
+            .onAppear {
+                date = current ?? Date()
+                note = statement?.confirmationNote ?? ""
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private var current: Date? { step == .sent ? statement?.sentAt : statement?.confirmedAt }
+}

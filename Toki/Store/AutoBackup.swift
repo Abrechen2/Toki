@@ -5,7 +5,8 @@ import UIKit
 
 /// Writes the full snapshot into a folder the owner picked once (e.g. iCloud Drive/Toki):
 /// `Toki-Sicherung.json` plus one file per day, 30 days kept. The folder is remembered as a
-/// security-scoped bookmark; failures are shown in the UI, never swallowed.
+/// security-scoped bookmark; failures are shown in the UI, never swallowed. Monthly statements of
+/// the documentation mode go to `Nachweise/` in the same folder and are never rotated or deleted.
 @MainActor
 @Observable
 final class AutoBackup {
@@ -13,16 +14,24 @@ final class AutoBackup {
     private(set) var lastBackup: Date?
     private(set) var lastError: String?
     private(set) var isWriting = false
+    /// Statement files written to `Nachweise/` (remembered across launches).
+    private(set) var archivedNames: Set<String>
+    /// Why a statement file could not be written, by file name.
+    private(set) var archiveErrors: [String: String] = [:]
+    @ObservationIgnored private var archiving: Set<String> = []
 
     @ObservationIgnored private let defaults: UserDefaults
     /// Newest snapshot that arrived while a write was running; written right after it.
     @ObservationIgnored private var pending: Snapshot?
     private static let bookmarkKey = "autoBackup.bookmark"
     private static let lastBackupKey = "autoBackup.last"
+    private static let archivedKey = "autoBackup.archived"
+    nonisolated static let archiveFolder = "Nachweise"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         lastBackup = defaults.object(forKey: Self.lastBackupKey) as? Date
+        archivedNames = Set(defaults.stringArray(forKey: Self.archivedKey) ?? [])
         folderName = (try? resolveFolder())?.lastPathComponent
     }
 
@@ -90,6 +99,81 @@ final class AutoBackup {
                 }
             }
         }
+    }
+
+    // MARK: Statement archive
+
+    /// Writes the PDF of `statement` to `Nachweise/` unless it is there already or archiving is off
+    /// for it. Without a folder nothing is written; `archiveWarning` then says so.
+    func archive(_ statement: MonthStatement, pdf: Data) {
+        let name = statement.fileName(extension: "pdf")
+        guard statement.rules.archiveStatements, isEnabled, !archivedNames.contains(name), !archiving.contains(name)
+        else { return }
+        let folder: URL
+        do {
+            folder = try resolveFolder()
+        } catch {
+            archiveErrors[name] = error.localizedDescription
+            return
+        }
+        archiving.insert(name)
+        let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Toki statement")
+        Task.detached(priority: .utility) {
+            let result = Result { try Self.writeStatement(pdf, name: name, to: folder) }
+            await MainActor.run {
+                self.archiving.remove(name)
+                UIApplication.shared.endBackgroundTask(backgroundTask)
+                switch result {
+                case .success:
+                    self.archivedNames.insert(name)
+                    self.archiveErrors[name] = nil
+                    self.defaults.set(self.archivedNames.sorted(), forKey: Self.archivedKey)
+                case .failure(let error):
+                    self.archiveErrors[name] = error.localizedDescription
+                }
+            }
+        }
+    }
+
+    /// Archives every stored revision that is not in the folder yet, e.g. after a folder was chosen.
+    func archiveMissing(_ settings: Settings) {
+        guard isEnabled else { return }
+        for statement in settings.statements where statement.rules.archiveStatements
+            && !archivedNames.contains(statement.fileName(extension: "pdf")) {
+            archive(statement, pdf: StatementPDFExporter.render(statement, settings: settings))
+        }
+    }
+
+    /// Shown on the close screen while `statement` is not in the backup folder; nil once it is, while
+    /// it is being written, or when archiving is off for it.
+    func archiveWarning(for statement: MonthStatement) -> String? {
+        let name = statement.fileName(extension: "pdf")
+        guard statement.rules.archiveStatements, !archivedNames.contains(name), !archiving.contains(name) else { return nil }
+        let reason = !isEnabled ? String(localized: "kein Sicherungsordner gewählt (Mehr → Automatische Sicherung)")
+            : archiveErrors[name] ?? String(localized: "noch nicht geschrieben")
+        return String(localized: "Nicht im Sicherungsordner abgelegt: \(reason). Die Version bleibt in Toki gespeichert.")
+    }
+
+    /// Never replaces a file: an existing one with the same name is the same revision.
+    nonisolated private static func writeStatement(_ data: Data, name: String, to folder: URL) throws {
+        guard folder.startAccessingSecurityScopedResource() else {
+            throw CocoaError(.fileReadNoPermission)
+        }
+        defer { folder.stopAccessingSecurityScopedResource() }
+        let directory = folder.appendingPathComponent(archiveFolder, isDirectory: true)
+        var isDirectory: ObjCBool = false
+        if FileManager.default.fileExists(atPath: directory.path, isDirectory: &isDirectory), !isDirectory.boolValue {
+            throw CocoaError(.fileWriteFileExists, userInfo: [NSFilePathErrorKey: directory.path])
+        }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let target = directory.appendingPathComponent(name)
+        if FileManager.default.fileExists(atPath: target.path) { return }
+        var coordinationError: NSError?
+        var writeError: Error?
+        NSFileCoordinator().coordinate(writingItemAt: target, options: [], error: &coordinationError) { url in
+            do { try data.write(to: url, options: .withoutOverwriting) } catch { writeError = error }
+        }
+        if let error = coordinationError ?? writeError { throw error }
     }
 
     private func resolveFolder() throws -> URL {

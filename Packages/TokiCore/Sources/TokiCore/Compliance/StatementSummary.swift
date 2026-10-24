@@ -1,0 +1,100 @@
+import Foundation
+
+/// Month totals of a statement, summed from its rows.
+public struct StatementTotals: Hashable, Sendable {
+    public var target: Int
+    public var credit: Int
+    public var legalWork: Int
+    public var travel: Int
+    /// Credit beyond work and passive travel: minimum credits, surcharges, less any travel cap or
+    /// uncredited meals.
+    public var other: Int
+}
+
+extension MonthStatement {
+    public var totals: StatementTotals {
+        let sum = { (path: KeyPath<StatementRow, Int?>) in rows.compactMap { $0[keyPath: path] }.reduce(0, +) }
+        let credit = sum(\.credit), legalWork = sum(\.legalWork), travel = sum(\.travel)
+        return StatementTotals(target: sum(\.target), credit: credit, legalWork: legalWork, travel: travel,
+                               other: credit - legalWork - travel)
+    }
+
+    /// "Mai 2027".
+    public var monthTitle: String { StatementReport.monthTitle(month) }
+
+    /// "Toki-Nachweis-2027-05-v1.pdf"
+    public func fileName(extension ext: String) -> String {
+        String(format: "Toki-Nachweis-%04d-%02d-v%d.", month.year, month.month, revision) + ext
+    }
+
+    /// Day of the reminder and the deadline of the close: `reminderDay` of the following month.
+    public var dueDate: LocalDate { StatementReport.dueDate(month: month, reminderDay: rules.reminderDay) }
+
+    /// Days with a violation, oldest first.
+    public var violationDates: [LocalDate] { rows.filter { $0.style == .violation }.map(\.date) }
+
+    /// Days with legal work and no violation.
+    public var okWorkdays: Int { rows.filter { $0.legalWork != nil && $0.style != .violation }.count }
+}
+
+extension StatementReport {
+    public static func monthTitle(_ month: LocalDate) -> String { "\(monthNames[month.month - 1]) \(month.year)" }
+
+    public static func monthName(_ month: LocalDate) -> String { monthNames[month.month - 1] }
+
+    public static func dueDate(month: LocalDate, reminderDay: Int) -> LocalDate {
+        let next = month.firstOfMonth.addingMonths(1)
+        return LocalDate(next.year, next.month, min(max(reminderDay, 1), next.daysInMonth))
+    }
+
+    /// First days of the months up to `through`'s month that the policy documents on at least one
+    /// day, newest first, at most `limit`.
+    public static func documentedMonths(_ policy: CompliancePolicy?, through: LocalDate, limit: Int = 12) -> [LocalDate] {
+        guard let policy, let start = policy.versions.map(\.documentationFrom).min() else { return [] }
+        var result: [LocalDate] = []
+        var month = through.firstOfMonth
+        while month >= start.firstOfMonth && result.count < limit {
+            let last = month.lastOfMonth
+            let covered = policy.versions.contains { version in
+                version.documentationFrom <= last && (version.until.map { $0 >= month } ?? true)
+            }
+            if covered { result.append(month) }
+            month = month.addingMonths(-1)
+        }
+        return result
+    }
+
+    /// The rule part of the PDF legend, e.g. "Mindestgutschrift Wochenende/Feiertag 8:15 h ·
+    /// Ersatzruhetag belastet Konto · Reisezeit 1:1 ohne Kappung".
+    public static func rulesLegend(_ rules: ComplianceRules) -> String {
+        var parts: [String] = []
+        if let minimum = rules.weekendMinimumSeconds, minimum > 0 {
+            parts.append("Mindestgutschrift Wochenende/Feiertag \(StatementFormat.hours(minimum)) h")
+        }
+        if rules.holidaySurchargePercent > 0 { parts.append("Feiertagszuschlag \(rules.holidaySurchargePercent) %") }
+        parts.append(rules.restDayDebitsTarget ? "Ersatzruhetag belastet Konto" : "Ersatzruhetag ohne Kontobelastung")
+        switch rules.travelCredit {
+        case .full: parts.append("Reisezeit 1:1 ohne Kappung")
+        case .cappedPerDay(let seconds): parts.append("Reisezeit bis \(StatementFormat.hours(seconds)) h/Tag")
+        case .percent(let percent): parts.append("Reisezeit zu \(percent) %")
+        case .none: parts.append("Reisezeit ohne Gutschrift")
+        }
+        if !rules.businessMealsCount { parts.append("Geschäftsessen ohne Gutschrift") }
+        return parts.joined(separator: " · ")
+    }
+
+    /// "Mindestgutschrift" when only minimum credits can make up the difference, else a wider label.
+    public static func otherCreditLabel(_ rules: ComplianceRules) -> String {
+        let plain = rules.travelCredit == .full && rules.businessMealsCount && rules.holidaySurchargePercent == 0
+        return plain ? "Mindestgutschrift" : "Mindestgutschrift/Zuschlag/Kappung"
+    }
+
+    /// "17.05. bis 10.07.2027" per obligation, "keine" without.
+    public static func obligationsText(_ obligations: [RestObligation]) -> String {
+        guard !obligations.isEmpty else { return "keine" }
+        return obligations.map { obligation in
+            "\(StatementFormat.dayMonth(obligation.workDate)) bis \(obligation.due.german)"
+                + (obligation.fulfilledOn.map { " (erfüllt am \(StatementFormat.dayMonth($0)))" } ?? "")
+        }.joined(separator: ", ")
+    }
+}
