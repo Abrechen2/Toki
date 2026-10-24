@@ -63,7 +63,7 @@ final class CheckContext {
 
 /// Breaks and continuous work of a day's legal-work blocks.
 struct BreakAnalysis {
-    /// P: positioned breaks and free gaps between blocks, counting only parts of at least 15 minutes.
+    /// P: positioned breaks and free gaps between blocks (minus travel), counting only parts of at least 15 minutes.
     private(set) var breakSeconds = 0
     /// Longest legal work between two such breaks (shorter pauses do not reset it).
     private(set) var longestRun = 0
@@ -75,10 +75,11 @@ struct BreakAnalysis {
         longestRun = run
         for piece in pieces.dropFirst() {
             let gap = DateInterval(start: previous.end, end: piece.start)
-            let covered = travel.reduce(0.0) { $0 + ($1.interval.intersection(with: gap)?.duration ?? 0) }
-            let free = Self.seconds(gap.duration - covered)
-            if free >= ComplianceCheck.minimumBreakPart {
-                breakSeconds += free
+            // Travel splits a gap; each free part counts on its own and only when it is long enough.
+            let parts = Self.subtract(travel.map(\.interval), from: gap).map { Self.seconds($0.duration) }
+                .filter { $0 >= ComplianceCheck.minimumBreakPart }
+            if !parts.isEmpty {
+                breakSeconds += parts.reduce(0, +)
                 run = 0
             }
             run += Self.seconds(piece.duration)

@@ -54,6 +54,8 @@ final class ComplianceCheckTests: XCTestCase {
         XCTAssertEqual(violations.map(\.date), [LocalDate(2027, 5, 10), LocalDate(2027, 5, 10)])
         XCTAssertEqual(violations.first?.seconds, 39600)
         XCTAssertFalse(all.contains { $0.date == LocalDate(2027, 5, 12) && $0.severity == .violation })
+        let twelfth = days.first { $0.date == LocalDate(2027, 5, 12) }!
+        XCTAssertEqual(DayAccounting.account(twelfth, settings: settings, homeZone: berlin).legalWorkSeconds, t(5, 15))
         XCTAssertFalse(all.contains { $0.code == .restPeriod && $0.date == LocalDate(2027, 5, 13) })
         XCTAssertFalse(all.contains { $0.code == .missingLegalBasis })
     }
@@ -61,13 +63,35 @@ final class ComplianceCheckTests: XCTestCase {
     func testRestAcrossZones() {
         let settings = settings()
         let first = LocalDate(2027, 6, 7), second = LocalDate(2027, 6, 8)
-        let abroad = [day(first, [work(t(14), t(19, 30), zone: dubai)]), day(second, [work(t(8), t(12))])]
+        // 23:00 Dubai = 21:00 Berlin; 08:00 Berlin next day is exactly 11:00 rest.
+        let abroad = [day(first, [work(t(15), t(23), zone: dubai)]), day(second, [work(t(8), t(12))])]
         XCTAssertFalse(codes(findings(second, abroad, settings)).contains(.restPeriod))
 
-        let late = [day(first, [work(t(15), t(23))]), day(second, [work(t(8), t(12))])]
+        // 23:00 Berlin, then 08:00 Dubai = 06:00 Berlin: 7:00 rest.
+        let late = [day(first, [work(t(15), t(23))]), day(second, [work(t(8), t(12), zone: dubai)])]
         let rest = findings(second, late, settings).filter { $0.code == .restPeriod }
-        XCTAssertEqual(rest, [Finding(code: .restPeriod, severity: .violation, date: second, seconds: 32400,
+        XCTAssertEqual(rest, [Finding(code: .restPeriod, severity: .violation, date: second, seconds: 25200,
                                       relatedDate: first)])
+    }
+
+    func testTravelSplitGapIsNoBreak() {
+        let date = LocalDate(2027, 6, 7)
+        let travel = ReferenceMonth.travel(t(11, 10), t(11, 40), zone: "Europe/Berlin", endZone: "Europe/Berlin",
+                                           place: "Kunde")
+        let days = [day(date, [work(t(7), t(11)), travel, work(t(11, 50), t(15))])]
+        let result = findings(date, days, settings())
+        XCTAssertEqual(result.filter { $0.code == .continuousWork }.map(\.seconds), [t(7, 10)])
+        XCTAssertEqual(result.filter { $0.code == .breakTotal }.map(\.seconds), [0])
+    }
+
+    func testShortPlainBreakDoesNotCount() {
+        let date = LocalDate(2027, 6, 7)
+        let plain = TimeEntry(kind: .work, startSeconds: t(8), endSeconds: t(12), breakSeconds: 600)
+        let days = [day(date, [plain, work(t(12, 20), t(16, 30))])]
+        let result = findings(date, days, settings())
+        XCTAssertEqual(result.filter { $0.code == .breakTotal },
+                       [Finding(code: .breakTotal, severity: .violation, date: date, seconds: 1200)])
+        XCTAssertTrue(codes(result).contains(.breaksUnpositioned))
     }
 
     func testContinuousWork() {

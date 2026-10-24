@@ -68,9 +68,11 @@ extension CheckContext {
         }
 
         let breaks = BreakAnalysis(legal: day.legal, travel: day.blocks.filter { $0.activity == .travel })
-        // A plain break total without positions is assumed to be valid until positions are entered.
+        // A plain break total without positions counts as one part, so only when it reaches 15 minutes.
         let plain = day.legal.filter { !$0.breaksPositioned }
-            .reduce(0) { $0 + (day.entries[$1.entryID]?.breakSeconds ?? 0) }
+            .map { day.entries[$0.entryID]?.breakSeconds ?? 0 }
+            .filter { $0 >= ComplianceCheck.minimumBreakPart }
+            .reduce(0, +)
         let unpositioned = day.legal.contains { !$0.breaksPositioned }
         let required = work > ComplianceCheck.nineHours ? 2700 : (work > ComplianceCheck.sixHours ? 1800 : 0)
         if breaks.breakSeconds + plain < required {
