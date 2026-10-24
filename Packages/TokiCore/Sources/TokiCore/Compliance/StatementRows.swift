@@ -125,7 +125,23 @@ struct StatementRowBuilder {
 }
 
 /// Time and zone texts of a day's blocks.
-enum StatementTimes {
+public enum StatementTimes {
+    /// "08:00–12:00 GST" for an entry in one foreign zone, "12:00 GST–19:30 MESZ" when start and end
+    /// zones differ; nil when both are the home zone (or the entry has no complete times), so a list
+    /// can show the plain times.
+    public static func span(of entry: TimeEntry, on date: LocalDate, homeZone: TimeZone) -> String? {
+        guard let start = entry.startSeconds, let end = entry.endSeconds else { return nil }
+        let zones = zonesOf(entry, homeZone: homeZone)
+        let home = homeZone.identifier
+        guard zones.start.identifier != home || zones.end.identifier != home else { return nil }
+        let startLabel = StatementFormat.zoneLabel(zones.start, at: Timeline.instant(start, on: date, zone: zones.start))
+        let endLabel = StatementFormat.zoneLabel(zones.end, at: Timeline.instant(end, on: date, zone: zones.end))
+        if zones.start.identifier == zones.end.identifier {
+            return "\(HoursFormat.clock(start))–\(HoursFormat.clock(end)) \(endLabel)"
+        }
+        return "\(HoursFormat.clock(start)) \(startLabel)–\(HoursFormat.clock(end)) \(endLabel)"
+    }
+
     private struct Line {
         var start: String
         var startZone: TimeZone

@@ -139,7 +139,8 @@ struct DayRow: View {
                     Text(day.credit == nil ? "–" : "Kein Eintrag").foregroundStyle(Theme.secondaryText)
                 }
                 ForEach(day.entries) { entry in
-                    EntrySummary(entry: entry, documented: store.settings.compliance?.documents(day.date) == true)
+                    EntrySummary(entry: entry, documented: store.settings.compliance?.documents(day.date) == true,
+                                 date: day.date)
                 }
                 if let credit = day.credit {
                     let text = credit.note.isEmpty ? String(localized: "Urlaubstag-Gutschrift") : credit.note
@@ -189,6 +190,14 @@ struct EntrySummary: View {
     let entry: TimeEntry
     /// Documented days use the documentation mode's names ("Ausgleichstag").
     var documented = false
+    /// The entry's day; on documented days times outside the home zone then show their zones.
+    var date: LocalDate? = nil
+
+    /// "12:00 GST–19:30 MESZ" like the statement, nil for times in the home zone.
+    private var zonedSpan: String? {
+        guard documented, let date else { return nil }
+        return StatementTimes.span(of: entry, on: date, homeZone: store.homeZone)
+    }
 
     var body: some View {
         if entry.kind.hasTimes, let start = entry.startSeconds {
@@ -203,7 +212,8 @@ struct EntrySummary: View {
                     }
                 }
                 if let end = entry.endSeconds {
-                    Text("\(HoursFormat.clock(start))–\(HoursFormat.clock(end))").font(.subheadline.monospacedDigit())
+                    Text(zonedSpan ?? "\(HoursFormat.clock(start))–\(HoursFormat.clock(end))")
+                        .font(.subheadline.monospacedDigit())
                 } else if entry.isRunning {
                     Text("läuft seit \(HoursFormat.clock(start))").font(.subheadline.monospacedDigit())
                         .foregroundStyle(Theme.positive)

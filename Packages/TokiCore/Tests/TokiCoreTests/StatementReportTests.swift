@@ -231,6 +231,21 @@ final class StatementReportTests: XCTestCase {
         XCTAssertFalse(CSVExport.statement(new).contains("Ersatz-ruhetag"))
     }
 
+    /// Walkthrough 2, W2-B8: the month list names the zones of an entry outside the home zone.
+    func testEntrySpanNamesForeignZones() throws {
+        let (_, days) = ReferenceMonth.make()
+        let twelfth = try XCTUnwrap(days.first { $0.date == LocalDate(2027, 5, 12) })
+        let date = twelfth.date
+        let gulf = TimeZone(identifier: ReferenceMonth.dubai)!
+        func label(_ zone: TimeZone, _ seconds: Int) -> String {
+            StatementFormat.zoneLabel(zone, at: Timeline.instant(seconds, on: date, zone: zone))
+        }
+        let spans = twelfth.entries.map { StatementTimes.span(of: $0, on: date, homeZone: berlin) }
+        XCTAssertEqual(spans[0], "08:00–12:00 \(label(gulf, t(12)))", "one foreign zone: named once")
+        XCTAssertEqual(spans[1], "12:00 \(label(gulf, t(12)))–19:30 MESZ", "different zones: both named")
+        XCTAssertNil(spans[2], "home zone only: the plain times are enough")
+    }
+
     func testEarlierMonthChangeInvalidatesLaterConfirmation() {
         let (settings, days) = ReferenceMonth.make()
         var april = statement(LocalDate(2027, 4, 1), days, settings)
