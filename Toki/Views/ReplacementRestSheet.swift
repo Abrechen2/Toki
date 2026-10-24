@@ -206,8 +206,8 @@ private struct RestPreviewSection: View {
         let afterBooking = RestObligations.all(days: Array(all.values), settings: store.settings, homeZone: store.homeZone)
         let fulfils = afterBooking.first { $0.workDate == obligation.workDate }?.fulfilledOn == date
         let stillOpen = afterBooking.filter { $0.fulfilledOn == nil }.count
-        let free = RestPreview.contiguousFree(around: date, days: Array(store.days.values), homeZone: store.homeZone)
-        let freeEnough = Int(free.duration) >= RestPreview.requiredFreeSeconds
+        let free = RestPreview.freeStretch(around: date, days: Array(store.days.values), homeZone: store.homeZone)
+        let freeEnough = free.isLongEnough
         let delta = store.overtime(record)
         return Section("Vorschau") {
             LabeledContent("Zeitkonto") {
@@ -241,10 +241,17 @@ private struct RestPreviewSection: View {
         return String(localized: "\(hours) (Tagessoll \(DateText.weekdayShort(date)))")
     }
 
-    /// "Do 16:45 – Sa 08:00" in the home zone; with the date when the stretch is a week or longer.
-    private func range(_ interval: DateInterval) -> String {
-        let long = interval.duration >= 6 * 86_400
-        return "\(DateText.weekdayClock(interval.start, zone: store.homeZone, withDate: long)) – "
-            + DateText.weekdayClock(interval.end, zone: store.homeZone, withDate: long)
+    /// "Do 16:45 – Sa 08:00" in the home zone, with the date when the stretch is a week or longer;
+    /// "Do 16:45 – bis auf Weiteres" while no work is recorded after the day.
+    private func range(_ stretch: FreeStretch) -> String {
+        let long = (stretch.duration ?? 0) >= 6 * 86_400
+        let start = stretch.start.map { DateText.weekdayClock($0, zone: store.homeZone, withDate: long) }
+        let end = stretch.end.map { DateText.weekdayClock($0, zone: store.homeZone, withDate: long) }
+        switch (start, end) {
+        case let (start?, end?): return "\(start) – \(end)"
+        case let (start?, nil): return String(localized: "\(start) – bis auf Weiteres")
+        case let (nil, end?): return String(localized: "bis \(end)")
+        case (nil, nil): return String(localized: "bis auf Weiteres")
+        }
     }
 }

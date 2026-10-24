@@ -30,29 +30,55 @@ public enum RestPreview {
         return (free, remaining, freeSoFar)
     }
 
-    /// The free stretch around `date`: from the end of the last block on the three days before to
-    /// the start of the first block on the three days after; the stretch is capped at those days
-    /// when nothing is recorded there. Blocks on `date` itself are ignored.
-    public static func contiguousFree(around date: LocalDate, days: [DayRecord], homeZone: TimeZone) -> DateInterval {
+    /// The free stretch around `date`: from the end of the last block before it to the start of
+    /// the first block after it, on any day. Blocks on `date` itself are ignored. A side without
+    /// any recorded block stays open (nil), e.g. "bis auf Weiteres" when nothing is planned yet.
+    public static func freeStretch(around date: LocalDate, days: [DayRecord], homeZone: TimeZone) -> FreeStretch {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = homeZone
         func midnight(_ day: LocalDate) -> Date {
             calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day))!
         }
-        let blocks = days.filter { abs(daysBetween($0.date, date)) <= 3 && $0.date != date }
-            .flatMap { Timeline.blocks(of: $0, homeZone: homeZone) }
         let dayStart = midnight(date)
         let dayEnd = midnight(date.adding(days: 1))
-        let before = blocks.map(\.interval.end).filter { $0 <= dayStart }.max() ?? midnight(date.adding(days: -3))
-        let after = blocks.map(\.interval.start).filter { $0 >= dayEnd }.min() ?? midnight(date.adding(days: 4))
-        return DateInterval(start: before, end: after)
+        // Nearest days first; a day's blocks may cross midnight, so each side looks one day further.
+        let earlier = days.filter { $0.date < date }.sorted { $0.date > $1.date }
+        let later = days.filter { $0.date > date }.sorted { $0.date < $1.date }
+        var start: Date?
+        for day in earlier {
+            if let start, day.date < LocalDate(date: start, calendar: calendar).adding(days: -1) { break }
+            let ends = Timeline.blocks(of: day, homeZone: homeZone).map(\.interval.end).filter { $0 <= dayStart }
+            if let last = ends.max(), last > (start ?? .distantPast) { start = last }
+        }
+        var end: Date?
+        for day in later {
+            if let end, day.date > LocalDate(date: end, calendar: calendar).adding(days: 1) { break }
+            let starts = Timeline.blocks(of: day, homeZone: homeZone).map(\.interval.start).filter { $0 >= dayEnd }
+            if let first = starts.min(), first < (end ?? .distantFuture) { end = first }
+        }
+        return FreeStretch(start: start, end: end)
+    }
+}
+
+/// Uninterrupted free time around a planned rest day; nil on a side where nothing is recorded.
+public struct FreeStretch: Hashable, Sendable {
+    public var start: Date?
+    public var end: Date?
+
+    public init(start: Date?, end: Date?) {
+        self.start = start
+        self.end = end
     }
 
-    private static func daysBetween(_ a: LocalDate, _ b: LocalDate) -> Int {
-        var count = 0
-        var cursor = a
-        let step = a < b ? 1 : -1
-        while cursor != b && abs(count) < 10 { cursor = cursor.adding(days: step); count += step }
-        return count
+    /// At least a rest day plus the daily rest (35 h); an open side means the stretch goes on.
+    public var isLongEnough: Bool {
+        guard let start, let end else { return true }
+        return Int(end.timeIntervalSince(start)) >= RestPreview.requiredFreeSeconds
+    }
+
+    /// Length when both ends are known.
+    public var duration: TimeInterval? {
+        guard let start, let end else { return nil }
+        return end.timeIntervalSince(start)
     }
 }

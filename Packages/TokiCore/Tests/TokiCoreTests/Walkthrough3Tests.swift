@@ -90,4 +90,32 @@ final class Walkthrough3Tests: XCTestCase {
         office.setNotBreak(pause, true)
         XCTAssertEqual(office.markedGapActivity(pause, homeZone: berlin), .work)
     }
+
+    // MARK: W3-B7 the free stretch ends at the next work start
+
+    func testFreeStretchEndsAtTheNextWorkStart() {
+        let (_, days) = ReferenceMonth.make()
+        let rest = RestPreview.freeStretch(around: LocalDate(2027, 5, 14), days: days, homeZone: berlin)
+        XCTAssertEqual(rest.start, instant(LocalDate(2027, 5, 13), t(16, 45)))
+        XCTAssertEqual(rest.end, instant(LocalDate(2027, 5, 17), t(9)))
+        XCTAssertTrue(rest.isLongEnough)
+
+        let friday = LocalDate(2027, 6, 4)
+        let open = RestPreview.freeStretch(around: friday, days: days, homeZone: berlin)
+        XCTAssertEqual(open.start, instant(LocalDate(2027, 5, 31), t(16, 30)))
+        XCTAssertNil(open.end, "nothing recorded afterwards: until further notice, not a midnight")
+        XCTAssertTrue(open.isLongEnough)
+
+        let later = LocalDate(2027, 6, 11)
+        let withLater = days + [DayRecord(date: later, targetSeconds: t(8, 15),
+                                          entries: [ReferenceMonth.work(t(8), t(12), place: "Büro")])]
+        XCTAssertEqual(RestPreview.freeStretch(around: friday, days: withLater, homeZone: berlin).end,
+                       instant(later, t(8)), "a week later, beyond the old three-day window")
+
+        let short = [DayRecord(date: LocalDate(2027, 6, 3), targetSeconds: t(8, 15),
+                               entries: [ReferenceMonth.work(t(8), t(23), place: "Büro")]),
+                     DayRecord(date: LocalDate(2027, 6, 5), targetSeconds: 0,
+                               entries: [ReferenceMonth.work(t(6), t(8), place: "Büro")])]
+        XCTAssertFalse(RestPreview.freeStretch(around: friday, days: short, homeZone: berlin).isLongEnough, "31 h")
+    }
 }

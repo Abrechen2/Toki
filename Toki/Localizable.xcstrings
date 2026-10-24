@@ -101,6 +101,16 @@
         }
       }
     },
+    "%@ – bis auf Weiteres": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – until further notice"
+          }
+        }
+      }
+    },
     "%@ →": {
       "localizations": {
         "en": {
@@ -627,6 +637,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "To"
+          }
+        }
+      }
+    },
+    "bis %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "until %@"
+          }
+        }
+      }
+    },
+    "bis auf Weiteres": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "until further notice"
           }
         }
       }

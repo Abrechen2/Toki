@@ -28,11 +28,11 @@ final class RestPreviewTests: XCTestCase {
     func testContiguousFreeRunsFromLastBlockToNextBlock() {
         let (_, days) = ReferenceMonth.make()
         // 14.05. (Friday) is the rest day: 13.05. ends 16:45, next block is Monday 17.05. 09:00.
-        let free = RestPreview.contiguousFree(around: LocalDate(2027, 5, 14), days: days, homeZone: berlin)
+        let free = RestPreview.freeStretch(around: LocalDate(2027, 5, 14), days: days, homeZone: berlin)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = berlin
         XCTAssertEqual(free.start, calendar.date(from: DateComponents(year: 2027, month: 5, day: 13, hour: 16, minute: 45)))
         XCTAssertEqual(free.end, calendar.date(from: DateComponents(year: 2027, month: 5, day: 17, hour: 9)))
-        XCTAssertGreaterThanOrEqual(Int(free.duration), RestPreview.requiredFreeSeconds)
+        XCTAssertGreaterThanOrEqual(Int(free.duration ?? 0), RestPreview.requiredFreeSeconds)
     }
 }
