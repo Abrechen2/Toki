@@ -243,9 +243,8 @@ private struct RestPreviewSection: View {
 
     /// "Do 16:45 – Sa 08:00" in the home zone; with the date when the stretch is a week or longer.
     private func range(_ interval: DateInterval) -> String {
-        var style = Date.FormatStyle.dateTime.weekday(.abbreviated).hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits)
-        if interval.duration >= 6 * 86_400 { style = style.day(.twoDigits).month(.twoDigits) }
-        style.timeZone = store.homeZone
-        return "\(interval.start.formatted(style)) – \(interval.end.formatted(style))"
+        let long = interval.duration >= 6 * 86_400
+        return "\(DateText.weekdayClock(interval.start, zone: store.homeZone, withDate: long)) – "
+            + DateText.weekdayClock(interval.end, zone: store.homeZone, withDate: long)
     }
 }

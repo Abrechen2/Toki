@@ -144,6 +144,17 @@ enum DateText {
         date.date().formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).year())
     }
 
+    /// "Do 08:00" (24-hour clock in both languages) in `zone`; `withDate` adds "dd.MM." for long spans.
+    static func weekdayClock(_ instant: Date, zone: TimeZone, withDate: Bool = false) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let day = LocalDate(date: instant, calendar: calendar)
+        var style = Date.FormatStyle.dateTime.weekday(.abbreviated)
+        if withDate { style = style.day(.twoDigits).month(.twoDigits) }
+        style.timeZone = zone
+        return "\(instant.formatted(style)) \(HoursFormat.clock(Timeline.seconds(of: instant, on: day, zone: zone)))"
+    }
+
     static func monthYear(_ date: LocalDate) -> String {
         date.date().formatted(.dateTime.month(.wide).year())
     }

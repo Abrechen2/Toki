@@ -56,9 +56,7 @@ struct DayChecklistSection: View {
 enum RestText {
     /// "Do 08:00": weekday and time of the next work start in the home zone.
     static func next(_ rest: RestAfter, zone: TimeZone) -> String {
-        var style = Date.FormatStyle.dateTime.weekday(.abbreviated).hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits)
-        style.timeZone = zone
-        return rest.nextStart.formatted(style)
+        DateText.weekdayClock(rest.nextStart, zone: zone)
     }
 
     /// Line under the timeline: "Ruhezeit bis zum nächsten Arbeitsbeginn: 12:30 h."
