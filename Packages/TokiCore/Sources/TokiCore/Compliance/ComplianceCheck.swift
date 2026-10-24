@@ -29,6 +29,16 @@ public enum ComplianceCheck {
         CheckContext(days: days, settings: settings, homeZone: homeZone, now: now).average24Weeks(through: date)?.seconds
     }
 
+    /// The average for the main screen: through yesterday, plus today once it has finished work
+    /// (an empty or running today would count as a Werktag without its hours).
+    public static func currentAverage24Weeks(days: [LocalDate: DayRecord], settings: Settings, homeZone: TimeZone,
+                                             now: Date) -> Int? {
+        let context = CheckContext(days: days, settings: settings, homeZone: homeZone, now: now)
+        let today = context.workDay(context.today)
+        let through = today.legalWork > 0 && !today.isRunning ? context.today : context.today.adding(days: -1)
+        return context.average24Weeks(through: through)?.seconds
+    }
+
     /// Findings of every day in `range`, in date order.
     public static func period(_ range: ClosedRange<LocalDate>, days: [LocalDate: DayRecord], settings: Settings,
                               homeZone: TimeZone, now: Date) -> [Finding] {

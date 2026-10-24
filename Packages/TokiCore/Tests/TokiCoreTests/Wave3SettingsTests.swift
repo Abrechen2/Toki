@@ -64,4 +64,31 @@ final class Wave3SettingsTests: XCTestCase {
             WeekdayTargets(firstWeekday: 6, lastWeekday: 6, seconds: t(5)),
         ])
     }
+
+    /// Review round 2, item 4: the main tile does not count today as a Werktag before its work is done.
+    func testCurrentAverageSkipsAnUnfinishedToday() {
+        let monday = LocalDate(2027, 5, 10)
+        var settings = ReferenceMonth.settings
+        settings.compliance?.versions[0].documentationFrom = monday
+        settings.compliance?.versions[0].accountRulesFrom = monday
+        var days: [LocalDate: DayRecord] = [:]
+        for offset in 0..<2 {
+            let day = monday.adding(days: offset)
+            days[day] = DayRecord(date: day, targetSeconds: t(8), entries: [
+                ReferenceMonth.work(t(7), t(15, 45), breaks: [(t(12), t(12, 45))], place: "Büro"),
+            ])
+        }
+        let wednesday = monday.adding(days: 2)
+        let noon = Timeline.instant(t(12), on: wednesday, zone: berlin)
+        XCTAssertEqual(ComplianceCheck.currentAverage24Weeks(days: days, settings: settings, homeZone: berlin, now: noon),
+                       t(8), "Wednesday without entries yet: Monday and Tuesday only")
+        var running = TimeEntry(kind: .work, startSeconds: t(7), endSeconds: nil)
+        running.details = EntryDetails(place: "Büro")
+        days[wednesday] = DayRecord(date: wednesday, targetSeconds: t(8), entries: [running])
+        XCTAssertEqual(ComplianceCheck.currentAverage24Weeks(days: days, settings: settings, homeZone: berlin, now: noon),
+                       t(8), "still running: not counted")
+        days[wednesday]?.entries[0].endSeconds = t(11)
+        XCTAssertEqual(ComplianceCheck.currentAverage24Weeks(days: days, settings: settings, homeZone: berlin, now: noon),
+                       t(20) / 3, "finished work today counts")
+    }
 }

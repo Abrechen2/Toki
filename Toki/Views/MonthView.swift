@@ -251,8 +251,7 @@ struct MonthSummaryCard: View {
         guard store.settings.compliance?.isOn == true else { average = nil; return }
         let days = store.days, settings = store.settings
         let found = await Task.detached(priority: .utility) {
-            ComplianceCheck.average24Weeks(through: .today(), days: days, settings: settings,
-                                           homeZone: settings.homeZone, now: Date())
+            ComplianceCheck.currentAverage24Weeks(days: days, settings: settings, homeZone: settings.homeZone, now: Date())
         }.value
         guard !Task.isCancelled else { return }
         average = found
