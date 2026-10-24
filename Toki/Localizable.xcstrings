@@ -2801,16 +2801,6 @@
         }
       }
     },
-    "Aus: Toki arbeitet wie bisher. Tage vor dem Startdatum behalten ihre alten Regeln.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Off: Toki works as before. Days before the start date keep their old rules."
-          }
-        }
-      }
-    },
     "Vereinbarung mit dem Arbeitgeber": {
       "localizations": {
         "en": {
@@ -5247,6 +5237,26 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Aus: Der Nachweis wird komplett entfernt. Alle Tage zählen wieder wie vor dem Einschalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: the record is removed completely. All days count again as before it was switched on."
+          }
+        }
+      }
+    },
+    "Aus: Ab heute zählt Toki wieder wie vor dem Einschalten. Tage bis gestern behalten die Regeln des Nachweises, weil es dafür schon Monatsnachweise gibt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off: from today Toki counts again as before it was switched on. Days up to yesterday keep the record's rules because monthly statements already exist for them."
           }
         }
       }

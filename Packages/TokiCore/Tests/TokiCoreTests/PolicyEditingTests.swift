@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import TokiCore
 
@@ -34,6 +35,30 @@ struct PolicyEditingTests {
         #expect(settings.compliance?.versions.last?.rules.reminderDay == 9)
         #expect(settings.compliance?.isOn(today: today) == true)
         #expect(settings.compliance?.version(on: LocalDate(2026, 9, 15))?.rules.reminderDay == 9)
+    }
+
+    @Test func switchOffWithoutStatementsRemovesTheMode() {
+        var settings = Settings.default
+        settings.switchComplianceOn(today: LocalDate(2026, 9, 1))
+        settings.scheduleChanges = [ScheduleChange(from: LocalDate(2026, 11, 1), schedule: .standard)]
+        settings.holidayOptions.assumptionDay = false
+        #expect(settings.switchOffRemovesDocumentation)
+        settings.switchComplianceOff(today: today)
+        #expect(settings.compliance == nil)
+        #expect(settings.scheduleChanges.count == 1, "kept, harmless")
+        #expect(settings.holidayOptions.assumptionDay == false)
+    }
+
+    @Test func switchOffWithStatementsEndsTheVersionYesterday() {
+        var settings = Settings.default
+        settings.switchComplianceOn(today: LocalDate(2026, 9, 1))
+        settings.statements = [MonthStatement(month: LocalDate(2026, 9, 1), revision: 1, createdAt: Date(),
+                                              closingBalanceSeconds: 0, openingBalanceSeconds: 0, header: "",
+                                              rules: ComplianceRules(), rows: [])]
+        #expect(!settings.switchOffRemovesDocumentation)
+        settings.switchComplianceOff(today: today)
+        #expect(settings.compliance?.versions.first?.until == LocalDate(2026, 10, 23))
+        #expect(settings.compliance?.isOn(today: today) == false)
     }
 
     @Test func editsOnTheStartDayStayInOneVersion() {

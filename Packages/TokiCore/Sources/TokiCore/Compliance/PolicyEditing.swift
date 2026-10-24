@@ -78,6 +78,20 @@ extension Settings {
         compliance = policy
     }
 
+    /// Without any monthly statement switching off removes the mode completely, so every day counts
+    /// as before it was switched on; with statements the past keeps its rules.
+    public var switchOffRemovesDocumentation: Bool { statements.isEmpty }
+
+    /// Switches the mode off from `today`: removed entirely while there is no statement (planned
+    /// schedule changes and holiday options stay), else the open version ends yesterday.
+    public mutating func switchComplianceOff(today: LocalDate) {
+        if switchOffRemovesDocumentation {
+            compliance = nil
+        } else {
+            compliance?.switchOff(today: today)
+        }
+    }
+
     /// The zone every compliance computation uses: the policy's home zone, else the device's.
     public var homeZone: TimeZone { compliance?.homeZone ?? .current }
 
