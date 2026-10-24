@@ -11,6 +11,8 @@ final class RestPreviewTests: XCTestCase {
         // 52 Sundays; only 09.05. has legal work; 32 Sundays lie after 20.05.
         XCTAssertEqual(result.free, 51)
         XCTAssertEqual(result.remaining, 32)
+        // 20 Sundays up to 20.05.; 09.05. was worked ("19 bisher").
+        XCTAssertEqual(result.freeSoFar, 19)
     }
 
     func testPassiveTravelOnSundayKeepsItFree() {

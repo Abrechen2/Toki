@@ -22,6 +22,8 @@ enum Theme {
     static let positiveBackground = Color(red: 0x12 / 255, green: 0x30 / 255, blue: 0x1C / 255)
     /// Red fill of a violation badge; carries white text.
     static let violationFill = Color(red: 0xC9 / 255, green: 0x3A / 255, blue: 0x33 / 255)
+    /// Dark blue behind a chosen tile (blue frame).
+    static let selectedFill = Color(red: 0x10 / 255, green: 0x24 / 255, blue: 0x3F / 255)
     /// Dark text on orange fills.
     static let onWarning = Color(red: 0x1A / 255, green: 0x11 / 255, blue: 0)
 

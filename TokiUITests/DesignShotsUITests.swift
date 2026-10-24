@@ -118,10 +118,11 @@ final class DesignShotsUITests: XCTestCase {
     private func open(_ row: XCUIElement) {
         var tries = 0
         func placed() -> Bool { row.exists && row.isHittable && (330...620).contains(row.frame.midY) }
-        while !placed() && tries < 24 {
+        while !placed() && tries < 30 {
             if row.exists {
-                if row.frame.midY < 330 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
-            } else if tries < 10 {
+                // Short drags towards the middle; a swipe would overshoot.
+                drag(by: row.frame.midY < 330 ? 160 : -160)
+            } else if tries < 12 {
                 app.swipeDown(velocity: .slow)
             } else {
                 app.swipeUp(velocity: .slow)
@@ -136,6 +137,13 @@ final class DesignShotsUITests: XCTestCase {
             _ = app.buttons["Sichern"].waitForExistence(timeout: 4)
         }
         XCTAssertTrue(app.buttons["Sichern"].exists, "editor of \(row.identifier)")
+        sleep(1)
+    }
+
+    /// Drags the list by `points` (positive moves the content down).
+    private func drag(by points: CGFloat) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: points)))
         sleep(1)
     }
 

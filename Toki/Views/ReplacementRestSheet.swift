@@ -13,34 +13,50 @@ struct DocumentedQuickSection: View {
         Section {
             HStack(spacing: 8) {
                 ForEach([EntryKind.vacation, .overtimeReduction], id: \.self) { kind in
-                    quickButton(kind.name(documented: true), kind.symbol, id: "quick-\(kind.rawValue)") {
+                    RestQuickButton(title: kind.name(documented: true), symbol: kind.symbol, id: "quick-\(kind.rawValue)") {
                         store.addDayType(kind, on: date)
                         finish()
                     }
                 }
-                quickButton(EntryKind.replacementRest.localizedName, EntryKind.replacementRest.symbol,
-                            id: "quickReplacementRest", action: chooseRest)
+                RestQuickButton(title: EntryKind.replacementRest.localizedName, symbol: EntryKind.replacementRest.symbol,
+                                id: "quickReplacementRest", action: chooseRest)
             }
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
         } header: {
             Text("Schnell eintragen")
         }
     }
+}
 
-    private func quickButton(_ title: String, _ symbol: String, id: String, action: @escaping () -> Void) -> some View {
+/// One of the three quick buttons; the chosen one has a blue frame.
+struct RestQuickButton: View {
+    let title: String
+    let symbol: String
+    let id: String
+    var selected = false
+    let action: () -> Void
+
+    var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: symbol)
                 Text(title).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .font(.caption)
-            .frame(maxWidth: .infinity)
+            .font(.footnote.weight(selected ? .semibold : .regular))
+            .foregroundStyle(selected ? Color.primary : Theme.secondaryText)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .background(selected ? Theme.selectedFill : Theme.card, in: RoundedRectangle(cornerRadius: 14))
+            .overlay { if selected { RoundedRectangle(cornerRadius: 14).stroke(Theme.accent, lineWidth: 2) } }
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.plain)
         .accessibilityIdentifier(id)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
-/// Lists the open replacement-rest obligations before `date`, previews what booking does and books it.
+/// Books a replacement rest day: the quick buttons with "Ersatzruhetag" chosen, the open
+/// obligations before `date` to pick from, a preview of what booking does and the free Sundays.
 struct ReplacementRestSheet: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -53,6 +69,7 @@ struct ReplacementRestSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                quickSection
                 if obligations.isEmpty {
                     Section {
                         Text("Keine offenen Ersatzruhetage. Sie entstehen durch Arbeit an einem Sonntag oder gesetzlichen Feiertag.")
@@ -68,10 +85,10 @@ struct ReplacementRestSheet: View {
                         Text("Gesetzliche Frist: 2 bzw. 8 Wochen, der Einsatztag zählt mit (§ 11 Abs. 3). Letzter Termin ist immer ein Werktag.")
                     }
                     if let obligation = obligations.first(where: { $0.workDate == selected }) {
-                        preview(obligation)
+                        RestPreviewSection(date: date, obligation: obligation)
                     }
                 }
-                freeSundaysRow
+                freeSundaysSection
             }
             .compactTitle(DateText.title(date))
             .toolbar {
@@ -92,32 +109,95 @@ struct ReplacementRestSheet: View {
         }
     }
 
+    /// The same three buttons as on the empty day; vacation and compensation day book at once.
+    private var quickSection: some View {
+        Section {
+            HStack(spacing: 8) {
+                ForEach([EntryKind.vacation, .overtimeReduction], id: \.self) { kind in
+                    RestQuickButton(title: kind.name(documented: true), symbol: kind.symbol, id: "restSheet-\(kind.rawValue)") {
+                        store.addDayType(kind, on: date)
+                        dismiss()
+                        booked()
+                    }
+                }
+                RestQuickButton(title: EntryKind.replacementRest.localizedName, symbol: EntryKind.replacementRest.symbol,
+                                id: "restSheet-replacementRest", selected: true) {}
+            }
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+        } header: {
+            Text("Schnell eintragen")
+        }
+    }
+
+    /// Radio circle, work day and basis, and the deadline on the right (orange for the nearest,
+    /// red once passed).
     private func row(_ obligation: RestObligation) -> some View {
         let day = store.day(obligation.workDate)
         let work = DayAccounting.account(day, settings: store.settings, homeZone: store.homeZone).legalWorkSeconds
         let kind = obligation.isHoliday ? String(localized: "Feiertagsarbeit") : String(localized: "Sonntagsarbeit")
+        let chosen = selected == obligation.workDate
+        let nearest = obligation.workDate == obligations.min(by: { $0.due < $1.due })?.workDate
+        let basis = day.review?.workBasis.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return Button { selected = obligation.workDate } label: {
-            HStack(alignment: .top) {
+            HStack(spacing: 12) {
+                Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(chosen ? Theme.accent : Theme.secondaryText)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(DateText.weekdayShort(obligation.workDate)) \(DateText.dayMonth(obligation.workDate)) · \(kind) \(HoursFormat.plain(work))")
+                    Text("\(DateText.weekdayShort(obligation.workDate)) \(DateText.dayMonth(obligation.workDate)) · \(kind)")
                         .foregroundStyle(.primary)
-                    if let basis = day.review?.workBasis, !basis.isEmpty {
-                        Text("Grundlage: \(basis)").font(.caption).foregroundStyle(Theme.secondaryText)
-                    }
-                    Text("fällig bis \(DateText.weekdayShort(obligation.due)) \(DateText.dayMonth(obligation.due))")
-                        .font(.caption)
-                        .foregroundStyle(obligation.due < .today() ? Theme.negativeText : Theme.weekend)
+                    Text(basis.isEmpty ? HoursFormat.plain(work)
+                         : String(localized: "\(HoursFormat.plain(work)) · Grundlage: \(basis)"))
+                        .font(.caption).foregroundStyle(Theme.secondaryText)
                 }
                 Spacer()
-                if selected == obligation.workDate { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("fällig bis").font(.caption).foregroundStyle(Theme.secondaryText)
+                    Text("\(DateText.weekdayShort(obligation.due)) \(DateText.dayMonth(obligation.due))")
+                        .font(.subheadline.weight(nearest ? .semibold : .regular))
+                        .foregroundStyle(obligation.due < .today() ? Theme.negativeText : (nearest ? Theme.weekend : .primary))
+                }
             }
             .contentShape(Rectangle())
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
         .accessibilityIdentifier("obligation-\(obligation.workDate.iso)")
     }
 
-    /// What booking does: the account debit, whether it fulfils the obligation and the free time around.
-    private func preview(_ obligation: RestObligation) -> some View {
+    /// "Freie Sonntage 2027 · mindestens 15 pro Jahr (§ 11 Abs. 1) · 17 bisher".
+    private var freeSundaysSection: some View {
+        let result = RestPreview.freeSundays(year: date.year, through: date, days: Array(store.days.values),
+                                             settings: store.settings, homeZone: store.homeZone)
+        let min = RestPreview.requiredFreeSundays
+        return Section {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Freie Sonntage \(String(date.year))")
+                    Text("mindestens \(min) pro Jahr (§ 11 Abs. 1)").font(.caption).foregroundStyle(Theme.secondaryText)
+                }
+                Spacer()
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text("\(result.freeSoFar)").font(.title3.weight(.semibold).monospacedDigit())
+                    Text("bisher").font(.footnote).foregroundStyle(Theme.secondaryText)
+                }
+                .foregroundStyle(result.free >= min ? Color.primary : Theme.weekend)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("freeSundays")
+        }
+    }
+}
+
+/// What booking does: the account debit with its reason, the free stretch around the day and the
+/// obligations left; a warning when the day does not fulfil the obligation.
+private struct RestPreviewSection: View {
+    @Environment(AppStore.self) private var store
+    let date: LocalDate
+    let obligation: RestObligation
+
+    var body: some View {
         var record = store.day(date)
         record.entries.append(AppStore.replacementRestEntry(for: obligation.workDate))
         var all = store.days
@@ -130,14 +210,18 @@ struct ReplacementRestSheet: View {
         let delta = store.overtime(record)
         return Section("Vorschau") {
             LabeledContent("Zeitkonto") {
-                Text(HoursFormat.signed(delta)).monospacedDigit().accessibilityIdentifier("restPreviewDebit")
+                Text(debitText(delta)).monospacedDigit()
+                    .foregroundStyle(delta < 0 ? Theme.negativeText : Theme.secondaryText)
+                    .accessibilityIdentifier("restPreviewDebit")
             }
             LabeledContent("Zusammenhängend frei") {
-                Text("\(HoursFormat.plain(Int(free.duration))) \(freeEnough ? "✓" : "")").monospacedDigit()
+                Text("\(range(free)) \(freeEnough ? "✓" : "")").monospacedDigit()
+                    .foregroundStyle(freeEnough ? Theme.positiveText : Theme.weekend)
                     .accessibilityIdentifier("restPreviewFree")
             }
             LabeledContent("Danach offen") {
-                Text(openAfter(stillOpen)).accessibilityIdentifier("restPreviewRemaining")
+                Text(stillOpen == 1 ? String(localized: "1 Ersatzruhetag") : String(localized: "\(stillOpen) Ersatzruhetage"))
+                    .accessibilityIdentifier("restPreviewRemaining")
             }
             if !fulfils {
                 Label("Dieser Tag erfüllt die Pflicht nicht: nach der Frist, ein Sonntag oder Feiertag, oder es wurde gearbeitet.",
@@ -148,20 +232,17 @@ struct ReplacementRestSheet: View {
         }
     }
 
-    private func openAfter(_ count: Int) -> String {
-        count == 1 ? String(localized: "1 Ersatzruhetag") : String(localized: "\(count) Ersatzruhetage")
+    /// "−5h 00m (Tagessoll Fr)" when the rest day debits the day's target.
+    private func debitText(_ delta: Int) -> String {
+        let target = store.day(date).targetSeconds
+        guard delta < 0, -delta == target else { return HoursFormat.signed(delta) }
+        return String(localized: "\(HoursFormat.signed(delta)) (Tagessoll \(DateText.weekdayShort(date)))")
     }
 
-    private var freeSundaysRow: some View {
-        let result = RestPreview.freeSundays(year: date.year, through: date, days: Array(store.days.values),
-                                             settings: store.settings, homeZone: store.homeZone)
-        let min = RestPreview.requiredFreeSundays
-        return Section {
-            Label("Freie Sonntage \(String(date.year)): \(result.free) (mindestens \(min))",
-                  systemImage: result.free >= min ? "checkmark.circle" : "exclamationmark.triangle")
-                .font(.footnote)
-                .foregroundStyle(result.free >= min ? Theme.secondaryText : Theme.weekend)
-                .accessibilityIdentifier("freeSundays")
-        }
+    /// "Do 16:45 – Sa 08:00" in the home zone.
+    private func range(_ interval: DateInterval) -> String {
+        var style = Date.FormatStyle.dateTime.weekday(.abbreviated).hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits)
+        style.timeZone = store.homeZone
+        return "\(interval.start.formatted(style)) – \(interval.end.formatted(style))"
     }
 }

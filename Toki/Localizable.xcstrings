@@ -11,6 +11,26 @@
         }
       }
     },
+    "%@ %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "%@ (Tagessoll %@)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (daily target %2$@)"
+          }
+        }
+      }
+    },
     "%@ Arbeit – über 10 h": {
       "localizations": {
         "en": {
@@ -61,6 +81,16 @@
         }
       }
     },
+    "%@ · Grundlage: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · basis: %2$@"
+          }
+        }
+      }
+    },
     "%@ – %@": {
       "localizations": {
         "en": {
@@ -97,6 +127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@–?"
+          }
+        }
+      }
+    },
+    "%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
           }
         }
       }
@@ -541,6 +581,16 @@
         }
       }
     },
+    "bisher": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "so far"
+          }
+        }
+      }
+    },
     "Bundesland (Feiertage)": {
       "localizations": {
         "en": {
@@ -967,6 +1017,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Public holidays"
+          }
+        }
+      }
+    },
+    "Freie Sonntage %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free Sundays %@"
+          }
+        }
+      }
+    },
+    "fällig bis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "due by"
           }
         }
       }
@@ -1537,6 +1607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "More"
+          }
+        }
+      }
+    },
+    "mindestens %lld pro Jahr (§ 11 Abs. 1)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "at least %lld per year (§ 11 (1))"
           }
         }
       }
@@ -4911,16 +4991,6 @@
         }
       }
     },
-    "fällig bis %@ %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "due by %@ %@"
-          }
-        }
-      }
-    },
     "Zusammenhängend frei": {
       "localizations": {
         "en": {
@@ -4967,16 +5037,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld replacement rest days"
-          }
-        }
-      }
-    },
-    "Freie Sonntage %@: %lld (mindestens %lld)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Free Sundays %@: %lld (at least %lld)"
           }
         }
       }

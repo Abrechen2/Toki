@@ -34,9 +34,10 @@ final class ReplacementRestUITests: XCTestCase {
         XCTAssertTrue(obligation.waitForExistence(timeout: 5))
         XCTAssertTrue(obligation.label.contains(Self.dayMonth(due)),
                       "\(obligation.label) shows the deadline Sunday + 13 (\(Self.dayMonth(due)))")
-        XCTAssertTrue(app.staticTexts["freeSundays"].exists)
+        XCTAssertTrue(app.descendants(matching: .any)["freeSundays"].exists)
+        XCTAssertTrue(app.buttons["restSheet-replacementRest"].isSelected, "the sheet shows Ersatzruhetag as chosen")
         obligation.tap()
-        XCTAssertTrue(app.staticTexts["restPreviewDebit"].label.hasSuffix("−5h 00m"), "Friday's target debits the account")
+        XCTAssertTrue(app.staticTexts["restPreviewDebit"].label.contains("−5h 00m (Tagessoll"), "Friday's target debits the account")
         XCTAssertTrue(app.staticTexts["restPreviewRemaining"].label.hasSuffix("0 Ersatzruhetage"),
                       "nothing else stays open after this booking")
         app.buttons["restBook"].tap()

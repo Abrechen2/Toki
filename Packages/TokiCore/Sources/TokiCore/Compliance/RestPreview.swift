@@ -8,25 +8,26 @@ public enum RestPreview {
     /// A rest day plus the daily rest of 11 hours before or after it.
     public static let requiredFreeSeconds = 35 * 3600
 
-    /// Sundays of `year` without legal work (days that are not recorded count as free), and the
-    /// Sundays still to come after `through`.
+    /// Sundays of `year` without legal work (days that are not recorded count as free), the
+    /// Sundays still to come after `through`, and the free Sundays up to `through`.
     public static func freeSundays(year: Int, through: LocalDate, days: [DayRecord], settings: Settings,
-                                   homeZone: TimeZone) -> (free: Int, remaining: Int) {
+                                   homeZone: TimeZone) -> (free: Int, remaining: Int, freeSoFar: Int) {
         let holidays = Set(Holidays.dates(year: year, region: settings.holidayRegion, options: settings.holidayOptions).keys)
         let byDate = Dictionary(days.map { ($0.date, $0) }, uniquingKeysWith: { first, _ in first })
         var sunday = LocalDate(year, 1, 1)
         while sunday.weekday != 1 { sunday = sunday.adding(days: 1) }
-        var free = 0, remaining = 0
+        var free = 0, remaining = 0, freeSoFar = 0
         while sunday.year == year {
             let worked = byDate[sunday].map {
                 DayAccounting.account($0, settings: settings, homeZone: homeZone,
                                       isHoliday: holidays.contains(sunday)).legalWorkSeconds > 0
             } ?? false
             if !worked { free += 1 }
+            if !worked && sunday <= through { freeSoFar += 1 }
             if sunday > through { remaining += 1 }
             sunday = sunday.adding(days: 7)
         }
-        return (free, remaining)
+        return (free, remaining, freeSoFar)
     }
 
     /// The free stretch around `date`: from the end of the last block on the three days before to
