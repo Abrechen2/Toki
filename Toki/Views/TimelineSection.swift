@@ -245,12 +245,12 @@ struct TimelineSection: View {
     /// Free time between two blocks. From 15 minutes on it counts as a break (§ 4) unless marked
     /// "keine Pause"; shorter gaps never count.
     private func gapRow(_ start: Date, _ end: Date) -> some View {
-        let from = HoursFormat.clock(Timeline.seconds(of: start, on: record.date, zone: store.homeZone))
-        let to = HoursFormat.clock(Timeline.seconds(of: end, on: record.date, zone: store.homeZone))
         let gap = DateInterval(start: start, end: end)
+        // In the local time of the blocks around it, like the blocks themselves.
+        let times = record.gapText(gap, homeZone: store.homeZone)
         let long = gap.duration >= TimelineRow.minimumBreak
         return HStack(spacing: 8) {
-            Text("Lücke \(from)–\(to)")
+            Text("Lücke \(times)")
             Spacer()
             if long {
                 ForEach([false, true], id: \.self) { notBreak in

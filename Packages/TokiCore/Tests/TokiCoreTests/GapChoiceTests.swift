@@ -98,6 +98,16 @@ final class GapChoiceTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(DayReview.self, from: JSONEncoder().encode(review)), review)
     }
 
+    /// Review round 2, item 7: a gap abroad is named in the local time of its blocks.
+    func testGapTextUsesTheLocalTimeOfItsBlocks() throws {
+        let record = DayRecord(date: date, targetSeconds: t(8, 15), entries: [
+            ReferenceMonth.work(t(8), t(12), place: "Kunde", zone: ReferenceMonth.dubai),
+            ReferenceMonth.work(t(13), t(17), place: "Kunde", zone: ReferenceMonth.dubai),
+        ])
+        let gap = try XCTUnwrap(Timeline.gaps(of: record, homeZone: berlin).first)
+        XCTAssertEqual(record.gapText(gap, homeZone: berlin), "12:00–13:00", "not 10:00–11:00 in Berlin")
+    }
+
     // MARK: Review round 2, item 2: marks are keyed by start and end
 
     private func threeBlocks() -> DayRecord {

@@ -1731,6 +1731,16 @@
         }
       }
     },
+    "Lücke %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gap %@"
+          }
+        }
+      }
+    },
     "Mehr": {
       "localizations": {
         "en": {
