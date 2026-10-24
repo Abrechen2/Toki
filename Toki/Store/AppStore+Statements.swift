@@ -33,13 +33,13 @@ extension AppStore {
     func corrections(of statement: MonthStatement) -> [(LocalDate, String, String)] {
         guard let previous = statements(of: statement.month).last(where: { $0.revision == statement.revision - 1 })
         else { return [] }
-        return StatementReport.corrections(old: previous, new: statement)
+        return StatementReport.corrections(old: previous, new: statement, homeZone: homeZone)
     }
 
     /// True when recorded days or the balances changed since `statement`, so a new revision is due.
     /// Texts that only follow the calendar (a deadline that passed) do not count.
     func hasChanges(since statement: MonthStatement, draft: MonthStatement) -> Bool {
-        !StatementReport.corrections(old: statement, new: draft).isEmpty
+        !StatementReport.corrections(old: statement, new: draft, homeZone: homeZone).isEmpty
             || statement.openingBalanceSeconds != draft.openingBalanceSeconds
             || statement.closingBalanceSeconds != draft.closingBalanceSeconds
     }

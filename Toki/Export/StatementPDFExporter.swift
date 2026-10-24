@@ -19,7 +19,9 @@ enum StatementPDFExporter {
     static func render(_ statement: MonthStatement, settings: Settings) -> Data {
         let previous = settings.statements.last { $0.month == statement.month && $0.revision == statement.revision - 1 }
         return render(statement, settings: settings,
-                      corrections: previous.map { StatementReport.corrections(old: $0, new: statement) } ?? [])
+                      corrections: previous.map {
+                          StatementReport.corrections(old: $0, new: statement, homeZone: settings.homeZone)
+                      } ?? [])
     }
 
     private static func document(_ statement: MonthStatement, settings: Settings, corrections: [Correction],

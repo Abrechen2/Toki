@@ -198,7 +198,8 @@ final class Walkthrough3Tests: XCTestCase {
         XCTAssertEqual(lines[2], "19:45–21:00 · Kunde", "home-zone lines stay plain")
     }
 
-    /// Statements frozen before the end zone was named compare without it; a real change still shows.
+    /// Statements frozen before the end zone was named compare the new line rebuilt in the old
+    /// format (the home zone left out of a line across zones); a real change still shows.
     func testAddedZoneIsNoCorrection() throws {
         let new = statement(ReferenceMonth.days)
         func frozen(_ edit: (String) -> String) -> MonthStatement {
@@ -210,19 +211,29 @@ final class Walkthrough3Tests: XCTestCase {
             }
             return old
         }
+        func corrected(_ old: MonthStatement, _ new: MonthStatement) -> [LocalDate] {
+            StatementReport.corrections(old: old, new: new, homeZone: berlin).map(\.0)
+        }
         let withoutEndZone = frozen { $0.replacingOccurrences(of: "–19:30 MESZ", with: "–19:30") }
         XCTAssertNotEqual(withoutEndZone.rows, new.rows)
-        XCTAssertTrue(StatementReport.corrections(old: withoutEndZone, new: new).isEmpty)
+        XCTAssertEqual(corrected(withoutEndZone, new), [], "format change only")
         let moved = frozen { $0.replacingOccurrences(of: "–19:30 MESZ", with: "–19:00") }
-        XCTAssertEqual(StatementReport.corrections(old: moved, new: new).map(\.0), [LocalDate(2027, 5, 12)])
+        XCTAssertEqual(corrected(moved, new), [LocalDate(2027, 5, 12)])
         let otherZone = frozen { $0.replacingOccurrences(of: "–19:30 MESZ", with: "–19:30 MEZ") }
-        XCTAssertEqual(StatementReport.corrections(old: otherZone, new: new).map(\.0), [LocalDate(2027, 5, 12)])
+        XCTAssertEqual(corrected(otherZone, new), [LocalDate(2027, 5, 12)])
 
-        // "12:00–19:30 GST" (home start left out) against "12:00 MESZ–19:30 GST".
-        var homeStartOld = new, homeStartNew = new
         let index = try XCTUnwrap(new.rows.firstIndex { $0.date == LocalDate(2027, 5, 3) })
-        homeStartOld.rows[index].times = "12:00–19:30 GST"
-        homeStartNew.rows[index].times = "12:00 MESZ–19:30 GST"
-        XCTAssertTrue(StatementReport.corrections(old: homeStartOld, new: homeStartNew).isEmpty)
+        func pair(_ old: String, _ current: String) -> [LocalDate] {
+            var before = new, after = new
+            before.rows[index].times = old
+            after.rows[index].times = current
+            return corrected(before, after)
+        }
+        XCTAssertEqual(pair("12:00–19:30 GST", "12:00 MESZ–19:30 GST"), [], "home start left out before")
+        XCTAssertEqual(pair("08:00–12:00", "08:00–12:00 GST"), [LocalDate(2027, 5, 3)],
+                       "same clock times in another zone: a correction")
+        XCTAssertEqual(pair("08:00–12:00", "08:00 GST–12:00 MESZ"), [LocalDate(2027, 5, 3)],
+                       "the start moved abroad: a correction")
+        XCTAssertEqual(pair("12:00 GST–19:30", "12:00 GST–19:30 MESZ"), [])
     }
 }

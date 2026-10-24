@@ -93,7 +93,10 @@ public enum StatementReport {
 
     /// Changed, added or removed days between two revisions: (date, old text, new text). Only the
     /// recorded columns are compared (place, times, breaks, kind, remark); hours follow from them.
-    public static func corrections(old: MonthStatement, new: MonthStatement) -> [(LocalDate, String, String)] {
+    /// With `homeZone`, a time line of an older statement is compared with the new line written in
+    /// the older format (see `inOldZoneFormat`), so the format change alone is no correction.
+    public static func corrections(old: MonthStatement, new: MonthStatement,
+                                   homeZone: TimeZone? = nil) -> [(LocalDate, String, String)] {
         let columns: [KeyPath<StatementRow, String>] = [\.place, \.times, \.breaks, \.kind, \.remark]
         let before = Dictionary(old.rows.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
         let after = Dictionary(new.rows.map { ($0.date, $0) }, uniquingKeysWith: { _, last in last })
@@ -105,7 +108,7 @@ public enum StatementReport {
             case let (old?, new?):
                 let (labelled, current) = withoutOneSidedLateMark(withoutTimeLabels(withCurrentKind(old)),
                                                                    withoutTimeLabels(new))
-                let (old, new) = withoutAddedZones(labelled, current)
+                let (old, new) = homeZone.map { withOldZoneFormat(labelled, current, homeZone: $0) } ?? (labelled, current)
                 let changed = columns.filter { old[keyPath: $0] != new[keyPath: $0] }
                 return changed.isEmpty ? nil : (date, text(old, changed), text(new, changed))
             case let (old?, nil): return (date, text(old, columns), "")
@@ -127,16 +130,21 @@ public enum StatementReport {
         return result
     }
 
-    /// Statements frozen before a line across zones named both zones ("12:00 GST–19:30" then,
-    /// "12:00 GST–19:30 MESZ" now) compare a line without the zone it gained: same times, and
-    /// the old zones a part of the new ones in order. Any other zone change still shows.
-    private static func withoutAddedZones(_ old: StatementRow, _ new: StatementRow) -> (StatementRow, StatementRow) {
+    /// Statements frozen before a line across zones named both zones wrote the home zone of such a
+    /// line not at all ("12:00 GST–19:30" then, "12:00 GST–19:30 MESZ" now). A new line that,
+    /// written that way, equals the old line is no correction; every other change, a zone added
+    /// to a home-zone line included ("08:00–12:00" → "08:00–12:00 GST"), still is.
+    private static func withOldZoneFormat(_ old: StatementRow, _ new: StatementRow,
+                                          homeZone: TimeZone) -> (StatementRow, StatementRow) {
         let before = old.times.components(separatedBy: "\n")
         var after = new.times.components(separatedBy: "\n")
         guard before.count == after.count else { return (old, new) }
+        // The home zone's label on that day (both, on a day the clock changes).
+        let homeLabels = Set([0, 43_200, 86_399].map {
+            StatementFormat.zoneLabel(homeZone, at: Timeline.instant($0, on: new.date, zone: homeZone))
+        })
         for index in after.indices where before[index] != after[index]
-            && clockTimes(before[index]) == clockTimes(after[index])
-            && isOrderedSubset(StatementTimes.zoneTokens(before[index]), of: StatementTimes.zoneTokens(after[index])) {
+            && inOldZoneFormat(after[index], homeLabels: homeLabels).contains(before[index]) {
             after[index] = before[index]
         }
         var result = new
@@ -144,18 +152,16 @@ public enum StatementReport {
         return (old, result)
     }
 
-    /// "12:00 GST–19:30 MESZ" → ["12:00", "19:30"].
-    private static func clockTimes(_ line: String) -> [String] {
-        line.components(separatedBy: "–").map { $0.split(separator: " ").first.map(String.init) ?? "" }
-    }
-
-    private static func isOrderedSubset(_ part: [String], of whole: [String]) -> Bool {
-        var rest = whole[...]
-        for item in part {
-            guard let index = rest.firstIndex(of: item) else { return false }
-            rest = rest[(index + 1)...]
-        }
-        return true
+    /// `line` as statements before 2026-10-25 wrote it: in a line across two zones ("12:00 GST–19:30
+    /// MESZ") the home zone was left out. Several results when both labels could be the home zone.
+    static func inOldZoneFormat(_ line: String, homeLabels: Set<String>) -> Set<String> {
+        let halves = line.components(separatedBy: "–").map { $0.split(separator: " ", maxSplits: 1).map(String.init) }
+        guard halves.count == 2, halves.allSatisfy({ $0.count == 2 }) else { return [line] }
+        let (start, end) = (halves[0], halves[1])
+        var results: Set<String> = []
+        if homeLabels.contains(end[1]) { results.insert("\(start[0]) \(start[1])–\(end[0])") }
+        if homeLabels.contains(start[1]) { results.insert("\(start[0])–\(end[0]) \(end[1])") }
+        return results.isEmpty ? [line] : results
     }
 
     /// "1 (10.05., begründet, Arbeitgeber informiert)" for the overview; several days are grouped

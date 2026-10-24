@@ -122,7 +122,7 @@ struct MonthCloseView: View {
             Text("Geändert seit Version \(latest.revision)")
                 .foregroundStyle(Severity.warning.textColor)
                 .accessibilityIdentifier("changedSince")
-            ForEach(StatementReport.corrections(old: latest, new: draft), id: \.0) { correction in
+            ForEach(StatementReport.corrections(old: latest, new: draft, homeZone: store.homeZone), id: \.0) { correction in
                 CorrectionRow(correction: correction, id: "pending-\(correction.0.iso)")
             }
         } footer: {
