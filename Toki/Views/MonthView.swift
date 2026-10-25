@@ -155,10 +155,12 @@ struct MonthView: View {
     }
 
     /// Only empty days with a target can be booked together: the schedule's target, and on days the
-    /// mode governs the counted one (a holiday has none).
+    /// mode governs no public holiday (it has no target there, ruling R4).
     private func isSelectable(_ day: DayRecord) -> Bool {
         guard day.entries.isEmpty, day.targetSeconds > 0 else { return false }
-        return store.settings.compliance?.governsAccount(day.date) != true || store.target(day) > 0
+        let settings = store.settings
+        guard settings.compliance?.governsAccount(day.date) == true else { return true }
+        return Holidays.dates(year: day.date.year, region: settings.holidayRegion, options: settings.holidayOptions)[day.date] == nil
     }
 
     /// "Alle leeren": every selectable day of the month up to today (all of them in a future month).
