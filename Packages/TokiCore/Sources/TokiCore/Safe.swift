@@ -79,10 +79,15 @@ enum Limits {
     }
 
     static func isValid(_ presets: PresetSettings) -> Bool {
-        let usages = [presets.officeUsage, presets.lastDayUsage] + presets.own.map(\.usage)
-        return PresetSettings.maxShownRange.contains(presets.maxShown) && presets.own.count <= 200
-            && usages.allSatisfy { (0...1_000_000).contains($0.count) }
-            && presets.own.allSatisfy { (1...20).contains($0.blocks.count) && $0.blocks.allSatisfy(isValid) }
+        PresetSettings.maxShownRange.contains(presets.maxShown) && presets.own.count <= PresetSettings.maxOwn
+            && isValid(presets.officeUsage) && isValid(presets.lastDayUsage) && presets.own.allSatisfy(isValid)
+    }
+
+    static func isValid(_ usage: PresetUsage) -> Bool { (0...1_000_000).contains(usage.count) }
+
+    static func isValid(_ preset: WorkPreset) -> Bool {
+        (1...WorkPreset.maxBlocks).contains(preset.blocks.count) && preset.name.count <= 200
+            && isValid(preset.usage) && preset.blocks.allSatisfy(isValid)
     }
 
     /// Times like an entry's; breaks ordered and inside the block; zones must exist.

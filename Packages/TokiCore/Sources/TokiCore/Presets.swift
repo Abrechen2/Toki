@@ -11,12 +11,20 @@ public enum Presets {
     /// "Bürotag": the weekday's times of the schedule that applies on `date`; nil without a target.
     /// The place is the office of the automatic location entries, if one is set.
     public static func office(for date: LocalDate, settings: Settings) -> WorkPreset? {
-        guard let template = settings.schedule(on: date).days[date.weekday], template.targetSeconds > 0 else { return nil }
+        guard let template = settings.schedule(on: date).days[date.weekday], template.targetSeconds > 0,
+              !isDocumentedHoliday(date, settings: settings) else { return nil }
         let end = template.endSeconds < template.startSeconds ? template.endSeconds + 86400 : template.endSeconds
         return WorkPreset(name: "", blocks: [
             PresetBlock(startSeconds: template.startSeconds, endSeconds: end, breakSeconds: template.breakSeconds,
                         place: settings.office?.name ?? ""),
         ])
+    }
+
+    /// A public holiday on a day the mode documents: no target there (ruling R4), so no office day.
+    /// Without the mode a holiday is an entry of its own, as before.
+    public static func isDocumentedHoliday(_ date: LocalDate, settings: Settings) -> Bool {
+        settings.compliance?.documents(date) == true
+            && Holidays.dates(year: date.year, region: settings.holidayRegion, options: settings.holidayOptions)[date] != nil
     }
 
     /// The last day before `date` with a finished work entry.
@@ -61,7 +69,8 @@ public enum Presets {
 
     /// The preset buttons of an empty day: "Bürotag" first (the default), then "Wie <letzter
     /// Arbeitstag>" and the own presets, most used first (ties: most recently used, then the
-    /// stored order); at most `maxShown`. Presets with passive travel need a documented day; a last
+    /// stored order); at most `maxShown`. Presets with passive travel or foreign zones need a
+    /// documented day; a last
     /// day that looks like the office day is left out.
     public static func suggestions(for date: LocalDate, settings: Settings, days: [LocalDate: DayRecord],
                                    homeZone: TimeZone) -> [PresetSuggestion] {
@@ -76,7 +85,7 @@ public enum Presets {
         }
         others += options.own.map { (PresetSuggestion(source: .own($0.id), preset: $0), $0.usage) }
         let ranked = others.enumerated()
-            .filter { documented || !$0.element.suggestion.preset.hasTravel }
+            .filter { documented || !$0.element.suggestion.preset.needsDocumentation }
             .sorted { a, b in
                 let (x, y) = (a.element.usage, b.element.usage)
                 if x.count != y.count { return x.count > y.count }
@@ -167,11 +176,12 @@ public enum Presets {
 
     // MARK: Adjusting
 
-    /// "Ende anpassen": moves the end of the day's last work block by `seconds`. Nil when there is no
-    /// finished work block or the block would end before its start or inside a break.
+    /// "Ende anpassen": moves the end of the day's last work block (not a business meal) by `seconds`.
+    /// Nil when there is no finished work block or the block would end before its start or inside a break.
     public static func shiftingEnd(of day: DayRecord, by seconds: Int, homeZone: TimeZone) -> DayRecord? {
         let candidates = day.entries.indices.filter {
-            day.entries[$0].kind == .work && day.entries[$0].startSeconds != nil && day.entries[$0].endSeconds != nil
+            day.entries[$0].kind == .work && day.entries[$0].details?.isBusinessMeal != true
+                && day.entries[$0].startSeconds != nil && day.entries[$0].endSeconds != nil
         }
         guard let index = candidates.max(by: { endInstant(day.entries[$0], on: day.date, homeZone: homeZone)
             < endInstant(day.entries[$1], on: day.date, homeZone: homeZone) }),

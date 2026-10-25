@@ -109,6 +109,17 @@ public struct WorkPreset: Codable, Hashable, Identifiable, Sendable {
     /// Passive travel can only be booked on documented days.
     public var hasTravel: Bool { blocks.contains { $0.activity == .travel } }
 
+    /// Passive travel or times in another zone need a documented day (plain entries have neither).
+    public var needsDocumentation: Bool {
+        hasTravel || blocks.contains { $0.startZoneID != nil || $0.endZoneID != nil }
+    }
+
+    /// At most this many blocks.
+    public static let maxBlocks = 20
+
+    /// Within the limits a backup may hold (times, breaks, zones, block count).
+    public var isValid: Bool { Limits.isValid(self) }
+
     /// Same blocks, whatever the name and usage.
     func hasSameBlocks(as other: WorkPreset) -> Bool {
         blocks.map(\.comparable) == other.blocks.map(\.comparable)
@@ -135,6 +146,10 @@ public struct PresetSettings: Codable, Hashable, Sendable {
     public var lastDayUsage = PresetUsage()
 
     public static let maxShownRange = 1...6
+    /// At most this many own presets.
+    public static let maxOwn = 200
+
+    public var canAddOwn: Bool { own.count < Self.maxOwn }
 
     public init() {}
 
@@ -142,11 +157,19 @@ public struct PresetSettings: Codable, Hashable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        own = try c.decodeIfPresent([WorkPreset].self, forKey: .own) ?? []
-        lastDayEnabled = try c.decodeIfPresent(Bool.self, forKey: .lastDayEnabled) ?? true
-        maxShown = try c.decodeIfPresent(Int.self, forKey: .maxShown) ?? 3
-        officeUsage = try c.decodeIfPresent(PresetUsage.self, forKey: .officeUsage) ?? PresetUsage()
-        lastDayUsage = try c.decodeIfPresent(PresetUsage.self, forKey: .lastDayUsage) ?? PresetUsage()
+        // Lenient: a preset that cannot be read (e.g. a kind from a newer app) or lies outside the
+        // limits is dropped, and odd options fall back to their defaults, so the backup still restores.
+        let read = (try? c.decodeIfPresent([Lossy<WorkPreset>].self, forKey: .own)) ?? []
+        own = Array(read.compactMap(\.value).filter(\.isValid).prefix(Self.maxOwn))
+        lastDayEnabled = (try? c.decodeIfPresent(Bool.self, forKey: .lastDayEnabled)) ?? true
+        let shown = (try? c.decodeIfPresent(Int.self, forKey: .maxShown)) ?? 3
+        maxShown = Self.maxShownRange.contains(shown) ? shown : 3
+        func usage(_ key: CodingKeys) -> PresetUsage {
+            let value = (try? c.decodeIfPresent(PresetUsage.self, forKey: key)) ?? PresetUsage()
+            return Limits.isValid(value) ? value : PresetUsage()
+        }
+        officeUsage = usage(.officeUsage)
+        lastDayUsage = usage(.lastDayUsage)
     }
 
     /// Counts `times` uses of a preset on `date`; an unknown own preset changes nothing.
@@ -163,6 +186,15 @@ public struct PresetSettings: Codable, Hashable, Sendable {
             result.own[index].usage = counted(own[index].usage)
         }
         return result
+    }
+}
+
+/// Decodes an element or nil, so one bad element does not fail the whole array.
+private struct Lossy<Value: Decodable>: Decodable {
+    let value: Value?
+
+    init(from decoder: Decoder) throws {
+        value = try? Value(from: decoder)
     }
 }
 
