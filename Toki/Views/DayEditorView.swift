@@ -37,6 +37,7 @@ struct DayEditorView: View {
                         if record.entries.isEmpty {
                             quickEntry
                         } else {
+                            appliedBanner(record)
                             DocumentedSummarySection(record: previewRecord(record))
                                 .task(id: previewRecord(record)) { await refreshFindings() }
                             findingsCard(record)
@@ -47,6 +48,7 @@ struct DayEditorView: View {
                                         addDayType: { editing = EntryEditing(entry: TimeEntry(kind: $0), isNew: true) },
                                         asksForTravel: check.findings.contains { $0.code == .travelQuestion },
                                         restAfter: check.restAfter)
+                        endAdjust(record)
                         if !record.entries.isEmpty && !check.findings.contains(where: { $0.code == .travelQuestion }) {
                             DayChecklistSection(passed: check.passed, hints: check.findings.filter { $0.severity == .hint },
                                                 legalWorkSeconds: store.legalWork(previewRecord(record)))
@@ -55,8 +57,10 @@ struct DayEditorView: View {
                         if record.entries.isEmpty {
                             quickEntry
                         }
+                        appliedBanner(record)
                         summary(record)
                         entriesSection(record)
+                        endAdjust(record)
                     }
                     // Documented days show only summary, findings, timeline and checks; the legacy
                     // sections stay for days that already use them.
@@ -117,6 +121,23 @@ struct DayEditorView: View {
         guard let current = record else { return }
         applied = AppliedPreset(source: source, title: title, before: current)
         record = store.applying(preset, to: current)
+    }
+
+    /// "Bürotag eingetragen · Rückgängig" while the booked preset is still in the day.
+    @ViewBuilder private func appliedBanner(_ record: DayRecord) -> some View {
+        if let applied, !record.entries.isEmpty {
+            AppliedPresetBanner(title: applied.title) {
+                self.record = applied.before
+                self.applied = nil
+            }
+        }
+    }
+
+    /// "Ende anpassen" chips after a quick entry.
+    @ViewBuilder private func endAdjust(_ record: DayRecord) -> some View {
+        if let applied, !record.entries.isEmpty {
+            EndAdjustSection(record: recordBinding(record), homeZone: store.homeZone, fromPreset: applied.source != nil)
+        }
     }
 
     /// Place and zone of a documented day; "Kein Eintrag · −8:15" while a counted workday is empty.

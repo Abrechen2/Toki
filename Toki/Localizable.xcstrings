@@ -61,6 +61,16 @@
         }
       }
     },
+    "%@ eingetragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entered"
+          }
+        }
+      }
+    },
     "%@ getrennt": {
       "localizations": {
         "en": {
@@ -321,6 +331,26 @@
         }
       }
     },
+    "Die Zeiten kommen aus der Vorlage und zählen sofort. Sichern übernimmt sie, ohne extra Bestätigung.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The times come from the preset and count at once. Save keeps them without another confirmation."
+          }
+        }
+      }
+    },
+    "Die Zeiten zählen sofort. Sichern übernimmt sie, ohne extra Bestätigung.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The times count at once. Save keeps them without another confirmation."
+          }
+        }
+      }
+    },
     "Ein Tipp trägt den Tag ein. Weicht er ab, danach anpassen.": {
       "localizations": {
         "en": {
@@ -337,6 +367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "One tap enters the day. If it differs, adjust the block afterwards. Entered after the next day = “entered late”."
+          }
+        }
+      }
+    },
+    "Ende anpassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust end"
           }
         }
       }
@@ -377,6 +417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Travel %1$@–%2$@"
+          }
+        }
+      }
+    },
+    "Rückgängig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
           }
         }
       }

@@ -1,0 +1,68 @@
+import SwiftUI
+import TokiCore
+
+/// Green line after a quick entry: "Bürotag eingetragen" with "Rückgängig" (artboard 8b).
+struct AppliedPresetBanner: View {
+    let title: String
+    let undo: () -> Void
+
+    var body: some View {
+        Section {
+            HStack(spacing: 10) {
+                Text("✓").font(.subheadline.bold()).foregroundStyle(Theme.positiveText).accessibilityHidden(true)
+                Text("\(title) eingetragen")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.positiveText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("presetBanner")
+                Button("Rückgängig", action: undo)
+                    .font(.subheadline)
+                    .buttonStyle(.borderless)
+                    .tint(Theme.positiveText)
+                    .accessibilityIdentifier("presetUndo")
+            }
+            .listRowBackground(Theme.positiveBackground)
+        }
+    }
+}
+
+/// "Ende anpassen": moves the end of the last work block by a quarter, half or whole hour. A step
+/// that would end the block before its start or inside a break is disabled.
+struct EndAdjustSection: View {
+    @Binding var record: DayRecord
+    let homeZone: TimeZone
+    /// The times came from a preset (else from typed times).
+    let fromPreset: Bool
+
+    private static let steps: [(seconds: Int, label: String, id: String)] = [
+        (-900, "−0:15", "endMinus15"), (900, "+0:15", "endPlus15"), (1800, "+0:30", "endPlus30"), (3600, "+1:00", "endPlus60"),
+    ]
+
+    var body: some View {
+        Section {
+            HStack(spacing: 8) {
+                ForEach(Self.steps, id: \.seconds) { step in
+                    let shifted = Presets.shiftingEnd(of: record, by: step.seconds, homeZone: homeZone)
+                    Button {
+                        if let shifted { record = shifted }
+                    } label: {
+                        Text(verbatim: step.label).font(.subheadline.monospacedDigit()).frame(maxWidth: .infinity, minHeight: 36)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(shifted == nil)
+                    .accessibilityIdentifier(step.id)
+                }
+            }
+            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+            .listRowBackground(Color.clear)
+        } header: {
+            Text("Ende anpassen")
+        } footer: {
+            if fromPreset {
+                Text("Die Zeiten kommen aus der Vorlage und zählen sofort. Sichern übernimmt sie, ohne extra Bestätigung.")
+            } else {
+                Text("Die Zeiten zählen sofort. Sichern übernimmt sie, ohne extra Bestätigung.")
+            }
+        }
+    }
+}

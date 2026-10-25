@@ -80,6 +80,34 @@ final class QuickWorkdayUITests: XCTestCase {
         XCTAssertFalse(app.buttons["preset-office"].exists)
     }
 
+    /// After a preset (artboard 8b): the banner undoes it, the chips move the last block's end.
+    func testUndoAndAdjustEnd() {
+        let day = Self.weekday
+        let app = launch(compliance: day)
+        open(day, in: app)
+        let office = app.buttons["preset-office"]
+        XCTAssertTrue(office.waitForExistence(timeout: 5))
+        office.tap()
+        let banner = app.staticTexts["presetBanner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 5))
+        XCTAssertEqual(banner.label, "Bürotag eingetragen")
+        let work = app.staticTexts["dayLegalWork"]
+        let base = Self.isFriday(day) ? 5 : 8
+        XCTAssertEqual(work.label, "\(base):00")
+
+        let plus = app.buttons["endPlus30"]
+        reveal(plus, in: app)
+        plus.tap()
+        app.buttons["endMinus15"].tap()
+        XCTAssertEqual(work.label, "\(base):15", "the end moved by +0:30 and −0:15")
+
+        let undo = app.buttons["presetUndo"]
+        reveal(undo, in: app, up: false)
+        undo.tap()
+        XCTAssertTrue(office.waitForExistence(timeout: 5), "undone: the day is empty again")
+        XCTAssertFalse(banner.exists)
+    }
+
     /// "Andere Tagesart" books a whole-day type and closes the editor, as the old buttons did.
     func testOtherDayTypeBooksVacation() {
         let day = Self.weekday
@@ -122,10 +150,10 @@ final class QuickWorkdayUITests: XCTestCase {
     }
 
     /// The Form is lazy: scroll until the element is on screen.
-    private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication, up: Bool = true) {
         var tries = 0
         while !(element.exists && element.isHittable) && tries < 6 {
-            app.swipeUp()
+            if up { app.swipeUp() } else { app.swipeDown() }
             tries += 1
         }
     }
