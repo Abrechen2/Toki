@@ -102,9 +102,10 @@ final class ComplianceWalkthroughUITests: XCTestCase {
                     if stepper.exists { stepper.buttons.element(boundBy: 0).tap() }
                 }
                 shot(app, "02-schedule-change-38h")
-                note("schedule change weekly=\(shows(app, "38:00") ? "38:00" : "not 38:00")")
                 back(app)
                 shot(app, "02-schedule-changes-list")
+                // Read from the change list: "Soll pro Woche" is scrolled away in the editor.
+                note("schedule change weekly=\(shows(app, "38:00") ? "38:00" : "not 38:00")")
             }
             back(app)
         }
