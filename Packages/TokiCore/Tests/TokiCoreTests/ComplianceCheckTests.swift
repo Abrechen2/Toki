@@ -161,6 +161,27 @@ final class ComplianceCheckTests: XCTestCase {
         XCTAssertTrue(codes(findings(date, [normal], settings { $0.askForTravel = .always })).contains(.travelQuestion))
     }
 
+    /// W4-B2: a missing break on a plain one-place day is a break violation, not a travel question.
+    /// Toki asks about travel when the day may contain travel: over 10 h, several places or zones, a
+    /// gap between blocks, a block across zones, or Sunday/holiday work.
+    func testTravelQuestionOnlyWhenTravelIsPlausible() {
+        let date = LocalDate(2027, 6, 8)
+        let office = day(date, [work(t(8), t(16, 30))])
+        XCTAssertTrue(codes(findings(date, [office], settings())).contains(.breakTotal))
+        XCTAssertFalse(codes(findings(date, [office], settings())).contains(.travelQuestion))
+
+        var places = [work(t(7), t(11)), work(t(11), t(15, 30))]
+        places[0].details?.place = "Büro"
+        places[1].details?.place = "Kunde"
+        XCTAssertTrue(codes(findings(date, [day(date, places)], settings())).contains(.travelQuestion), "two places")
+        let gap = day(date, [work(t(7), t(11)), work(t(11, 10), t(15, 30))])
+        XCTAssertTrue(codes(findings(date, [gap], settings())).contains(.travelQuestion), "a gap: maybe a drive")
+        var abroad = work(t(10), t(15))
+        abroad.details?.startZoneID = "Asia/Dubai"
+        abroad.details?.endZoneID = "Europe/Berlin"
+        XCTAssertTrue(codes(findings(date, [day(date, [abroad])], settings())).contains(.travelQuestion), "zone change")
+    }
+
     func testAccountLimits() {
         let settings = settings(from: LocalDate(2027, 6, 1),
                                 opening: OpeningBalance(date: LocalDate(2027, 5, 31), seconds: t(118))) {

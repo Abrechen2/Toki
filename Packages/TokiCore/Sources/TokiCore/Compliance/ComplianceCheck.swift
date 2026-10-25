@@ -187,6 +187,8 @@ extension CheckContext {
 
     /// Asks whether travel was involved when it could change a check (`.whenNeeded`) or on every
     /// travel-free working day (`.always`); an answered prompt or a travel entry ends the question.
+    /// With `.whenNeeded` a break or rest problem asks only when the day may contain travel
+    /// (`mayContainTravel`); over 10 h and Sunday or holiday work always ask.
     private func travelQuestion(_ day: WorkDay, rules: ComplianceRules, found: [Finding]) -> Finding? {
         let date = day.record.date
         guard rules.askForTravel != .never, !day.isRunning, day.legalWork > 0,
@@ -195,9 +197,25 @@ extension CheckContext {
         let breakOrRest: Set<FindingCode> = [.breakTotal, .continuousWork, .restPeriod]
         let needed = rules.askForTravel == .always
             || day.legalWork > ComplianceCheck.maxDailySeconds
-            || found.contains { breakOrRest.contains($0.code) }
+            || (found.contains { breakOrRest.contains($0.code) } && Self.mayContainTravel(day.record, blocks: day.blocks))
             || date.weekday == 1 || isHoliday(date)
         return needed ? Finding(code: .travelQuestion, date: date) : nil
+    }
+
+    /// A day that may contain travel: blocks at different places or in different zones, a block that
+    /// starts and ends in different zones, or time between blocks (a drive). One block at one place
+    /// in one zone, like a plain office day, does not.
+    static func mayContainTravel(_ record: DayRecord, blocks: [Block]) -> Bool {
+        let timed = record.entries.filter { $0.kind.hasTimes && $0.startSeconds != nil }
+        let places = Set(timed.map { $0.details?.place.trimmingCharacters(in: .whitespaces) ?? "" }.filter { !$0.isEmpty })
+        let zones = Set(timed.flatMap { [$0.details?.startZoneID, $0.details?.endZoneID ?? $0.details?.startZoneID] }
+            .map { $0 ?? "" })
+        let crossesZone = timed.contains { entry in
+            guard let end = entry.details?.endZoneID else { return false }
+            return end != (entry.details?.startZoneID ?? end)
+        }
+        let gap = zip(blocks, blocks.dropFirst()).contains { $1.interval.start > $0.interval.end }
+        return places.count > 1 || zones.count > 1 || crossesZone || gap
     }
 
     /// sundayWork, holidayWork and missingLegalBasis; the replacement-rest obligation is separate.

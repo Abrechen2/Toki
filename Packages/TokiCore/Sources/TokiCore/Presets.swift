@@ -12,7 +12,7 @@ public enum Presets {
     /// The place is the office of the automatic location entries, if one is set.
     public static func office(for date: LocalDate, settings: Settings) -> WorkPreset? {
         guard let template = settings.schedule(on: date).days[date.weekday], template.targetSeconds > 0,
-              !isDocumentedHoliday(date, settings: settings) else { return nil }
+              holidayName(on: date, settings: settings) == nil else { return nil }
         let end = template.endSeconds < template.startSeconds ? template.endSeconds + 86400 : template.endSeconds
         return WorkPreset(name: "", blocks: [
             PresetBlock(startSeconds: template.startSeconds, endSeconds: end, breakSeconds: template.breakSeconds,
@@ -20,11 +20,23 @@ public enum Presets {
         ])
     }
 
-    /// A public holiday on a day the mode documents: no target there (ruling R4), so no office day.
-    /// Without the mode a holiday is an entry of its own, as before.
-    public static func isDocumentedHoliday(_ date: LocalDate, settings: Settings) -> Bool {
-        settings.compliance?.documents(date) == true
-            && Holidays.dates(year: date.year, region: settings.holidayRegion, options: settings.holidayOptions)[date] != nil
+    /// The public holiday of the configured region on `date`, if any: no office day there, with or
+    /// without the mode (a holiday is no regular workday).
+    public static func holidayName(on date: LocalDate, settings: Settings) -> String? {
+        Holidays.dates(year: date.year, region: settings.holidayRegion, options: settings.holidayOptions)[date]
+    }
+
+    /// The statutory violations (§ 3 over 10 h, § 4 breaks, § 4 six hours in a row) the preset's
+    /// entries alone would have on `date`, so the button can say so before booking. Empty on days
+    /// the mode does not document. Nothing is added to the preset.
+    public static func violations(of preset: WorkPreset, on date: LocalDate, settings: Settings, homeZone: TimeZone,
+                                  now: Date) -> Set<FindingCode> {
+        guard settings.compliance?.documents(date) == true else { return [] }
+        let preview = DayRecord(date: date, targetSeconds: settings.schedule(on: date).targetSeconds(for: date),
+                                entries: entries(of: preset, on: date, settings: settings, homeZone: homeZone, now: now))
+        let statutory: Set<FindingCode> = [.maxDaily, .breakTotal, .continuousWork]
+        return Set(ComplianceCheck.findings(for: date, days: [date: preview], settings: settings, homeZone: homeZone, now: now)
+            .map(\.code).filter(statutory.contains))
     }
 
     /// The last day before `date` with a finished work entry.
@@ -78,9 +90,10 @@ public enum Presets {
         let options = settings.presets
         let office = office(for: date, settings: settings)
         var others: [(suggestion: PresetSuggestion, usage: PresetUsage)] = []
+        // The last day is left out when the office day or an own preset already has its blocks.
         if options.lastDayEnabled, let last = lastWorkday(before: date, days: days), let day = days[last],
            let copy = preset(from: day, name: "", homeZone: homeZone),
-           !(office.map { copy.hasSameBlocks(as: $0) } ?? false) {
+           !(office.map { copy.hasSameBlocks(as: $0) } ?? false), !options.own.contains(where: copy.hasSameBlocks) {
             others.append((PresetSuggestion(source: .lastDay(last), preset: copy), options.lastDayUsage))
         }
         others += options.own.map { (PresetSuggestion(source: .own($0.id), preset: $0), $0.usage) }

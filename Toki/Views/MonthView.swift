@@ -155,11 +155,10 @@ struct MonthView: View {
     }
 
     /// Only past empty days with a target can be booked together (work cannot be confirmed in
-    /// advance): the schedule's target, and no public holiday on a documented day (the same rule as
-    /// the office preset).
+    /// advance): the schedule's target, and no public holiday (the same rule as the office preset).
     private func isSelectable(_ day: DayRecord) -> Bool {
         day.entries.isEmpty && day.targetSeconds > 0 && day.date < .today()
-            && !Presets.isDocumentedHoliday(day.date, settings: store.settings)
+            && Presets.holidayName(on: day.date, settings: store.settings) == nil
     }
 
     /// "Alle leeren": every selectable day of the month, i.e. the empty ones up to yesterday.

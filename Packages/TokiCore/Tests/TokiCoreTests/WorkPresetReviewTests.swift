@@ -18,9 +18,44 @@ final class WorkPresetReviewTests: XCTestCase {
                                   homeZone: berlin, now: now) { Presets.office(for: $0, settings: ReferenceMonth.settings) }
         XCTAssertEqual(filled.map(\.date), [LocalDate(2027, 5, 26)])
 
+        // W4-B6: no office day on a public holiday of the region without the mode either.
         var legacy = ReferenceMonth.settings
         legacy.compliance = nil
-        XCTAssertNotNil(Presets.office(for: holiday, settings: legacy), "without the mode holidays are entries, as before")
+        XCTAssertNil(Presets.office(for: holiday, settings: legacy))
+        XCTAssertEqual(Presets.holidayName(on: holiday, settings: legacy), "Fronleichnam")
+        XCTAssertNil(Presets.holidayName(on: LocalDate(2027, 5, 26), settings: legacy))
+    }
+
+    /// W4-B1: a preset that would break the ArbZG says so before booking; no break is invented.
+    func testViolationsOfAPresetBeforeBooking() throws {
+        var settings = ReferenceMonth.settings
+        settings.schedule.days[3] = DayTemplate(targetSeconds: t(8, 30), startSeconds: t(8), endSeconds: t(16, 30))
+        let tuesday = LocalDate(2027, 5, 25)
+        let office = try XCTUnwrap(Presets.office(for: tuesday, settings: settings))
+        XCTAssertEqual(Presets.violations(of: office, on: tuesday, settings: settings, homeZone: berlin, now: now),
+                       [.breakTotal, .continuousWork], "§ 4: no break, 8:30 in a row")
+        XCTAssertEqual(office.blocks[0].breakSeconds, 0, "no invented break")
+        let monday = LocalDate(2027, 5, 24)
+        let withBreak = try XCTUnwrap(Presets.office(for: monday, settings: settings))
+        XCTAssertEqual(Presets.violations(of: withBreak, on: monday, settings: settings, homeZone: berlin, now: now), [])
+        let long = WorkPreset(name: "Lang", blocks: [PresetBlock(startSeconds: t(6), endSeconds: t(18), breakSeconds: t(0, 45))])
+        XCTAssertTrue(Presets.violations(of: long, on: tuesday, settings: settings, homeZone: berlin, now: now).contains(.maxDaily))
+
+        var legacy = settings
+        legacy.compliance = nil
+        XCTAssertEqual(Presets.violations(of: office, on: tuesday, settings: legacy, homeZone: berlin, now: now), [],
+                       "no ArbZG checks without the mode")
+    }
+
+    /// W4-B5: an own preset with the same blocks as the last day is shown once (the own one).
+    func testOwnPresetLikeTheLastDayIsShownOnce() {
+        var settings = ReferenceMonth.settings
+        let half = WorkPreset(name: "Halber Tag", blocks: [PresetBlock(startSeconds: t(9), endSeconds: t(14, 30), place: "Büro")])
+        settings.presets.own = [half]
+        settings.presets.lastDayUsage = PresetUsage(count: 9)
+        let last = ReferenceMonth.day(24, [ReferenceMonth.work(t(9), t(14, 30), place: "Büro")])
+        let found = Presets.suggestions(for: LocalDate(2027, 5, 25), settings: settings, days: [last.date: last], homeZone: berlin)
+        XCTAssertEqual(found.map(\.source), [.office, .own(half.id)])
     }
 
     func testCreationLimits() {
