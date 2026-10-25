@@ -5,7 +5,7 @@ import TokiCore
 /// UI tests and design screenshots (`TOKI_DESIGN_DEMO=1`): the documentation mode from the first
 /// Monday of last month with made-up days shaped like the design canvas (office days, a short
 /// break, a late entry, a missing day, Sunday travel, a day abroad with a violation, a travel day,
-/// a replacement rest day, a long unanswered day and Sunday work last weekend). Restored like a
+/// a replacement rest day, a long unanswered day and Sunday work last weekend) and three own presets. Restored like a
 /// backup. No real data.
 enum DesignDemo {
     /// The first Monday of last month; the days below are placed relative to it.
@@ -33,6 +33,18 @@ enum DesignDemo {
             versions: [PolicyVersion(documentationFrom: monday, accountRulesFrom: monday, rules: rules)],
             openingBalance: OpeningBalance(date: monday.adding(days: -1), seconds: t(40)),
             homeZoneID: home)
+
+        settings.presets.own = [
+            WorkPreset(name: "Montage", blocks: [PresetBlock(startSeconds: t(6, 30), endSeconds: t(17), breakSeconds: t(0, 45),
+                                                             place: "Kunde")],
+                       usage: PresetUsage(count: 12, lastUsed: monday)),
+            WorkPreset(name: "Kurzer Tag", blocks: [PresetBlock(startSeconds: t(8), endSeconds: t(12), place: "Büro")],
+                       usage: PresetUsage(count: 3, lastUsed: monday)),
+            WorkPreset(name: "Anreise Ausland", blocks: [
+                PresetBlock(startSeconds: t(8), endSeconds: t(9, 15), place: "Kunde"),
+                PresetBlock(activity: .travel, startSeconds: t(9, 15), endSeconds: t(21), place: "Ausland"),
+            ], usage: PresetUsage(count: 1, lastUsed: monday)),
+        ]
 
         var days: [LocalDate: DayRecord] = [:]
         func put(_ offset: Int, _ entries: [TimeEntry], review: DayReview? = nil, recordedLate: Bool = false) {

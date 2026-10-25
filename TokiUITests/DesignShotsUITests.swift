@@ -62,6 +62,33 @@ final class DesignShotsUITests: XCTestCase {
         shot("5-rest-day-2")
     }
 
+    /// Wave 4: quick entry of an empty day (8a), after a preset (8b), the month selection (8c) and
+    /// the presets page (8d).
+    func testQuickEntry() {
+        let tomorrow = Self.nextWeekday()
+        if Calendar.current.component(.month, from: tomorrow) != Calendar.current.component(.month, from: Date()) {
+            app.buttons["Nächster Monat"].tap()
+        }
+        open(app.buttons["day-\(Self.iso(tomorrow))"])
+        shot("8a-quick-day")
+        app.buttons["preset-office"].tap()
+        shot("8b-quick-done")
+        app.swipeUp()
+        shot("8b-quick-done-2")
+        app.buttons["Abbrechen"].tap()
+        app.buttons["Hinzufügen"].tap()
+        app.buttons["startSelection"].tap()
+        sleep(1)
+        app.buttons["selectAllEmpty"].tap()
+        shot("8c-quick-month")
+        app.buttons["endSelection"].tap()
+        app.tabBars.buttons["Mehr"].tap()
+        let presets = app.buttons["presets"]
+        XCTAssertTrue(presets.waitForExistence(timeout: 5))
+        presets.tap()
+        shot("8d-presets")
+    }
+
     func testMonthClose() {
         app.tabBars.buttons["Export"].tap()
         let row = app.buttons["close-\(Self.monthKey(Self.lastMonthStart))"]
