@@ -76,6 +76,10 @@ final class DesignShotsUITests: XCTestCase {
         app.swipeUp()
         shot("8b-quick-done-2")
         app.buttons["Abbrechen"].tap()
+        let discard = app.alerts.buttons["Verwerfen"]
+        if discard.waitForExistence(timeout: 3) { discard.tap() }
+        // Only past empty days can be selected: last month has the missing day.
+        app.buttons["Vorheriger Monat"].tap()
         app.buttons["Hinzufügen"].tap()
         app.buttons["startSelection"].tap()
         sleep(1)

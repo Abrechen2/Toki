@@ -108,6 +108,37 @@ final class QuickWorkdayUITests: XCTestCase {
         XCTAssertFalse(banner.exists)
     }
 
+    /// An unsaved quick entry is not lost silently: Abbrechen asks first. Another change of the
+    /// entries ends the quick entry (no banner, no undo).
+    func testCancelAsksBeforeDiscardingAQuickEntry() {
+        let day = Self.weekday
+        let app = launch(compliance: day)
+        open(day, in: app)
+        app.buttons["preset-office"].tap()
+        XCTAssertTrue(app.staticTexts["presetBanner"].waitForExistence(timeout: 5))
+        app.buttons["Abbrechen"].tap()
+        let alert = app.alerts["Eintrag verwerfen?"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Weiter bearbeiten"].tap()
+        XCTAssertTrue(app.staticTexts["presetBanner"].exists, "still editing")
+
+        let add = app.buttons["addBlock"]
+        reveal(add, in: app)
+        add.tap()
+        let save = app.buttons["blockSave"]
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        save.tap()
+        XCTAssertTrue(app.buttons["addBlock"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["presetBanner"].exists, "a second block ends the quick entry")
+        XCTAssertFalse(app.buttons["endPlus15"].exists)
+
+        app.buttons["Abbrechen"].tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "the day was empty and still is unsaved")
+        alert.buttons["Verwerfen"].tap()
+        XCTAssertTrue(app.buttons["day-\(Self.iso(day))"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["day-\(Self.iso(day))"].label.contains(Self.times(day)), "nothing stored")
+    }
+
     /// "Andere Tagesart" books a whole-day type and closes the editor, as the old buttons did.
     func testOtherDayTypeBooksVacation() {
         let day = Self.weekday

@@ -3,11 +3,11 @@ import TokiCore
 
 /// Sheet for one day: entries, frozen target, vacation credit, overtime correction.
 struct DayEditorView: View {
-    @Environment(AppStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
+    @Environment(AppStore.self) var store
+    @Environment(\.dismiss) var dismiss
     let date: LocalDate
 
-    @State private var record: DayRecord?
+    @State var record: DayRecord?
     @State private var editing: EntryEditing?
     @State private var creditOn = false
     @State private var creditDays = 1.0
@@ -15,17 +15,18 @@ struct DayEditorView: View {
     @State private var correctionNote = ""
     @State private var creditNote = ""
     /// The preset (or typed times) booked from the quick section; counted as used on save.
-    @State private var applied: AppliedPreset?
+    @State var applied: AppliedPreset?
+    @State private var confirmingDiscard = false
     @State private var addingBreak = false
     @State private var splittingTravel = false
-    @State private var choosingRest = false
+    @State var choosingRest = false
     @FocusState private var findingsFocus: FindingsField?
     /// ArbZG check of the day as it would be saved, recomputed (debounced) when the preview changes.
     @State private var check = DayCheckResult()
     @State private var findingsLoaded = false
     /// The day as it was when the editor opened: decides which legacy sections a documented day shows,
     /// so a section does not vanish while its value is stepped to zero.
-    @State private var opened: DayRecord?
+    @State var opened: DayRecord?
 
     var body: some View {
         NavigationStack {
@@ -67,12 +68,28 @@ struct DayEditorView: View {
                     if !documented || opened?.credit != nil { creditSection }
                     if !documented || opened?.vacationCorrection != nil { correctionSection }
                     if !documented || opened?.adjustmentSeconds ?? 0 != 0 { targetSection }
+                    SaveAsPresetSection(record: previewRecord(record))
                 }
             }
             .compactTitle(DateText.title(date), subtitle: record.flatMap(subtitle))
-            .modifier(SaveAsPresetMenu(record: record.map(previewRecord)))
+            // A quick entry is only in the sheet until Sichern: swiping down or Abbrechen asks first.
+            .interactiveDismissDisabled(hasUnsavedQuickEntry)
+            .alert("Eintrag verwerfen?", isPresented: $confirmingDiscard) {
+                Button("Verwerfen", role: .destructive) { dismiss() }
+                Button("Weiter bearbeiten", role: .cancel) {}
+            } message: {
+                Text("Der Tag ist noch nicht gesichert.")
+            }
+            .onChange(of: record?.entries) { _, entries in
+                // Any change other than the chips ends the quick entry: no undo, no use count.
+                if let applied, entries != applied.result.entries { self.applied = nil }
+            }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Abbrechen") {
+                        if hasUnsavedQuickEntry { confirmingDiscard = true } else { dismiss() }
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Sichern") { save() }.disabled(!canSave)
                 }
@@ -105,49 +122,6 @@ struct DayEditorView: View {
             }
             .onAppear(perform: load)
         }
-    }
-
-    /// Presets, typed times and the other day types of an empty day. A preset fills the open day
-    /// (Sichern stores it); a day type is booked at once and closes the sheet, as before.
-    private var quickEntry: some View {
-        QuickEntrySection(date: date, documented: documented, apply: applyPreset,
-                          bookDayType: { kind in
-                              store.addDayType(kind, on: date)
-                              dismiss()
-                          },
-                          chooseRest: { choosingRest = true })
-    }
-
-    private func applyPreset(_ preset: WorkPreset, source: PresetSource?, title: String) {
-        guard let current = record else { return }
-        applied = AppliedPreset(source: source, title: title, before: current)
-        record = store.applying(preset, to: current)
-    }
-
-    /// "Bürotag eingetragen · Rückgängig" while the booked preset is still in the day.
-    @ViewBuilder private func appliedBanner(_ record: DayRecord) -> some View {
-        if let applied, !record.entries.isEmpty {
-            AppliedPresetBanner(title: applied.title) {
-                self.record = applied.before
-                self.applied = nil
-            }
-        }
-    }
-
-    /// "Ende anpassen" chips after a quick entry.
-    @ViewBuilder private func endAdjust(_ record: DayRecord) -> some View {
-        if let applied, !record.entries.isEmpty {
-            EndAdjustSection(record: recordBinding(record), homeZone: store.homeZone, fromPreset: applied.source != nil)
-        }
-    }
-
-    /// Place and zone of a documented day; "Kein Eintrag · −8:15" while a counted workday is empty.
-    private func subtitle(_ record: DayRecord) -> String? {
-        let preview = previewRecord(record)
-        if preview.entries.isEmpty, let debit = store.missingDebit(preview) {
-            return String(localized: "Kein Eintrag · \(Hours.signed(debit, clock: true))")
-        }
-        return documented ? StatementTimes.placeLine(of: preview, homeZone: store.homeZone) : nil
     }
 
     /// Not blocking: the employer already has this month, so a change becomes a correction.
@@ -317,7 +291,7 @@ struct DayEditorView: View {
         Binding(get: { record?.review ?? DayReview() }, set: { record?.review = $0 })
     }
 
-    private func previewRecord(_ record: DayRecord) -> DayRecord {
+    func previewRecord(_ record: DayRecord) -> DayRecord {
         var copy = record
         // An untouched review is not stored, so the day stays blank when nothing else is recorded.
         if copy.review == DayReview() { copy.review = nil }
@@ -327,7 +301,7 @@ struct DayEditorView: View {
     }
 
     /// Documented days show the timeline instead of the quick section and the plain entry list.
-    private var documented: Bool { store.settings.compliance?.documents(date) == true }
+    var documented: Bool { store.settings.compliance?.documents(date) == true }
 
     private func recordBinding(_ fallback: DayRecord) -> Binding<DayRecord> {
         Binding(get: { record ?? fallback }, set: { record = $0 })
@@ -377,17 +351,10 @@ struct DayEditorView: View {
     private func save() {
         guard let record else { return }
         store.save(previewRecord(record))
-        if let source = applied?.source { store.recordPresetUse(source) }
+        if !store.lastSaveFailed, let source = applied?.source { store.recordPresetUse(source) }
         store.showToast(String(localized: "Gespeichert"))
         dismiss()
     }
-}
-
-/// What the quick section booked into the open day, and the day before it (for "Rückgängig").
-struct AppliedPreset {
-    let source: PresetSource?
-    let title: String
-    let before: DayRecord
 }
 
 struct EntryEditing: Identifiable {

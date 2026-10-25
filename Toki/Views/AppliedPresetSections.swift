@@ -1,6 +1,15 @@
 import SwiftUI
 import TokiCore
 
+/// What the quick section booked into the open day: the day before it (for "Rückgängig") and
+/// the result including chip shifts. Any other change of the entries ends it.
+struct AppliedPreset {
+    let source: PresetSource?
+    let title: String
+    let before: DayRecord
+    var result: DayRecord
+}
+
 /// Green line after a quick entry: "Bürotag eingetragen" with "Rückgängig" (artboard 8b).
 struct AppliedPresetBanner: View {
     let title: String
@@ -29,10 +38,11 @@ struct AppliedPresetBanner: View {
 /// "Ende anpassen": moves the end of the last work block by a quarter, half or whole hour. A step
 /// that would end the block before its start or inside a break is disabled.
 struct EndAdjustSection: View {
-    @Binding var record: DayRecord
+    let record: DayRecord
     let homeZone: TimeZone
     /// The times came from a preset (else from typed times).
     let fromPreset: Bool
+    let shift: (DayRecord) -> Void
 
     private static let steps: [(seconds: Int, label: String, id: String)] = [
         (-900, "−0:15", "endMinus15"), (900, "+0:15", "endPlus15"), (1800, "+0:30", "endPlus30"), (3600, "+1:00", "endPlus60"),
@@ -44,7 +54,7 @@ struct EndAdjustSection: View {
                 ForEach(Self.steps, id: \.seconds) { step in
                     let shifted = Presets.shiftingEnd(of: record, by: step.seconds, homeZone: homeZone)
                     Button {
-                        if let shifted { record = shifted }
+                        if let shifted { shift(shifted) }
                     } label: {
                         Text(verbatim: step.label).font(.subheadline.monospacedDigit()).frame(maxWidth: .infinity, minHeight: 36)
                     }

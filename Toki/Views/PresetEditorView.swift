@@ -36,9 +36,10 @@ struct PresetEditorView: View {
                     } label: {
                         Label("Block", systemImage: "plus")
                     }
+                    .disabled(preset.blocks.count >= WorkPreset.maxBlocks)
                     .accessibilityIdentifier("presetAddBlock")
                 } footer: {
-                    Text("Die Zeiten gelten in der Heimatzeitzone. Eine Pause ohne Uhrzeit liegt im Nachweis-Modus bei der eingestellten Pausenzeit.")
+                    Text("Ohne Zeitzone gelten die Zeiten in der Heimatzeitzone. Eine Pause ohne Uhrzeit liegt im Nachweis-Modus bei der eingestellten Pausenzeit.")
                 }
             }
             .navigationTitle(isNew ? String(localized: "Neue Vorlage") : preset.name)
@@ -60,7 +61,7 @@ struct PresetEditorView: View {
     }
 
     private var canSave: Bool {
-        !preset.name.trimmingCharacters(in: .whitespaces).isEmpty && !preset.blocks.isEmpty
+        !preset.name.trimmingCharacters(in: .whitespaces).isEmpty && preset.isValid
             && preset.blocks.allSatisfy { $0.netSeconds > 0 }
     }
 
@@ -86,12 +87,31 @@ struct PresetEditorView: View {
             }
             .accessibilityIdentifier("presetBreak-\(index)")
             TextField("Ort", text: block.place)
+            if let zones = zoneText(block.wrappedValue) {
+                LabeledContent("Zeitzone", value: zones)
+                    .accessibilityIdentifier("presetZone-\(index)")
+                Button("Heimatzeitzone verwenden") {
+                    block.wrappedValue.startZoneID = nil
+                    block.wrappedValue.endZoneID = nil
+                }
+                .accessibilityIdentifier("presetHomeZone-\(index)")
+            }
             if preset.blocks.count > 1 {
                 Button("Block löschen", role: .destructive) { preset.blocks.remove(at: index) }
             }
         } header: {
             Text("Block \(index + 1) · \(Hours.plain(block.wrappedValue.netSeconds, clock: clock))")
         }
+    }
+
+    /// "Asia/Dubai" or "Asia/Dubai → Europe/Berlin" for a block copied from a day abroad; nil in the
+    /// home zone.
+    private func zoneText(_ block: PresetBlock) -> String? {
+        guard block.startZoneID != nil || block.endZoneID != nil else { return nil }
+        let home = store.homeZone.identifier
+        let start = block.startZoneID ?? home
+        guard let end = block.endZoneID, end != start else { return start }
+        return "\(start) → \(end)"
     }
 
     /// A block whose times or break total change drops break positions that no longer fit.

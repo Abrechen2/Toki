@@ -46,10 +46,10 @@ final class PresetsUITests: XCTestCase {
         let toast = app.descendants(matching: .any)["toast"]
         if toast.exists { _ = toast.waitForNonExistence(timeout: 6) }
         dayRow.tap()
-        let menu = app.buttons["dayMenu"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 5))
-        menu.tap()
-        app.buttons["saveAsPreset"].tap()
+        let saveAs = app.buttons["saveAsPreset"]
+        XCTAssertTrue(app.buttons["Sichern"].waitForExistence(timeout: 5))
+        for _ in 0..<8 where !(saveAs.exists && saveAs.isHittable) { app.swipeUp() }
+        saveAs.tap()
         let field = app.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.typeText("Vom Tag")

@@ -55,6 +55,7 @@ struct PresetsView: View {
                 } label: {
                     Label("Vorlage hinzufügen", systemImage: "plus")
                 }
+                .disabled(!presets.canAddOwn)
                 .accessibilityIdentifier("addPreset")
             } header: {
                 Text("Eigene")

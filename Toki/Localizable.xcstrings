@@ -511,12 +511,12 @@
         }
       }
     },
-    "Die Zeiten gelten in der Heimatzeitzone. Eine Pause ohne Uhrzeit liegt im Nachweis-Modus bei der eingestellten Pausenzeit.": {
+    "Der Tag ist noch nicht gesichert.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Times are in the home time zone. In the documentation mode a break without a time is placed at the set break time."
+            "value": "The day is not saved yet."
           }
         }
       }
@@ -537,6 +537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The times count at once. Save keeps them without another confirmation."
+          }
+        }
+      }
+    },
+    "Dieser Tag passt nicht in eine Vorlage (höchstens %lld Blöcke).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day does not fit into a preset (at most %lld blocks)."
           }
         }
       }
@@ -581,6 +591,16 @@
         }
       }
     },
+    "Eintrag verwerfen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard entry?"
+          }
+        }
+      }
+    },
     "Ende anpassen": {
       "localizations": {
         "en": {
@@ -591,12 +611,32 @@
         }
       }
     },
+    "Es gibt schon %lld eigene Vorlagen. Lösche zuerst eine.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are already %lld own presets. Delete one first."
+          }
+        }
+      }
+    },
     "Fertig": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        }
+      }
+    },
+    "Heimatzeitzone verwenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the home time zone"
           }
         }
       }
@@ -681,6 +721,16 @@
         }
       }
     },
+    "Ohne Zeitzone gelten die Zeiten in der Heimatzeitzone. Eine Pause ohne Uhrzeit liegt im Nachweis-Modus bei der eingestellten Pausenzeit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without a time zone the times are in the home time zone. In the documentation mode a break without a time is placed at the set break time."
+          }
+        }
+      }
+    },
     "Ort": {
       "localizations": {
         "en": {
@@ -721,12 +771,12 @@
         }
       }
     },
-    "Tagesmenü": {
+    "Verwerfen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Day menu"
+            "value": "Discard"
           }
         }
       }
@@ -757,6 +807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Presets"
+          }
+        }
+      }
+    },
+    "Weiter bearbeiten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep editing"
           }
         }
       }
