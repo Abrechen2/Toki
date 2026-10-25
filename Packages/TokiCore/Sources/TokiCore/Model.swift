@@ -324,13 +324,17 @@ public struct Settings: Codable, Hashable, Sendable {
     public var holidayOptions: HolidayOptions
     /// Frozen monthly statements of the documentation mode, oldest first; empty = none.
     public var statements: [MonthStatement]
+    /// Presets for quick entry of work days.
+    public var presets: PresetSettings
 
     public init(jobName: String, initialOvertimeSeconds: Int, anchor: VacationAnchor,
                 entitlementPerYear: Double, schedule: WeekSchedule, holidayRegion: HolidayRegion,
                 office: OfficeLocation? = nil, categories: [EntryCategory] = [],
                 compliance: CompliancePolicy? = nil, scheduleChanges: [ScheduleChange] = [],
-                holidayOptions: HolidayOptions = HolidayOptions(), statements: [MonthStatement] = []) {
+                holidayOptions: HolidayOptions = HolidayOptions(), statements: [MonthStatement] = [],
+                presets: PresetSettings = PresetSettings()) {
         self.statements = statements
+        self.presets = presets
         self.compliance = compliance
         self.scheduleChanges = scheduleChanges
         self.holidayOptions = holidayOptions
@@ -346,7 +350,7 @@ public struct Settings: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case jobName, initialOvertimeSeconds, anchor, entitlementPerYear, schedule, holidayRegion, office, categories
-        case compliance, scheduleChanges, holidayOptions, statements
+        case compliance, scheduleChanges, holidayOptions, statements, presets
     }
 
     /// Schedule of a day: the latest schedule change that started on or before it, else the base schedule.
@@ -369,6 +373,7 @@ public struct Settings: Codable, Hashable, Sendable {
         scheduleChanges = try c.decodeIfPresent([ScheduleChange].self, forKey: .scheduleChanges) ?? []
         holidayOptions = try c.decodeIfPresent(HolidayOptions.self, forKey: .holidayOptions) ?? HolidayOptions()
         statements = try c.decodeIfPresent([MonthStatement].self, forKey: .statements) ?? []
+        presets = try c.decodeIfPresent(PresetSettings.self, forKey: .presets) ?? PresetSettings()
     }
 
     /// Later fields are written only when set, so settings that never used them stay unchanged.
@@ -386,6 +391,7 @@ public struct Settings: Codable, Hashable, Sendable {
         if !scheduleChanges.isEmpty { try c.encode(scheduleChanges, forKey: .scheduleChanges) }
         if holidayOptions != HolidayOptions() { try c.encode(holidayOptions, forKey: .holidayOptions) }
         if !statements.isEmpty { try c.encode(statements, forKey: .statements) }
+        if presets != PresetSettings() { try c.encode(presets, forKey: .presets) }
     }
 
     public static let `default` = Settings(

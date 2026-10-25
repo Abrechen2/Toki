@@ -36,11 +36,12 @@ public struct Snapshot: Codable, Hashable, Sendable {
         if !changes.isEmpty { try c.encode(changes, forKey: .changes) }
     }
 
-    /// 2 as soon as any field of the documentation mode is present, else 1 (older apps can still read it).
+    /// 2 as soon as any field of the documentation mode (or a preset setting) is present, else 1 (older apps can still read it).
     static func requiredVersion(settings: Settings, days: [DayRecord], changes: [ChangeRecord] = []) -> Int {
         guard changes.isEmpty else { return 2 }
         let newSettings = settings.compliance != nil || !settings.scheduleChanges.isEmpty
             || settings.holidayOptions != HolidayOptions() || !settings.statements.isEmpty
+            || settings.presets != PresetSettings()
         let newDays = days.contains { day in
             day.review != nil || day.entries.contains { entry in
                 entry.details != nil || entry.kind == .passiveTravel || entry.kind == .replacementRest

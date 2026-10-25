@@ -39,7 +39,7 @@ enum Limits {
               settings.scheduleChanges.allSatisfy({ $0.schedule.days.allSatisfy { (1...7).contains($0.key) && isValid($0.value) } }),
               settings.compliance.map({ isValid($0 as CompliancePolicy) }) ?? true,
               settings.statements.count <= 10_000,
-              settings.statements.allSatisfy(isValid) else { return false }
+              settings.statements.allSatisfy(isValid), isValid(settings.presets) else { return false }
         if let office = settings.office {
             guard office.latitude.isFinite, (-90...90).contains(office.latitude),
                   office.longitude.isFinite, (-180...180).contains(office.longitude),
@@ -75,6 +75,25 @@ enum Limits {
               (statement.openObligations?.count ?? 0) <= 1000, isValid(statement.rules) else { return false }
         return statement.rows.allSatisfy { row in
             [row.legalWork, row.travel, row.target, row.credit, row.delta].allSatisfy { $0.map(seconds.contains) ?? true }
+        }
+    }
+
+    static func isValid(_ presets: PresetSettings) -> Bool {
+        let usages = [presets.officeUsage, presets.lastDayUsage] + presets.own.map(\.usage)
+        return PresetSettings.maxShownRange.contains(presets.maxShown) && presets.own.count <= 200
+            && usages.allSatisfy { (0...1_000_000).contains($0.count) }
+            && presets.own.allSatisfy { (1...20).contains($0.blocks.count) && $0.blocks.allSatisfy(isValid) }
+    }
+
+    /// Times like an entry's; breaks ordered and inside the block; zones must exist.
+    static func isValid(_ block: PresetBlock) -> Bool {
+        for id in [block.startZoneID, block.endZoneID].compactMap({ $0 }) where TimeZone(identifier: id) == nil {
+            return false
+        }
+        guard (0..<(2 * day)).contains(block.startSeconds), (0...(4 * day)).contains(block.endSeconds),
+              (0...day).contains(block.breakSeconds), (block.breaks?.count ?? 0) <= 20 else { return false }
+        return (block.breaks ?? []).allSatisfy {
+            $0.startSeconds >= block.startSeconds && $0.startSeconds <= $0.endSeconds && $0.endSeconds <= block.normalizedEnd
         }
     }
 
