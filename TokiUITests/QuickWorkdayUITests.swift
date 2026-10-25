@@ -43,6 +43,9 @@ final class QuickWorkdayUITests: XCTestCase {
         XCTAssertTrue(office.label.contains("Bürotag"), office.label)
         XCTAssertTrue(office.label.contains(Self.times(day)), office.label)
         XCTAssertFalse(app.staticTexts["quickCheck"].exists, "the ArbZG line only in the mode")
+        XCTAssertFalse(office.label.contains("Verstoß"), "no ArbZG check without the mode")
+        let hours = Self.isFriday(day) ? "5h 00m" : "8h 00m"
+        XCTAssertTrue(app.staticTexts["Wochenplan \(hours)"].exists, "the empty day previews the target")
         office.tap()
         app.buttons["Sichern"].tap()
         let row = app.buttons["day-\(Self.iso(day))"]
@@ -67,9 +70,19 @@ final class QuickWorkdayUITests: XCTestCase {
             XCTAssertEqual(check.label, "✓ 7:30 h · Pause reicht")
         }
 
-        app.buttons["preset-office"].tap()
+        // The standard schedule has no break: 8 h break § 4, and the button says so before booking.
+        let office = app.buttons["preset-office"]
+        XCTAssertEqual(office.label.contains("Verstoß"), !Self.isFriday(day), office.label)
+        XCTAssertEqual(app.buttons["presetBreakHint"].exists, !Self.isFriday(day))
+        office.tap()
         XCTAssertTrue(app.staticTexts["dayLegalWork"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["dayLegalWork"].label, Self.isFriday(day) ? "5:00" : "8:00")
+        let banner = app.staticTexts["presetBanner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 5))
+        if !Self.isFriday(day) {
+            XCTAssertTrue(waitFor { banner.label.contains("Verstoß") }, "no green tick for a violating preset: \(banner.label)")
+            XCTAssertFalse(app.buttons["markTravel"].exists, "a plain office day asks no travel question")
+        }
         let block = app.buttons["addBlock"]
         reveal(block, in: app)
         XCTAssertFalse(app.buttons["confirmEntry"].exists, "a tapped preset is no proposal")
@@ -78,6 +91,23 @@ final class QuickWorkdayUITests: XCTestCase {
         open(day, in: app)
         XCTAssertTrue(app.staticTexts["dayLegalWork"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["preset-office"].exists)
+    }
+
+    /// W4-B1/B2: Mon–Thu of the standard schedule has 8 h without a break. The preset says "Verstoß § 4"
+    /// before booking, links to the break settings, the banner is not green and no travel is asked.
+    func testViolatingPresetWarnsBeforeBooking() {
+        let day = Self.longWeekday
+        let app = launch(compliance: day)
+        open(day, in: app)
+        let office = app.buttons["preset-office"]
+        XCTAssertTrue(office.waitForExistence(timeout: 5))
+        XCTAssertTrue(office.label.contains("ohne Pause · Verstoß"), office.label)
+        XCTAssertTrue(app.buttons["presetBreakHint"].exists)
+        office.tap()
+        let banner = app.staticTexts["presetBanner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 5))
+        XCTAssertTrue(waitFor { banner.label.contains("Verstoß") }, banner.label)
+        XCTAssertFalse(app.buttons["markTravel"].exists, "a plain office day asks no travel question")
     }
 
     /// After a preset (artboard 8b): the banner undoes it, the chips move the last block's end.
@@ -90,7 +120,7 @@ final class QuickWorkdayUITests: XCTestCase {
         office.tap()
         let banner = app.staticTexts["presetBanner"]
         XCTAssertTrue(banner.waitForExistence(timeout: 5))
-        XCTAssertEqual(banner.label, "Bürotag eingetragen")
+        XCTAssertTrue(banner.label.hasPrefix("Bürotag eingetragen"), banner.label)
         let work = app.staticTexts["dayLegalWork"]
         let base = Self.isFriday(day) ? 5 : 8
         XCTAssertEqual(work.label, "\(base):00")
@@ -196,6 +226,14 @@ final class QuickWorkdayUITests: XCTestCase {
 
     // MARK: Steps
 
+    private func waitFor(_ condition: () -> Bool) -> Bool {
+        for _ in 0..<20 {
+            if condition() { return true }
+            usleep(250_000)
+        }
+        return condition()
+    }
+
     private func launch(compliance from: Date? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
@@ -235,6 +273,20 @@ final class QuickWorkdayUITests: XCTestCase {
         }
         day = calendar.date(byAdding: .day, value: 1, to: day)!
         while !(2...6).contains(calendar.component(.weekday, from: day)) { day = calendar.date(byAdding: .day, value: 1, to: day)! }
+        return day
+    }
+
+    /// The latest Monday–Thursday on or before today in this month, else the first one of the month.
+    static var longWeekday: Date {
+        let calendar = Calendar.current
+        let month = calendar.component(.month, from: Date())
+        var day = Date()
+        while calendar.component(.month, from: day) == month {
+            if (2...5).contains(calendar.component(.weekday, from: day)) { return day }
+            day = calendar.date(byAdding: .day, value: -1, to: day)!
+        }
+        day = calendar.date(byAdding: .day, value: 1, to: day)!
+        while !(2...5).contains(calendar.component(.weekday, from: day)) { day = calendar.date(byAdding: .day, value: 1, to: day)! }
         return day
     }
 

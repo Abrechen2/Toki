@@ -13,6 +13,11 @@ extension AppStore {
         Presets.apply(preset, to: day, settings: settings, homeZone: homeZone, now: now)
     }
 
+    /// The § 3 / § 4 violations the preset would have on `date` (documented days only).
+    func presetViolations(_ preset: WorkPreset, on date: LocalDate) -> Set<FindingCode> {
+        Presets.violations(of: preset, on: date, settings: settings, homeZone: homeZone, now: Date())
+    }
+
     /// Counts a use of a preset (ranks the quick buttons).
     func recordPresetUse(_ source: PresetSource, times: Int = 1, on date: LocalDate = .today()) {
         var new = settings

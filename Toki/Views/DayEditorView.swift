@@ -22,7 +22,7 @@ struct DayEditorView: View {
     @State var choosingRest = false
     @FocusState private var findingsFocus: FindingsField?
     /// ArbZG check of the day as it would be saved, recomputed (debounced) when the preview changes.
-    @State private var check = DayCheckResult()
+    @State var check = DayCheckResult()
     @State private var findingsLoaded = false
     /// The day as it was when the editor opened: decides which legacy sections a documented day shows,
     /// so a section does not vanish while its value is stepped to zero.
@@ -149,7 +149,11 @@ struct DayEditorView: View {
         let preview = previewRecord(record)
         return Section("Zusammenfassung Tag") {
             HStack {
-                StatTile(title: "Soll", value: HoursFormat.plain(store.target(preview)))
+                // An empty day counts no target yet; the schedule's target shows as a preview.
+                let target = store.target(preview)
+                StatTile(title: "Soll", value: HoursFormat.plain(target),
+                         caption: preview.entries.isEmpty && target == 0 && preview.targetSeconds > 0
+                            ? String(localized: "Wochenplan \(HoursFormat.plain(preview.targetSeconds))") : nil)
                 StatTile(hours: store.actualHours([preview]), title: "Ist")
                 StatTile(title: "Überstunden", value: HoursFormat.signed(store.overtime(preview)),
                          color: Theme.overtimeColor(store.overtime(preview)))

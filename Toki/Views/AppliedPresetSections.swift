@@ -10,27 +10,31 @@ struct AppliedPreset {
     var result: DayRecord
 }
 
-/// Green line after a quick entry: "Bürotag eingetragen" with "Rückgängig" (artboard 8b).
+/// Green line after a quick entry: "Bürotag eingetragen" with "Rückgängig" (artboard 8b). When the
+/// day breaks the ArbZG it is orange and names the violation ("· Verstoß § 4") instead of a tick.
 struct AppliedPresetBanner: View {
     let title: String
+    /// "Verstoß § 4" or nil.
+    var violation: String? = nil
     let undo: () -> Void
 
     var body: some View {
+        let color = violation == nil ? Theme.positiveText : Theme.warningText
         Section {
             HStack(spacing: 10) {
-                Text("✓").font(.subheadline.bold()).foregroundStyle(Theme.positiveText).accessibilityHidden(true)
-                Text("\(title) eingetragen")
+                Text(violation == nil ? "✓" : "!").font(.subheadline.bold()).foregroundStyle(color).accessibilityHidden(true)
+                Text(violation.map { String(localized: "\(title) eingetragen · \($0)") } ?? String(localized: "\(title) eingetragen"))
                     .font(.subheadline)
-                    .foregroundStyle(Theme.positiveText)
+                    .foregroundStyle(color)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("presetBanner")
                 Button("Rückgängig", action: undo)
                     .font(.subheadline)
                     .buttonStyle(.borderless)
-                    .tint(Theme.positiveText)
+                    .tint(color)
                     .accessibilityIdentifier("presetUndo")
             }
-            .listRowBackground(Theme.positiveBackground)
+            .listRowBackground(violation == nil ? Theme.positiveBackground : Theme.weekend.opacity(0.22))
         }
     }
 }

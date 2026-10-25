@@ -17,8 +17,9 @@ struct DaySelectionBar: View {
         let lastDay = dates.first.flatMap { Presets.lastWorkday(before: $0, days: store.days) }
         let allDocumented = !dates.isEmpty && dates.allSatisfy { settings.compliance?.documents($0) == true }
         // Travel or foreign zones only where every selected day is documented, as on the empty day.
-        let lastPreset = lastDay.flatMap { day in store.days[day].flatMap { Presets.preset(from: $0, name: "", homeZone: store.homeZone) } }
-            .flatMap { allDocumented || !$0.needsDocumentation ? $0 : nil }
+        let lastPreset = settings.presets.lastDayEnabled ? lastDay.flatMap { day in
+            store.days[day].flatMap { Presets.preset(from: $0, name: "", homeZone: store.homeZone) }
+        }.flatMap { allDocumented || !$0.needsDocumentation ? $0 : nil } : nil
         let own = settings.presets.own.filter { allDocumented || !$0.needsDocumentation }
         let clock = settings.compliance?.isOn == true
         VStack(alignment: .leading, spacing: 10) {
@@ -37,30 +38,38 @@ struct DaySelectionBar: View {
             .buttonStyle(.borderedProminent)
             .disabled(offices.isEmpty)
             .accessibilityIdentifier("bookOffice")
-            HStack(spacing: 8) {
-                if settings.presets.lastDayEnabled {
-                    Button {
-                        guard let lastDay, let lastPreset else { return }
-                        finish(store.fill(dates, source: .lastDay(lastDay)) { _ in lastPreset })
-                    } label: {
-                        Text(lastDay.map { PresetText.title(.lastDay($0), preset: WorkPreset(name: "", blocks: [])) }
-                             ?? String(localized: "Wie letzter Arbeitstag"))
-                            .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, minHeight: 30)
+            // Only what can be booked: no empty, nearly invisible disabled pills.
+            if lastPreset != nil || !own.isEmpty {
+                HStack(spacing: 8) {
+                    if let lastDay, let lastPreset {
+                        Button {
+                            finish(store.fill(dates, source: .lastDay(lastDay)) { _ in lastPreset })
+                        } label: {
+                            Text(PresetText.title(.lastDay(lastDay), preset: lastPreset))
+                                .lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, minHeight: 30)
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("bookLastDay")
                     }
-                    .buttonStyle(.bordered)
-                    .disabled(lastPreset == nil)
-                    .accessibilityIdentifier("bookLastDay")
-                }
-                Menu {
-                    ForEach(own) { preset in
-                        Button(preset.name) { finish(store.fill(dates, source: .own(preset.id)) { _ in preset }) }
+                    if !own.isEmpty {
+                        Menu {
+                            ForEach(own) { preset in
+                                Button(preset.name) { finish(store.fill(dates, source: .own(preset.id)) { _ in preset }) }
+                            }
+                        } label: {
+                            Text("Andere Vorlage …").lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, minHeight: 30)
+                        }
+                        .buttonStyle(.bordered)
+                        .accessibilityIdentifier("bookOtherPreset")
                     }
-                } label: {
-                    Text("Andere Vorlage …").lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, minHeight: 30)
                 }
-                .buttonStyle(.bordered)
-                .disabled(own.isEmpty)
-                .accessibilityIdentifier("bookOtherPreset")
+            }
+            if breakViolations > 0 {
+                Label(breakViolations == 1 ? String(localized: "1 Tag würde gegen § 4 verstoßen (Pause fehlt)")
+                      : String(localized: "\(breakViolations) Tage würden gegen § 4 verstoßen (Pause fehlt)"),
+                      systemImage: "exclamationmark.triangle")
+                    .font(.caption).foregroundStyle(Theme.warningText)
+                    .accessibilityIdentifier("selectionBreakNotice")
             }
             Text(footer).font(.caption).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
             if dates.contains(where: { settings.handedInStatement(covering: $0, homeZone: store.homeZone) != nil }) {
@@ -76,6 +85,15 @@ struct DaySelectionBar: View {
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20))
         .padding(.horizontal, 12)
         .padding(.bottom, 4)
+    }
+
+    /// Selected days whose office day would break § 4 (no or too short a break) — said before booking.
+    private var breakViolations: Int {
+        dates.filter { date in
+            guard let office = Presets.office(for: date, settings: store.settings) else { return false }
+            let codes = store.presetViolations(office, on: date)
+            return codes.contains(.breakTotal) || codes.contains(.continuousWork)
+        }.count
     }
 
     /// "Als Bürotag eintragen · je 8:15" when every day gets the same hours.

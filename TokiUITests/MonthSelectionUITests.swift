@@ -20,6 +20,12 @@ final class MonthSelectionUITests: XCTestCase {
         XCTAssertTrue(count.waitForExistence(timeout: 5))
         let selected = Int(count.label.split(separator: " ").first ?? "") ?? 0
         XCTAssertGreaterThan(selected, 10, count.label)
+        XCTAssertTrue(app.descendants(matching: .any)["selectionBreakNotice"].exists,
+                      "the standard schedule has no break: § 4 is named before booking")
+        // The selection stays while paging months.
+        app.buttons["Nächster Monat"].tap()
+        XCTAssertEqual(app.staticTexts["selectionCount"].label, count.label)
+        app.buttons["Vorheriger Monat"].tap()
         let book = app.buttons["bookOffice"]
         XCTAssertTrue(book.label.hasPrefix("Als Bürotag eintragen"), book.label)
         let late = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'gelten als nachgetragen'")).firstMatch

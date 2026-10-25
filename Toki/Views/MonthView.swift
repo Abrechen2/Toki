@@ -112,8 +112,13 @@ struct MonthView: View {
                     MonthTitle(text: DateText.monthYear(month), badge: store.settings.compliance?.isOn == true)
                 }
                 if selecting {
-                    ToolbarItem(placement: .topBarLeading) {
+                    // The selection is kept across months, so a gap over a month end is one booking.
+                    ToolbarItemGroup(placement: .topBarLeading) {
                         Button("Fertig") { endSelection() }.accessibilityIdentifier("endSelection")
+                        Button { month = month.addingMonths(-1) } label: { Image(systemName: "chevron.left") }
+                            .accessibilityLabel("Vorheriger Monat")
+                        Button { month = month.addingMonths(1) } label: { Image(systemName: "chevron.right") }
+                            .accessibilityLabel("Nächster Monat")
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Alle leeren") { selectAllEmpty() }.accessibilityIdentifier("selectAllEmpty")
@@ -161,9 +166,10 @@ struct MonthView: View {
             && Presets.holidayName(on: day.date, settings: store.settings) == nil
     }
 
-    /// "Alle leeren": every selectable day of the month, i.e. the empty ones up to yesterday.
+    /// "Alle leeren": adds every selectable day of the month (the empty ones up to yesterday); days
+    /// ticked in other months stay.
     private func selectAllEmpty() {
-        selected = Set(store.days(in: month).filter(isSelectable).map(\.date))
+        selected.formUnion(store.days(in: month).filter(isSelectable).map(\.date))
     }
 
     private func endSelection() {

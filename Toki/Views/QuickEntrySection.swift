@@ -22,15 +22,27 @@ struct QuickEntrySection: View {
 
     var body: some View {
         let suggestions = store.presetSuggestions(for: date)
+        let violations = Dictionary(uniqueKeysWithValues: suggestions.map {
+            ($0.source, documented ? store.presetViolations($0.preset, on: date) : [])
+        })
         if !suggestions.isEmpty {
             Section {
                 VStack(spacing: 8) {
                     ForEach(suggestions, id: \.source) { suggestion in
-                        presetButton(suggestion)
+                        presetButton(suggestion, violations: violations[suggestion.source] ?? [])
                     }
                 }
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
+                // A preset that would break § 4 points to where the break is set; no break is invented.
+                if violations.values.contains(where: { $0.contains(.breakTotal) || $0.contains(.continuousWork) }) {
+                    NavigationLink { SettingsView() } label: {
+                        Label("Pause im Wochenplan oder automatische Pause einstellen", systemImage: "cup.and.saucer")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.warningText)
+                    }
+                    .accessibilityIdentifier("presetBreakHint")
+                }
             } header: {
                 Text("Schnell eintragen")
             }
@@ -42,7 +54,7 @@ struct QuickEntrySection: View {
 
     // MARK: Presets
 
-    private func presetButton(_ suggestion: PresetSuggestion) -> some View {
+    private func presetButton(_ suggestion: PresetSuggestion, violations: Set<FindingCode>) -> some View {
         let preset = suggestion.preset
         let isDefault = suggestion.source == .office
         let title = PresetText.title(suggestion.source, preset: preset)
@@ -56,9 +68,12 @@ struct QuickEntrySection: View {
                     .frame(width: 26)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).font(.body.weight(.semibold)).foregroundStyle(.primary)
-                    Text(PresetText.detail(preset, entries: entries, clock: documented, ownHint: isOwn))
+                    let detail = PresetText.detail(preset, entries: entries, clock: documented, ownHint: isOwn)
+                    let violation = PresetText.violation(violations)
+                    Text(violation.map { "\(detail) · \($0)" } ?? detail)
                         .font(.footnote.monospacedDigit())
-                        .foregroundStyle(isDefault ? Theme.accent.opacity(0.85) : Theme.secondaryText)
+                        .foregroundStyle(violation != nil ? Theme.warningText
+                                         : (isDefault ? Theme.accent.opacity(0.85) : Theme.secondaryText))
                         .lineLimit(2)
                 }
                 Spacer(minLength: 4)

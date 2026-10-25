@@ -71,6 +71,16 @@
         }
       }
     },
+    "%@ eingetragen · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ entered · %2$@"
+          }
+        }
+      }
+    },
     "%@ getrennt": {
       "localizations": {
         "en": {
@@ -241,6 +251,16 @@
         }
       }
     },
+    "%lld Tage würden gegen § 4 verstoßen (Pause fehlt)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days would violate § 4 (break missing)"
+          }
+        }
+      }
+    },
     "%lld Urlaubstage eingetragen": {
       "localizations": {
         "en": {
@@ -347,6 +367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 day entered"
+          }
+        }
+      }
+    },
+    "1 Tag würde gegen § 4 verstoßen (Pause fehlt)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day would violate § 4 (break missing)"
           }
         }
       }
@@ -741,6 +771,16 @@
         }
       }
     },
+    "Pause im Wochenplan oder automatische Pause einstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a break in the weekly schedule or the automatic break"
+          }
+        }
+      }
+    },
     "Pause zu kurz – mindestens %lld min (§ 4)": {
       "localizations": {
         "en": {
@@ -767,6 +807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Undo"
+          }
+        }
+      }
+    },
+    "Verstoß %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Violation %@"
           }
         }
       }
@@ -837,6 +887,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Like the last workday"
+          }
+        }
+      }
+    },
+    "Wochenplan %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schedule %@"
           }
         }
       }

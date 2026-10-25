@@ -36,7 +36,8 @@ extension DayEditorView {
     /// "Bürotag eingetragen · Rückgängig" while the booked preset is still in the day.
     @ViewBuilder func appliedBanner(_ record: DayRecord) -> some View {
         if let applied = current(record) {
-            AppliedPresetBanner(title: applied.title) {
+            let codes = Set(check.findings.filter { $0.severity == .violation }.map(\.code)).intersection(PresetText.statutory)
+            AppliedPresetBanner(title: applied.title, violation: PresetText.violation(codes)) {
                 self.applied = nil
                 self.record = applied.before
             }
@@ -53,12 +54,18 @@ extension DayEditorView {
         }
     }
 
-    /// Place and zone of a documented day; "Kein Eintrag · −8:15" while a counted workday is empty.
+    /// Place and zone of a documented day; "Kein Eintrag · −8:15" while a counted workday is empty;
+    /// the name of a public holiday first, in both modes.
     func subtitle(_ record: DayRecord) -> String? {
         let preview = previewRecord(record)
+        let holiday = Presets.holidayName(on: date, settings: store.settings)
+        let rest: String?
         if preview.entries.isEmpty, let debit = store.missingDebit(preview) {
-            return String(localized: "Kein Eintrag · \(Hours.signed(debit, clock: true))")
+            rest = String(localized: "Kein Eintrag · \(Hours.signed(debit, clock: true))")
+        } else {
+            rest = documented ? StatementTimes.placeLine(of: preview, homeZone: store.homeZone) : nil
         }
-        return documented ? StatementTimes.placeLine(of: preview, homeZone: store.homeZone) : nil
+        let parts = [holiday, rest].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }

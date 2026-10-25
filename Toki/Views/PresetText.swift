@@ -50,6 +50,18 @@ enum PresetText {
         return parts.joined(separator: " · ")
     }
 
+    /// "Verstoß § 4" (or "§ 3, § 4") for the statutory violations a preset would have; nil without.
+    static func violation(_ codes: Set<FindingCode>) -> String? {
+        var sections: [String] = []
+        if codes.contains(.maxDaily) { sections.append("§\u{00A0}3") }
+        if codes.contains(.breakTotal) || codes.contains(.continuousWork) { sections.append("§\u{00A0}4") }
+        guard !sections.isEmpty else { return nil }
+        return String(localized: "Verstoß \(sections.joined(separator: ", "))")
+    }
+
+    /// The statutory codes of a check that a quick entry can cause.
+    static let statutory: Set<FindingCode> = [.maxDaily, .breakTotal, .continuousWork]
+
     /// Accessibility identifier of a preset button.
     static func identifier(_ source: PresetSource, preset: WorkPreset) -> String {
         switch source {
