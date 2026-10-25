@@ -11,6 +11,9 @@ struct MonthView: View {
     @State private var month = LocalDate.today().firstOfMonth
     @State private var selection: DaySelection?
     @State private var showQuickVacation = false
+    /// Selection mode: empty days are ticked and booked together (artboard 8c).
+    @State private var selecting = false
+    @State private var selected: Set<LocalDate> = []
     /// ArbZG findings per month with the store revision they were computed for; a month is
     /// checked again only after a saved change, and off the main actor.
     @State private var findingsCache: [LocalDate: (revision: Int, findings: [LocalDate: [Finding]])] = [:]
@@ -22,13 +25,28 @@ struct MonthView: View {
             ScrollViewReader { proxy in
                 List {
                     ForEach(store.days(in: month)) { day in
-                        Button { selection = DaySelection(date: day.date) } label: {
-                            DayRow(day: day, findings: findings[day.date] ?? [])
+                        let selectable = isSelectable(day)
+                        Button {
+                            if !selecting {
+                                selection = DaySelection(date: day.date)
+                            } else if selected.contains(day.date) {
+                                selected.remove(day.date)
+                            } else {
+                                selected.insert(day.date)
+                            }
+                        } label: {
+                            HStack(spacing: 10) {
+                                if selecting { SelectionMark(selectable: selectable, selected: selected.contains(day.date)) }
+                                DayRow(day: day, findings: findings[day.date] ?? [])
+                            }
                         }
                         .buttonStyle(.plain)
+                        .disabled(selecting && !selectable)
+                        .opacity(selecting && !selectable ? 0.55 : 1)
                         .accessibilityIdentifier("day-\(day.date.iso)")
+                        .accessibilityAddTraits(selected.contains(day.date) ? .isSelected : [])
                         .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                            if day.entries.isEmpty {
+                            if !selecting && day.entries.isEmpty {
                                 Button { store.addStandardWorkday(day.date) } label: {
                                     Label("Arbeit", systemImage: "clock.fill")
                                 }
@@ -36,7 +54,9 @@ struct MonthView: View {
                             }
                         }
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            if day.entries.isEmpty {
+                            if selecting {
+                                EmptyView()
+                            } else if day.entries.isEmpty {
                                 Button { store.addDayType(.vacation, on: day.date) } label: {
                                     Label("Urlaub", systemImage: "beach.umbrella")
                                 }
@@ -50,7 +70,8 @@ struct MonthView: View {
                             }
                         }
                         .id(day.date.iso)
-                        .listRowBackground(day.date == .today() ? Theme.accent.opacity(0.15) : Theme.card)
+                        .listRowBackground(selected.contains(day.date) ? Theme.selectedFill
+                                           : (day.date == .today() ? Theme.accent.opacity(0.15) : Theme.card))
                     }
                 }
                 .listStyle(.plain)
@@ -58,9 +79,29 @@ struct MonthView: View {
             }
             // Documentation mode only: stamping card above the list; nothing otherwise.
             .safeAreaInset(edge: .top) {
-                if store.settings.compliance?.documents(.today()) == true { StampCard() }
+                if selecting {
+                    Text("Leere Tage antippen, dann einmal eintragen.")
+                        .font(.footnote).foregroundStyle(Theme.secondaryText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16).padding(.vertical, 6)
+                        .background(.bar)
+                } else if store.settings.compliance?.documents(.today()) == true {
+                    StampCard()
+                }
             }
-            .safeAreaInset(edge: .bottom) { MonthSummaryCard(month: month) }
+            .safeAreaInset(edge: .bottom) {
+                if selecting {
+                    DaySelectionBar(dates: selected.sorted()) { count in
+                        if count > 0 {
+                            store.showToast(count == 1 ? String(localized: "1 Tag eingetragen")
+                                            : String(localized: "\(count) Tage eingetragen"))
+                        }
+                        endSelection()
+                    }
+                } else {
+                    MonthSummaryCard(month: month)
+                }
+            }
             .task(id: FindingsKey(month: month, revision: store.revision)) { await refreshFindings() }
             .navigationTitle(DateText.monthYear(month))
             .navigationBarTitleDisplayMode(.inline)
@@ -70,30 +111,66 @@ struct MonthView: View {
                 ToolbarItem(placement: .principal) {
                     MonthTitle(text: DateText.monthYear(month), badge: store.settings.compliance?.isOn == true)
                 }
-                ToolbarItemGroup(placement: .topBarLeading) {
-                    Button { month = month.addingMonths(-1) } label: { Image(systemName: "chevron.left") }
-                        .accessibilityLabel("Vorheriger Monat")
-                    Button { month = month.addingMonths(1) } label: { Image(systemName: "chevron.right") }
-                        .accessibilityLabel("Nächster Monat")
-                }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button("Heute") { month = LocalDate.today().firstOfMonth }
-                    Menu {
-                        Button { selection = DaySelection(date: .today()) } label: {
-                            Label("Eintrag für heute", systemImage: "clock")
-                        }
-                        Button { showQuickVacation = true } label: {
-                            Label("Urlaub eintragen", systemImage: "beach.umbrella")
-                        }
-                    } label: {
-                        Image(systemName: "plus")
+                if selecting {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Fertig") { endSelection() }.accessibilityIdentifier("endSelection")
                     }
-                    .accessibilityLabel("Hinzufügen")
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Alle leeren") { selectAllEmpty() }.accessibilityIdentifier("selectAllEmpty")
+                    }
+                } else {
+                    navigationButtons
                 }
             }
             .sheet(item: $selection) { DayEditorView(date: $0.date) }
             .sheet(isPresented: $showQuickVacation) { QuickVacationView(start: month == LocalDate.today().firstOfMonth ? .today() : month) }
         }
+    }
+
+    @ToolbarContentBuilder private var navigationButtons: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarLeading) {
+            Button { month = month.addingMonths(-1) } label: { Image(systemName: "chevron.left") }
+                .accessibilityLabel("Vorheriger Monat")
+            Button { month = month.addingMonths(1) } label: { Image(systemName: "chevron.right") }
+                .accessibilityLabel("Nächster Monat")
+        }
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button("Heute") { month = LocalDate.today().firstOfMonth }
+            Menu {
+                Button { selection = DaySelection(date: .today()) } label: {
+                    Label("Eintrag für heute", systemImage: "clock")
+                }
+                Button { showQuickVacation = true } label: {
+                    Label("Urlaub eintragen", systemImage: "beach.umbrella")
+                }
+                Button { selecting = true } label: {
+                    Label("Auswählen", systemImage: "checklist")
+                }
+                .accessibilityIdentifier("startSelection")
+            } label: {
+                Image(systemName: "plus")
+            }
+            .accessibilityLabel("Hinzufügen")
+        }
+    }
+
+    /// Only empty days with a target can be booked together: the schedule's target, and on days the
+    /// mode governs the counted one (a holiday has none).
+    private func isSelectable(_ day: DayRecord) -> Bool {
+        guard day.entries.isEmpty, day.targetSeconds > 0 else { return false }
+        return store.settings.compliance?.governsAccount(day.date) != true || store.target(day) > 0
+    }
+
+    /// "Alle leeren": every selectable day of the month up to today (all of them in a future month).
+    private func selectAllEmpty() {
+        let empty = store.days(in: month).filter(isSelectable).map(\.date)
+        let past = empty.filter { $0 <= .today() }
+        selected = Set(past.isEmpty ? empty : past)
+    }
+
+    private func endSelection() {
+        selecting = false
+        selected = []
     }
 
     private func refreshFindings() async {
@@ -111,6 +188,25 @@ struct MonthView: View {
         // Results of other revisions are stale; keep only this one.
         findingsCache = findingsCache.filter { $0.value.revision == revision }
         findingsCache[month] = (revision, found)
+    }
+}
+
+/// Circle in front of a row in the selection mode: filled when chosen, empty when selectable.
+private struct SelectionMark: View {
+    let selectable: Bool
+    let selected: Bool
+
+    var body: some View {
+        ZStack {
+            if selected {
+                Circle().fill(Theme.accent)
+                Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.white)
+            } else if selectable {
+                Circle().stroke(Color(white: 0.28), lineWidth: 2)
+            }
+        }
+        .frame(width: 22, height: 22)
+        .accessibilityHidden(true)
     }
 }
 

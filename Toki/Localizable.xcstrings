@@ -201,6 +201,26 @@
         }
       }
     },
+    "%lld Tage ausgewählt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days selected"
+          }
+        }
+      }
+    },
+    "%lld Tage eingetragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days entered"
+          }
+        }
+      }
+    },
     "%lld Tage eintragen": {
       "localizations": {
         "en": {
@@ -291,6 +311,26 @@
         }
       }
     },
+    "1 Tag ausgewählt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day selected"
+          }
+        }
+      }
+    },
+    "1 Tag eingetragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day entered"
+          }
+        }
+      }
+    },
     "10 h · Pausen 30/45 min · 11 h Ruhe · 15 freie Sonntage": {
       "localizations": {
         "en": {
@@ -311,12 +351,62 @@
         }
       }
     },
+    "Alle leeren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All empty"
+          }
+        }
+      }
+    },
+    "Als Bürotag eintragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter as office day"
+          }
+        }
+      }
+    },
+    "Als Bürotag eintragen · je %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter as office day · %@ each"
+          }
+        }
+      }
+    },
     "Andere Tagesart: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Other day type: %@"
+          }
+        }
+      }
+    },
+    "Andere Vorlage …": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other preset …"
+          }
+        }
+      }
+    },
+    "Auswählen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select"
           }
         }
       }
@@ -381,12 +471,52 @@
         }
       }
     },
+    "Fertig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
     "Kein Eintrag · %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No entry · %@"
+          }
+        }
+      }
+    },
+    "Leere Tage antippen, dann einmal eintragen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap empty days, then enter them at once."
+          }
+        }
+      }
+    },
+    "Nur leere Tage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty days only."
+          }
+        }
+      }
+    },
+    "Nur leere Tage. Die Tage gelten als nachgetragen (heute, %@).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty days only. They count as entered late (today, %@)."
           }
         }
       }
@@ -437,6 +567,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Like %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Wie letzter Arbeitstag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Like the last workday"
           }
         }
       }
