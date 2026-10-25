@@ -61,9 +61,7 @@ final class MonthCloseUITests: XCTestCase {
         let notice = app.staticTexts["sentMonthNotice"]
         XCTAssertTrue(notice.waitForExistence(timeout: 5), "notice about the sent month")
         XCTAssertTrue(notice.label.contains("am \(Self.dayMonth(Date())) gesendet"), notice.label)
-        let vacation = app.buttons["quick-vacation"]
-        XCTAssertTrue(vacation.waitForExistence(timeout: 5))
-        vacation.tap()
+        XCTAssertTrue(app.chooseDayType("vacation"), "vacation under „Andere Tagesart“")
         XCTAssertFalse(app.buttons["Sichern"].waitForExistence(timeout: 2), "quick booking closes the editor")
 
         app.tabBars.buttons["Export"].tap()

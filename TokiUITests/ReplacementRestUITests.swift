@@ -27,9 +27,7 @@ final class ReplacementRestUITests: XCTestCase {
 
         // Friday: the rest day for it.
         open(day: friday, in: app)
-        let quick = app.buttons["quickReplacementRest"]
-        XCTAssertTrue(quick.waitForExistence(timeout: 5))
-        quick.tap()
+        XCTAssertTrue(app.chooseDayType("replacementRest"))
         let obligation = app.buttons["obligation-\(Self.iso(sunday))"]
         XCTAssertTrue(obligation.waitForExistence(timeout: 5))
         XCTAssertTrue(obligation.label.contains(Self.dayMonth(due)),
@@ -51,9 +49,7 @@ final class ReplacementRestUITests: XCTestCase {
 
         // The obligation is fulfilled: another day finds none open.
         open(day: thursday, in: app)
-        let again = app.buttons["quickReplacementRest"]
-        XCTAssertTrue(again.waitForExistence(timeout: 5))
-        again.tap()
+        XCTAssertTrue(app.chooseDayType("replacementRest"))
         XCTAssertTrue(app.staticTexts["noOpenObligations"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["obligation-\(Self.iso(sunday))"].exists)
     }

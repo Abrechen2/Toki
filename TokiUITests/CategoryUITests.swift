@@ -29,6 +29,7 @@ final class CategoryUITests: XCTestCase {
         app.buttons["entryCategory"].tap()
         app.buttons["Schweiz"].tap()
         app.buttons["quickWorkday"].tap()
+        app.buttons["Sichern"].tap()
 
         // 3. Labelled, counted apart, overtime account untouched.
         XCTAssertTrue(app.staticTexts["Schweiz"].waitForExistence(timeout: 5))

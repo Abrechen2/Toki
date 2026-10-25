@@ -20,6 +20,7 @@ final class OnboardingUITests: XCTestCase {
         formatter.dateFormat = "yyyy-MM-dd"
         app.buttons["day-\(formatter.string(from: Date()))"].tap()
         app.buttons["quickWorkday"].tap()
+        app.buttons["Sichern"].tap()
         XCTAssertTrue(app.staticTexts["08:00–16:30"].waitForExistence(timeout: 5),
                       "default 8 h from 08:00 with the legal 30 min break")
     }

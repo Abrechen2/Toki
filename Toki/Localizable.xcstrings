@@ -121,6 +121,16 @@
         }
       }
     },
+    "%@ – über 10 h (§ 3)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ – over 10 h (§ 3)"
+          }
+        }
+      }
+    },
     "%@ →": {
       "localizations": {
         "en": {
@@ -287,6 +297,96 @@
           "stringUnit": {
             "state": "translated",
             "value": "30"
+          }
+        }
+      }
+    },
+    "Andere Tagesart: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other day type: %@"
+          }
+        }
+      }
+    },
+    "Bürotag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Office day"
+          }
+        }
+      }
+    },
+    "Ein Tipp trägt den Tag ein. Weicht er ab, danach anpassen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One tap enters the day. If it differs, adjust it afterwards."
+          }
+        }
+      }
+    },
+    "Ein Tipp trägt den Tag ein. Weicht er ab, danach im Block anpassen. Nach dem Folgetag eingetragen = „nachgetragen“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One tap enters the day. If it differs, adjust the block afterwards. Entered after the next day = “entered late”."
+          }
+        }
+      }
+    },
+    "Kein Eintrag · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No entry · %@"
+          }
+        }
+      }
+    },
+    "Oder Zeiten eingeben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or enter times"
+          }
+        }
+      }
+    },
+    "Pause zu kurz – mindestens %lld min (§ 4)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break too short – at least %lld min (§ 4)"
+          }
+        }
+      }
+    },
+    "Reise %@–%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel %1$@–%2$@"
+          }
+        }
+      }
+    },
+    "Wie %@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Like %1$@ %2$@"
           }
         }
       }
@@ -487,16 +587,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Workday"
-          }
-        }
-      }
-    },
-    "Arbeitstag eintragen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Book workday"
           }
         }
       }
@@ -1197,6 +1287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Free Sundays %@"
+          }
+        }
+      }
+    },
+    "eigene Vorlage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "own preset"
           }
         }
       }
@@ -2107,6 +2207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "ohne Pause": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no break"
           }
         }
       }
@@ -6047,6 +6157,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ · overdue since %2$@"
+          }
+        }
+      }
+    },
+    "✓ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓ %@"
+          }
+        }
+      }
+    },
+    "✓ %@ · Pause reicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓ %@ · break is enough"
           }
         }
       }

@@ -55,9 +55,7 @@ final class DesignShotsUITests: XCTestCase {
             app.buttons["Nächster Monat"].tap()
         }
         open(app.buttons["day-\(Self.iso(tomorrow))"])
-        let rest = app.buttons["quickReplacementRest"]
-        guard reveal(rest) else { return XCTFail("rest button") }
-        rest.tap()
+        guard app.chooseDayType("replacementRest") else { return XCTFail("rest day type") }
         sleep(1)
         shot("5-rest-day")
         app.swipeUp()

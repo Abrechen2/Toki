@@ -14,10 +14,8 @@ struct DayEditorView: View {
     @State private var correctionDays = 0.0
     @State private var correctionNote = ""
     @State private var creditNote = ""
-    @State private var quickStart = 8 * 3600 + 1800
-    @State private var quickEnd = 16 * 3600 + 1800
-    @State private var quickBreak = 0
-    @State private var quickEntry = TimeEntry(kind: .work)
+    /// The preset (or typed times) booked from the quick section; counted as used on save.
+    @State private var applied: AppliedPreset?
     @State private var addingBreak = false
     @State private var splittingTravel = false
     @State private var choosingRest = false
@@ -35,25 +33,27 @@ struct DayEditorView: View {
                 if let record {
                     sentMonthNotice
                     if documented {
+                        // The empty day shows quick entry instead of the summary and the checks.
                         if record.entries.isEmpty {
-                            DocumentedQuickSection(date: date, finish: { dismiss() }, chooseRest: { choosingRest = true })
+                            quickEntry
+                        } else {
+                            DocumentedSummarySection(record: previewRecord(record))
+                                .task(id: previewRecord(record)) { await refreshFindings() }
+                            findingsCard(record)
                         }
-                        DocumentedSummarySection(record: previewRecord(record))
-                            .task(id: previewRecord(record)) { await refreshFindings() }
-                        findingsCard(record)
                         TimelineSection(record: recordBinding(record), edit: { editing = EntryEditing(entry: $0, isNew: false) },
                                         addBlock: { editing = EntryEditing(entry: newBlock(record), isNew: true) },
                                         addBreak: { addingBreak = true },
                                         addDayType: { editing = EntryEditing(entry: TimeEntry(kind: $0), isNew: true) },
                                         asksForTravel: check.findings.contains { $0.code == .travelQuestion },
                                         restAfter: check.restAfter)
-                        if !check.findings.contains(where: { $0.code == .travelQuestion }) {
+                        if !record.entries.isEmpty && !check.findings.contains(where: { $0.code == .travelQuestion }) {
                             DayChecklistSection(passed: check.passed, hints: check.findings.filter { $0.severity == .hint },
                                                 legalWorkSeconds: store.legalWork(previewRecord(record)))
                         }
                     } else {
                         if record.entries.isEmpty {
-                            quickSection
+                            quickEntry
                         }
                         summary(record)
                         entriesSection(record)
@@ -65,8 +65,7 @@ struct DayEditorView: View {
                     if !documented || opened?.adjustmentSeconds ?? 0 != 0 { targetSection }
                 }
             }
-            .compactTitle(DateText.title(date),
-                          subtitle: documented ? record.flatMap { StatementTimes.placeLine(of: previewRecord($0), homeZone: store.homeZone) } : nil)
+            .compactTitle(DateText.title(date), subtitle: record.flatMap(subtitle))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -103,57 +102,30 @@ struct DayEditorView: View {
         }
     }
 
-    /// Times are prefilled from the schedule; one tap books the day and closes the sheet.
-    private var quickSection: some View {
-        var work = TimeEntry.work(start: quickStart, end: quickEnd, breakSeconds: quickBreak)
-        if let category = store.category(quickEntry.categoryID) { work.assign(category) }
-        return Section {
-            DatePicker("Beginn", selection: TimeOfDay.binding($quickStart, on: date), displayedComponents: .hourAndMinute)
-            DatePicker("Ende", selection: TimeOfDay.binding($quickEnd, on: date), displayedComponents: .hourAndMinute)
-            Picker("Pause", selection: $quickBreak) {
-                ForEach(Set([0, 15, 30, 45, 60, 90, quickBreak / 60]).sorted(), id: \.self) { minutes in
-                    Text(minutes == 0 ? String(localized: "keine") : HoursFormat.plain(minutes * 60)).tag(minutes * 60)
-                }
-            }
-            .accessibilityIdentifier("quickBreak")
-            if !store.settings.categories.isEmpty {
-                CategoryPicker(entry: $quickEntry)
-            }
-            Button {
-                store.addWorkday(date, entry: work)
-                dismiss()
-            } label: {
-                HStack {
-                    Image(systemName: "clock.fill")
-                    Text("Arbeitstag eintragen").font(.headline)
-                    Spacer()
-                    Text(HoursFormat.plain(work.durationSeconds)).font(.headline.monospacedDigit())
-                }
-                .padding(.vertical, 6)
-                .foregroundStyle(.white)
-            }
-            .listRowBackground(Theme.positive.opacity(0.85))
-            .accessibilityIdentifier("quickWorkday")
-            HStack(spacing: 8) {
-                ForEach([EntryKind.vacation, .sick, .publicHoliday], id: \.self) { kind in
-                    Button {
-                        store.addDayType(kind, on: date)
-                        dismiss()
-                    } label: {
-                        VStack(spacing: 4) {
-                            Image(systemName: kind.symbol)
-                            Text(kind.localizedName).lineLimit(1).minimumScaleFactor(0.7)
-                        }
-                        .font(.caption)
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityIdentifier("quick-\(kind.rawValue)")
-                }
-            }
-        } header: {
-            Text("Schnell eintragen")
+    /// Presets, typed times and the other day types of an empty day. A preset fills the open day
+    /// (Sichern stores it); a day type is booked at once and closes the sheet, as before.
+    private var quickEntry: some View {
+        QuickEntrySection(date: date, documented: documented, apply: applyPreset,
+                          bookDayType: { kind in
+                              store.addDayType(kind, on: date)
+                              dismiss()
+                          },
+                          chooseRest: { choosingRest = true })
+    }
+
+    private func applyPreset(_ preset: WorkPreset, source: PresetSource?, title: String) {
+        guard let current = record else { return }
+        applied = AppliedPreset(source: source, title: title, before: current)
+        record = store.applying(preset, to: current)
+    }
+
+    /// Place and zone of a documented day; "Kein Eintrag · −8:15" while a counted workday is empty.
+    private func subtitle(_ record: DayRecord) -> String? {
+        let preview = previewRecord(record)
+        if preview.entries.isEmpty, let debit = store.missingDebit(preview) {
+            return String(localized: "Kein Eintrag · \(Hours.signed(debit, clock: true))")
         }
+        return documented ? StatementTimes.placeLine(of: preview, homeZone: store.homeZone) : nil
     }
 
     /// Not blocking: the employer already has this month, so a change becomes a correction.
@@ -378,18 +350,22 @@ struct DayEditorView: View {
         correctionDays = day.vacationCorrection?.days ?? 0
         correctionNote = day.vacationCorrection?.note ?? ""
         creditNote = day.credit?.note ?? ""
-        let template = store.settings.schedule(on: date).workEntry(for: date)
-        quickStart = template.startSeconds ?? quickStart
-        quickEnd = template.endSeconds ?? quickEnd
-        quickBreak = template.breakSeconds
     }
 
     private func save() {
         guard let record else { return }
         store.save(previewRecord(record))
+        if let source = applied?.source { store.recordPresetUse(source) }
         store.showToast(String(localized: "Gespeichert"))
         dismiss()
     }
+}
+
+/// What the quick section booked into the open day, and the day before it (for "Rückgängig").
+struct AppliedPreset {
+    let source: PresetSource?
+    let title: String
+    let before: DayRecord
 }
 
 struct EntryEditing: Identifiable {

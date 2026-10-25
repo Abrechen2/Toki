@@ -21,6 +21,7 @@ final class AutoBackupUITests: XCTestCase {
         let today = formatter.string(from: Date())
         app.buttons["day-\(today)"].tap()
         app.buttons["quickWorkday"].tap()
+        app.buttons["Sichern"].tap()
 
         let deadline = Date().addingTimeInterval(15)
         while !FileManager.default.fileExists(atPath: latest.path) && Date() < deadline { usleep(250_000) }

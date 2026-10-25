@@ -1,34 +1,6 @@
 import SwiftUI
 import TokiCore
 
-/// Quick area of an empty documented day: vacation, compensation day (overtime reduction) and,
-/// via the sheet below, a replacement rest day.
-struct DocumentedQuickSection: View {
-    @Environment(AppStore.self) private var store
-    let date: LocalDate
-    let finish: () -> Void
-    let chooseRest: () -> Void
-
-    var body: some View {
-        Section {
-            HStack(spacing: 8) {
-                ForEach([EntryKind.vacation, .overtimeReduction], id: \.self) { kind in
-                    RestQuickButton(title: kind.name(documented: true), symbol: kind.symbol, id: "quick-\(kind.rawValue)") {
-                        store.addDayType(kind, on: date)
-                        finish()
-                    }
-                }
-                RestQuickButton(title: EntryKind.replacementRest.localizedName, symbol: EntryKind.replacementRest.symbol,
-                                id: "quickReplacementRest", action: chooseRest)
-            }
-            .listRowInsets(EdgeInsets())
-            .listRowBackground(Color.clear)
-        } header: {
-            Text("Schnell eintragen")
-        }
-    }
-}
-
 /// One of the three quick buttons; the chosen one has a blue frame.
 struct RestQuickButton: View {
     let title: String

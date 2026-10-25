@@ -20,6 +20,7 @@ final class RealDataUITests: XCTestCase {
         let quick = app.buttons["quickWorkday"]
         XCTAssertTrue(quick.waitForExistence(timeout: 5), "no quick section on an empty workday")
         quick.tap()
+        app.buttons["Sichern"].tap()
         XCTAssertTrue(app.buttons["day-\(iso(workday))"].waitForExistence(timeout: 5))
         shot(app, "2-month-after-quick")
 
@@ -33,7 +34,7 @@ final class RealDataUITests: XCTestCase {
         // Quick vacation day on the following weekday.
         let vacationDay = nextWeekday(after: workday)
         open(vacationDay, in: app)
-        app.buttons["quick-vacation"].tap()
+        app.chooseDayType("vacation")
         XCTAssertTrue(app.buttons["day-\(iso(vacationDay))"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["day-\(iso(vacationDay))"].label.contains("Urlaub"), "vacation day not booked")
 

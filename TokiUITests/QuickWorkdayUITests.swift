@@ -1,55 +1,101 @@
 import XCTest
 
-/// Tap a day, tap "Arbeitstag": the day shows the default times of today's weekday.
+/// Quick entry of an empty day: preset buttons, typed times and the other day types, the same
+/// with and without the documentation mode (wave 4, artboard 8a).
 final class QuickWorkdayUITests: XCTestCase {
+    /// Typed times start from today's schedule; "Eintragen" fills the day, "Sichern" stores it.
     func testOneTapWorkday() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
-        app.launch()
-
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        let today = app.buttons["day-\(formatter.string(from: Date()))"]
+        let app = launch()
+        let today = app.buttons["day-\(Self.iso(Date()))"]
         XCTAssertTrue(today.waitForExistence(timeout: 5))
         today.tap()
 
         let quick = app.buttons["quickWorkday"]
         XCTAssertTrue(quick.waitForExistence(timeout: 5))
         quick.tap()
+        XCTAssertFalse(quick.waitForExistence(timeout: 1), "the day is no longer empty")
+        app.buttons["Sichern"].tap()
 
         XCTAssertTrue(app.staticTexts[todaysDefault.times].waitForExistence(timeout: 5))
-        XCTAssertFalse(quick.exists)
     }
 
     func testAdjustBreakBeforeBooking() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
-        app.launch()
-
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        app.buttons["day-\(formatter.string(from: Date()))"].tap()
+        let app = launch()
+        app.buttons["day-\(Self.iso(Date()))"].tap()
 
         app.buttons["quickBreak"].tap()
         app.buttons["0h 30m"].tap()
-        let quick = app.buttons["quickWorkday"]
-        XCTAssertTrue(quick.label.contains(todaysDefault.withHalfHourBreak), quick.label)
         snapshot(app, "quick-workday")
-        quick.tap()
+        app.buttons["quickWorkday"].tap()
+        XCTAssertTrue(app.staticTexts["Pause 0h 30m"].waitForExistence(timeout: 5))
+        app.buttons["Sichern"].tap()
 
         XCTAssertTrue(app.staticTexts["Pause 0h 30m"].waitForExistence(timeout: 5))
     }
 
+    /// Mode off: the office day of the weekday's schedule is the first, highlighted button.
+    func testOfficePresetWithoutTheMode() {
+        let day = Self.weekday
+        let app = launch()
+        open(day, in: app)
+        let office = app.buttons["preset-office"]
+        XCTAssertTrue(office.waitForExistence(timeout: 5))
+        XCTAssertTrue(office.label.contains("Bürotag"), office.label)
+        XCTAssertTrue(office.label.contains(Self.times(day)), office.label)
+        XCTAssertFalse(app.staticTexts["quickCheck"].exists, "the ArbZG line only in the mode")
+        office.tap()
+        app.buttons["Sichern"].tap()
+        let row = app.buttons["day-\(Self.iso(day))"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.label.contains(Self.times(day)), row.label)
+    }
+
+    /// Mode on: the preset counts at once and is confirmed (no "Passt so"); typed times get a live check.
+    func testOfficePresetInTheModeIsConfirmed() {
+        let day = Self.weekday
+        let app = launch(compliance: day)
+        open(day, in: app)
+        let check = app.staticTexts["quickCheck"]
+        XCTAssertTrue(check.waitForExistence(timeout: 5))
+        // The standard schedule has no break: 8 h need 30 min (Friday 5 h need none).
+        if Self.isFriday(day) {
+            XCTAssertEqual(check.label, "✓ 5:00 h")
+        } else {
+            XCTAssertEqual(check.label, "Pause zu kurz – mindestens 30 min (§ 4)")
+            app.buttons["quickBreak"].tap()
+            app.buttons["0:30"].tap()
+            XCTAssertEqual(check.label, "✓ 7:30 h · Pause reicht")
+        }
+
+        app.buttons["preset-office"].tap()
+        XCTAssertTrue(app.staticTexts["dayLegalWork"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["dayLegalWork"].label, Self.isFriday(day) ? "5:00" : "8:00")
+        let block = app.buttons["addBlock"]
+        reveal(block, in: app)
+        XCTAssertFalse(app.buttons["confirmEntry"].exists, "a tapped preset is no proposal")
+        app.buttons["Sichern"].tap()
+
+        open(day, in: app)
+        XCTAssertTrue(app.staticTexts["dayLegalWork"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["preset-office"].exists)
+    }
+
+    /// "Andere Tagesart" books a whole-day type and closes the editor, as the old buttons did.
+    func testOtherDayTypeBooksVacation() {
+        let day = Self.weekday
+        let app = launch(compliance: day)
+        open(day, in: app)
+        XCTAssertTrue(app.buttons["otherDayType"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["otherDayType"].label.contains("Ausgleichstag"), app.buttons["otherDayType"].label)
+        XCTAssertTrue(app.chooseDayType("vacation"))
+        XCTAssertFalse(app.buttons["Sichern"].waitForExistence(timeout: 2), "booking closes the editor")
+        XCTAssertTrue(app.buttons["day-\(Self.iso(day))"].label.contains("Urlaub"))
+    }
+
     /// Documentation mode: the swipe books the schedule's times as a proposal that waits for "Passt so".
     func testSwipeOnDocumentedDayIsUnconfirmedProposal() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
-        app.launchEnvironment = ["TOKI_COMPLIANCE": "1"]
-        app.launch()
-
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        let today = app.buttons["day-\(formatter.string(from: Date()))"]
+        let app = launch(compliance: Date())
+        let today = app.buttons["day-\(Self.iso(Date()))"]
         XCTAssertTrue(today.waitForExistence(timeout: 5))
         today.swipeRight()
         let swipeButton = app.buttons["Arbeit"]
@@ -86,7 +132,62 @@ final class QuickWorkdayUITests: XCTestCase {
 
     /// Standard schedule: Friday 08:00–13:00 (5 h), every other day 08:30–16:30 (8 h).
     private var todaysDefault: (times: String, withHalfHourBreak: String) {
-        Calendar.current.component(.weekday, from: Date()) == 6 ? ("08:00–13:00", "4h 30m") : ("08:30–16:30", "7h 30m")
+        Self.isFriday(Date()) ? ("08:00–13:00", "4h 30m") : ("08:30–16:30", "7h 30m")
+    }
+
+    // MARK: Steps
+
+    private func launch(compliance from: Date? = nil) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        if let from { app.launchEnvironment = ["TOKI_COMPLIANCE": "1", "TOKI_COMPLIANCE_FROM": Self.iso(from)] }
+        app.launch()
+        return app
+    }
+
+    /// Scrolls the month list until the row sits clear of the bars, then opens the editor.
+    private func open(_ day: Date, in app: XCUIApplication) {
+        let toast = app.descendants(matching: .any)["toast"]
+        if toast.exists { _ = toast.waitForNonExistence(timeout: 6) }
+        let row = app.buttons["day-\(Self.iso(day))"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        var tries = 0
+        func placed() -> Bool { row.exists && row.isHittable && (280...620).contains(row.frame.midY) }
+        while !placed() && tries < 20 {
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: row.frame.midY < 280 ? 150 : -150)))
+            tries += 1
+        }
+        row.tap()
+        XCTAssertTrue(app.buttons["Sichern"].waitForExistence(timeout: 5), "editor of \(row.identifier)")
+    }
+
+    // MARK: Dates
+
+    /// The latest Monday–Friday on or before today in this month, else the first one of the month.
+    static var weekday: Date {
+        let calendar = Calendar.current
+        let today = Date()
+        let month = calendar.component(.month, from: today)
+        var day = today
+        while calendar.component(.month, from: day) == month {
+            if (2...6).contains(calendar.component(.weekday, from: day)) { return day }
+            day = calendar.date(byAdding: .day, value: -1, to: day)!
+        }
+        day = calendar.date(byAdding: .day, value: 1, to: day)!
+        while !(2...6).contains(calendar.component(.weekday, from: day)) { day = calendar.date(byAdding: .day, value: 1, to: day)! }
+        return day
+    }
+
+    static func isFriday(_ day: Date) -> Bool { Calendar.current.component(.weekday, from: day) == 6 }
+
+    /// The standard schedule's times of a weekday.
+    static func times(_ day: Date) -> String { isFriday(day) ? "08:00–13:00" : "08:30–16:30" }
+
+    static func iso(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
     }
 
     private func snapshot(_ app: XCUIApplication, _ name: String) {

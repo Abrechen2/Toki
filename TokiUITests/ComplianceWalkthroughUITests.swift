@@ -242,7 +242,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
 
         open(day: restDay, in: app)
         shot(app, "07-rest-day-editor")
-        guard tap(app.buttons["quickReplacementRest"]) else { return }
+        guard app.chooseDayType("replacementRest") else { return }
         let obligation = app.buttons["obligation-\(sunday)"]
         XCTAssertTrue(obligation.waitForExistence(timeout: 5), "obligation for the Sunday")
         shot(app, "07-rest-sheet")
@@ -287,7 +287,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
         showMonth(app, back: 1)
         open(day: changedDay, in: app)
         shot(app, "08-changed-day-editor")
-        if tap(app.buttons["quick-vacation"]) { sleep(1) } else { tap(app.buttons["Abbrechen"]) }
+        if app.chooseDayType("vacation") { sleep(1) } else { tap(app.buttons["Abbrechen"]) }
         shot(app, "08-changed-day-month")
 
         app.tabBars.buttons["Export"].tap()
