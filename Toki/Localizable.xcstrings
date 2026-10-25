@@ -451,12 +451,12 @@
         }
       }
     },
-    "Am leeren Tag stehen die passenden Vorlagen oben, die häufigste zuerst. Aus einem fertigen Tag: „Als Vorlage sichern“ im Tagesmenü.": {
+    "Am leeren Tag stehen die passenden Vorlagen oben, die häufigste zuerst. Aus einem fertigen Tag: „Als Vorlage sichern“ am Ende des Tages.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "An empty day shows the matching presets at the top, the most used first. From a finished day: “Save as preset” in the day menu."
+            "value": "An empty day shows the matching presets at the top, the most used first. From a finished day: “Save as preset” at the end of the day."
           }
         }
       }
@@ -677,6 +677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "At most"
+          }
+        }
+      }
+    },
+    "Im Alltag gibt es nur „Arbeit“. Toki fragt nach Reisezeit erst, wenn sie etwas ändert:\nüber 10 h, Pausen, Ruhezeit, Sonn- und Feiertage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day to day there is only “Work”. Toki asks about travel time only when it changes something:\nover 10 h, breaks, rest period, Sundays and holidays."
           }
         }
       }
@@ -2097,16 +2107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add"
-          }
-        }
-      }
-    },
-    "Im Alltag gibt es nur „Arbeit“. Toki fragt nach Reisezeit erst, wenn sie etwas ändert: über 10 h, Pausen, Ruhezeit, Sonn- und Feiertage.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Day to day there is only “Work”. Toki asks about travel time only when it changes something: over 10 h, breaks, rest period, Sundays and holidays."
           }
         }
       }

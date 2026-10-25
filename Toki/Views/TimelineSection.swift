@@ -120,7 +120,8 @@ struct TimelineSection: View {
             header(rows)
         } footer: {
             if asksForTravel {
-                Text("Im Alltag gibt es nur „Arbeit“. Toki fragt nach Reisezeit erst, wenn sie etwas ändert: über 10 h, Pausen, Ruhezeit, Sonn- und Feiertage.")
+                // The list on its own line, so "Ruhezeit" is not hyphenated at a line end.
+                Text("Im Alltag gibt es nur „Arbeit“. Toki fragt nach Reisezeit erst, wenn sie etwas ändert:\nüber 10 h, Pausen, Ruhezeit, Sonn- und Feiertage.")
             } else if let restAfter {
                 Text("\(RestText.footer(restAfter)) Zeitzone automatisch vom iPhone, änderbar.")
                     .accessibilityIdentifier("restAfter")

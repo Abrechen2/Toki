@@ -62,11 +62,12 @@ extension StatementPDFWriter {
         }
     }
 
-    /// Hyphenation is a rendering concern: soft hyphens let long kind names break in the narrow
-    /// column ("Ersatz-/ruhetag"); the statement data keeps the plain word.
+    /// Hyphenation is a rendering concern: long kind names never fit the narrow column, so they break
+    /// at a fixed place ("Ersatz-/ruhetag"), not where the system hyphenates; the statement data keeps
+    /// the plain word.
     static func breakable(_ kind: String) -> String {
-        kind.replacingOccurrences(of: "Ersatzruhetag", with: "Ersatz\u{00AD}ruhetag")
-            .replacingOccurrences(of: "Ausgleichstag", with: "Ausgleichs\u{00AD}tag")
+        kind.replacingOccurrences(of: "Ersatzruhetag", with: "Ersatz-\nruhetag")
+            .replacingOccurrences(of: "Ausgleichstag", with: "Ausgleichs-\ntag")
     }
 
     private func rowHeight(_ cells: [NSAttributedString]) -> CGFloat {

@@ -60,7 +60,7 @@ struct PresetsView: View {
             } header: {
                 Text("Eigene")
             } footer: {
-                Text("Am leeren Tag stehen die passenden Vorlagen oben, die häufigste zuerst. Aus einem fertigen Tag: „Als Vorlage sichern“ im Tagesmenü.")
+                Text("Am leeren Tag stehen die passenden Vorlagen oben, die häufigste zuerst. Aus einem fertigen Tag: „Als Vorlage sichern“ am Ende des Tages.")
             }
             Section("Anzeigen am leeren Tag") {
                 Picker("Höchstens", selection: Binding(get: { presets.maxShown },

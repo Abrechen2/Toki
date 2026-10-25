@@ -203,6 +203,8 @@ struct FindingBadge: View {
     var body: some View {
         Text(text)
             .font(.caption2.bold())
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
             .foregroundStyle(filled ? textColor : color)

@@ -91,7 +91,8 @@ struct FindingBadges: View {
         HStack(spacing: 6) {
             if let violation = findings.first(where: { $0.severity == .violation }) {
                 badge(FindingBadge(text: violation.code.shortLabel, severity: .violation))
-                if violation.code == .breakTotal {
+                // Next to the late tag the detail would push the badge onto two lines.
+                if violation.code == .breakTotal && !findings.contains(where: { $0.code == .lateEntry }) {
                     Text(breakDetail(violation)).font(.caption).foregroundStyle(Theme.secondaryText)
                 }
             } else if let warning = findings.first(where: { $0.severity == .warning && $0.code != .missingRecord }) {

@@ -18,7 +18,8 @@ enum ScheduleText {
         var groups: [(first: Int, last: Int, text: String)] = []
         for weekday in [2, 3, 4, 5, 6, 7, 1] {
             guard let day = schedule.days[weekday], day.targetSeconds > 0 else { continue }
-            let text = "\(HoursFormat.clock(day.startSeconds))–\(HoursFormat.clock(day.endSeconds))"
+            // Word joiners keep a time range on one line ("08:00–13:00", never "08:00– / 13:00").
+            let text = "\(HoursFormat.clock(day.startSeconds))\u{2060}–\u{2060}\(HoursFormat.clock(day.endSeconds))"
             if let last = groups.last, last.text == text, next(last.last) == weekday {
                 groups[groups.count - 1].last = weekday
             } else {
@@ -27,7 +28,7 @@ enum ScheduleText {
         }
         return groups.map { group in
             let days = group.first == group.last ? name(group.first) : "\(name(group.first))–\(name(group.last))"
-            return "\(days) \(group.text)"
+            return "\(days)\u{00A0}\(group.text)"
         }.joined(separator: ", ")
     }
 
