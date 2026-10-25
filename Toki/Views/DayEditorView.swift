@@ -70,6 +70,7 @@ struct DayEditorView: View {
                 }
             }
             .compactTitle(DateText.title(date), subtitle: record.flatMap(subtitle))
+            .modifier(SaveAsPresetMenu(record: record.map(previewRecord)))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

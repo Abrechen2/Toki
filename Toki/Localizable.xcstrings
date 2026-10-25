@@ -251,12 +251,32 @@
         }
       }
     },
+    "%lld Vorlagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld presets"
+          }
+        }
+      }
+    },
     "%lld von %lld min": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%1$lld of %2$lld min"
+          }
+        }
+      }
+    },
+    "%lld×": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld×"
           }
         }
       }
@@ -331,6 +351,16 @@
         }
       }
     },
+    "1 Vorlage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 preset"
+          }
+        }
+      }
+    },
     "10 h · Pausen 30/45 min · 11 h Ruhe · 15 freie Sonntage": {
       "localizations": {
         "en": {
@@ -381,6 +411,26 @@
         }
       }
     },
+    "Als Vorlage sichern": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as preset"
+          }
+        }
+      }
+    },
+    "Am leeren Tag stehen die passenden Vorlagen oben, die häufigste zuerst. Aus einem fertigen Tag: „Als Vorlage sichern“ im Tagesmenü.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An empty day shows the matching presets at the top, the most used first. From a finished day: “Save as preset” in the day menu."
+          }
+        }
+      }
+    },
     "Andere Tagesart: %@": {
       "localizations": {
         "en": {
@@ -401,6 +451,16 @@
         }
       }
     },
+    "Anzeigen am leeren Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shown on an empty day"
+          }
+        }
+      }
+    },
     "Auswählen": {
       "localizations": {
         "en": {
@@ -411,12 +471,52 @@
         }
       }
     },
+    "Automatisch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic"
+          }
+        }
+      }
+    },
+    "Block %lld · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block %1$lld · %2$@"
+          }
+        }
+      }
+    },
+    "Block löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete block"
+          }
+        }
+      }
+    },
     "Bürotag": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Office day"
+          }
+        }
+      }
+    },
+    "Die Zeiten gelten in der Heimatzeitzone. Eine Pause ohne Uhrzeit liegt im Nachweis-Modus bei der eingestellten Pausenzeit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Times are in the home time zone. In the documentation mode a break without a time is placed at the set break time."
           }
         }
       }
@@ -437,6 +537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The times count at once. Save keeps them without another confirmation."
+          }
+        }
+      }
+    },
+    "Eigene": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Own"
           }
         }
       }
@@ -481,6 +591,16 @@
         }
       }
     },
+    "Höchstens": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At most"
+          }
+        }
+      }
+    },
     "Kein Eintrag · %@": {
       "localizations": {
         "en": {
@@ -497,6 +617,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tap empty days, then enter them at once."
+          }
+        }
+      }
+    },
+    "Name, z. B. Montage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name, e.g. Installation"
+          }
+        }
+      }
+    },
+    "Neue Vorlage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New preset"
           }
         }
       }
@@ -531,6 +671,16 @@
         }
       }
     },
+    "Ort": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place"
+          }
+        }
+      }
+    },
     "Pause zu kurz – mindestens %lld min (§ 4)": {
       "localizations": {
         "en": {
@@ -561,6 +711,46 @@
         }
       }
     },
+    "Tagesmenü": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day menu"
+          }
+        }
+      }
+    },
+    "Vorlage gesichert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preset saved"
+          }
+        }
+      }
+    },
+    "Vorlage hinzufügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add preset"
+          }
+        }
+      }
+    },
+    "Vorlagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presets"
+          }
+        }
+      }
+    },
     "Wie %@ %@": {
       "localizations": {
         "en": {
@@ -577,6 +767,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Like the last workday"
+          }
+        }
+      }
+    },
+    "Zeiten, Pausen und Ort dieses Tages werden eine Vorlage für leere Tage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This day's times, breaks and place become a preset for empty days."
+          }
+        }
+      }
+    },
+    "Zeiten, Pausen und Ort übernehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies times, breaks and place"
           }
         }
       }
@@ -907,6 +1117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start–end"
+          }
+        }
+      }
+    },
+    "aus dem Wochenplan · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "from the weekly schedule · %@"
           }
         }
       }

@@ -30,6 +30,10 @@ struct MoreView: View {
                         Label("Kategorien", systemImage: "tag")
                     }
                     .accessibilityIdentifier("categories")
+                    NavigationLink { PresetsView() } label: {
+                        Label("Vorlagen", systemImage: "square.stack")
+                    }
+                    .accessibilityIdentifier("presets")
                     NavigationLink { OfficeSettingsView() } label: {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {

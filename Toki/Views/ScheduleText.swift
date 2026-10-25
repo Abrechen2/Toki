@@ -12,6 +12,28 @@ enum ScheduleText {
         }.joined(separator: " · ")
     }
 
+    /// "Mo–Do 07:45–16:30, Fr 08:00–13:00": the times of the workdays, neighbours with the same
+    /// times folded, Monday first.
+    static func times(_ schedule: WeekSchedule) -> String {
+        var groups: [(first: Int, last: Int, text: String)] = []
+        for weekday in [2, 3, 4, 5, 6, 7, 1] {
+            guard let day = schedule.days[weekday], day.targetSeconds > 0 else { continue }
+            let text = "\(HoursFormat.clock(day.startSeconds))–\(HoursFormat.clock(day.endSeconds))"
+            if let last = groups.last, last.text == text, next(last.last) == weekday {
+                groups[groups.count - 1].last = weekday
+            } else {
+                groups.append((weekday, weekday, text))
+            }
+        }
+        return groups.map { group in
+            let days = group.first == group.last ? name(group.first) : "\(name(group.first))–\(name(group.last))"
+            return "\(days) \(group.text)"
+        }.joined(separator: ", ")
+    }
+
+    /// The weekday after `weekday` (Saturday → Sunday).
+    private static func next(_ weekday: Int) -> Int { weekday % 7 + 1 }
+
     /// "39:00 h" a week.
     static func weekly(_ schedule: WeekSchedule) -> String { Hours.text(schedule.weeklyTargetSeconds) }
 
