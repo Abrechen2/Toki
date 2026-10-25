@@ -175,18 +175,28 @@ struct RootView: View {
         #endif
         .overlay(alignment: .top) {
             if let toast = store.toast {
-                Label(toast, systemImage: "checkmark.circle.fill")
-                    .font(.headline)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .background(.regularMaterial, in: Capsule())
-                    .foregroundStyle(Theme.positiveText)
-                    .padding(.top, 8)
-                    .transition(.move(edge: .top).combined(with: .opacity))
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(toast)
-                    .accessibilityAddTraits(.isStaticText)
-                    .accessibilityIdentifier("toast")
+                HStack(spacing: 14) {
+                    Label(toast, systemImage: "checkmark.circle.fill")
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(toast)
+                        .accessibilityAddTraits(.isStaticText)
+                        .accessibilityIdentifier("toast")
+                    if let undo = store.toastUndo {
+                        Button("Rückgängig") {
+                            undo()
+                            store.hideToast()
+                        }
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityIdentifier("toastUndo")
+                    }
+                }
+                .font(.headline)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .background(.regularMaterial, in: Capsule())
+                .foregroundStyle(Theme.positiveText)
+                .padding(.top, 8)
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
         .animation(.spring(duration: 0.3), value: store.toast)

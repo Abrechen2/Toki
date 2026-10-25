@@ -551,6 +551,16 @@
         }
       }
     },
+    "Ein Tag liegt in einem Monat, dessen Nachweis schon gesendet ist. Änderungen erscheinen im nächsten Abschluss als Korrektur.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A day lies in a month whose statement was already sent. Changes appear as corrections in the next close."
+          }
+        }
+      }
+    },
     "Ein Tipp trägt den Tag ein. Weicht er ab, danach anpassen.": {
       "localizations": {
         "en": {

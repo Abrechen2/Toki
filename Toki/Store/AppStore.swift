@@ -23,10 +23,12 @@ final class AppStore {
 
     /// Increases with every saved change; drives the automatic backup.
     private(set) var revision = 0
-    @ObservationIgnored private var lastSaveFailed = false
+    @ObservationIgnored private(set) var lastSaveFailed = false
     /// Short confirmation shown over the whole app ("Gespeichert"); survives closing a page.
     private(set) var toast: String?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
+    /// "Rückgängig" next to the toast, e.g. after booking several days; nil for a plain toast.
+    private(set) var toastUndo: (() -> Void)?
 
     @ObservationIgnored private let context: ModelContext
 
@@ -112,16 +114,24 @@ final class AppStore {
 
     // MARK: Writing
 
-    func showToast(_ text: String) {
+    func showToast(_ text: String, undo: (() -> Void)? = nil) {
         guard !lastSaveFailed else { return }
         toast = text
+        toastUndo = undo
         UIAccessibility.post(notification: .announcement, argument: text)
         toastTask?.cancel()
         toastTask = Task {
-            try? await Task.sleep(for: .seconds(2.5))
+            // Longer with an undo button, so there is time to reach it.
+            try? await Task.sleep(for: .seconds(undo == nil ? 2.5 : 6))
             guard !Task.isCancelled else { return }
-            toast = nil
+            hideToast()
         }
+    }
+
+    func hideToast() {
+        toastTask?.cancel()
+        toast = nil
+        toastUndo = nil
     }
 
     func save(_ record: DayRecord) {

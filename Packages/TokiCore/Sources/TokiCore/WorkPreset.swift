@@ -172,10 +172,11 @@ public struct PresetSettings: Codable, Hashable, Sendable {
         lastDayUsage = usage(.lastDayUsage)
     }
 
-    /// Counts `times` uses of a preset on `date`; an unknown own preset changes nothing.
+    /// Counts `times` uses of a preset on `date` (negative after an undo, never below zero); an
+    /// unknown own preset changes nothing.
     public func recordingUse(of source: PresetSource, times: Int, on date: LocalDate) -> PresetSettings {
         func counted(_ usage: PresetUsage) -> PresetUsage {
-            PresetUsage(count: usage.count + times, lastUsed: max(usage.lastUsed ?? date, date))
+            PresetUsage(count: max(0, usage.count + times), lastUsed: max(usage.lastUsed ?? date, date))
         }
         var result = self
         switch source {

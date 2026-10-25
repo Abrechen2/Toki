@@ -40,15 +40,21 @@ final class MonthSelectionUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Hinzufügen"].waitForExistence(timeout: 5))
     }
 
-    /// A tapped row is ticked; a day with entries cannot be.
-    func testTapTicksOnlyEmptyDays() {
+    /// A tapped row is ticked; a day with entries, today and later days cannot be. The toast undoes
+    /// the booking.
+    func testTapTicksOnlyEmptyPastDays() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
-        let day = QuickWorkdayUITests.weekday
+        let day = Self.pastWeekday
+        if Calendar.current.component(.month, from: day) != Calendar.current.component(.month, from: Date()) {
+            app.buttons["Vorheriger Monat"].tap()
+        }
         let row = app.buttons["day-\(QuickWorkdayUITests.iso(day))"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         startSelection(app)
+        let today = app.buttons["day-\(QuickWorkdayUITests.iso(Date()))"]
+        if today.exists { XCTAssertFalse(today.isEnabled, "work cannot be confirmed in advance") }
         row.tap()
         XCTAssertTrue(row.isSelected)
         XCTAssertEqual(app.staticTexts["selectionCount"].label, "1 Tag ausgewählt")
@@ -58,9 +64,34 @@ final class MonthSelectionUITests: XCTestCase {
         app.buttons["bookOffice"].tap()
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains(QuickWorkdayUITests.times(day)), row.label)
+        let undo = app.buttons["toastUndo"]
+        XCTAssertTrue(undo.waitForExistence(timeout: 3))
+        undo.tap()
+        XCTAssertTrue(waitFor { !row.label.contains(QuickWorkdayUITests.times(day)) }, "undo empties the day again")
+        startSelection(app)
+        row.tap()
+        app.buttons["bookOffice"].tap()
+        XCTAssertTrue(waitFor { row.label.contains(QuickWorkdayUITests.times(day)) })
 
         startSelection(app)
         XCTAssertFalse(row.isEnabled, "a day with entries is not selectable")
+    }
+
+    private func waitFor(_ condition: () -> Bool) -> Bool {
+        for _ in 0..<20 {
+            if condition() { return true }
+            usleep(250_000)
+        }
+        return condition()
+    }
+
+    /// The latest Monday–Friday before today.
+    private static var pastWeekday: Date {
+        var day = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
+        while !(2...6).contains(Calendar.current.component(.weekday, from: day)) {
+            day = Calendar.current.date(byAdding: .day, value: -1, to: day)!
+        }
+        return day
     }
 
     private func startSelection(_ app: XCUIApplication) {

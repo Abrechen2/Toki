@@ -7,16 +7,19 @@ import TokiCore
 struct DaySelectionBar: View {
     @Environment(AppStore.self) private var store
     let dates: [LocalDate]
-    /// Called after booking, with the number of booked days.
-    let booked: (Int) -> Void
+    /// Called after booking with the number of booked days and how to undo it (nil when nothing
+    /// was booked).
+    let booked: ((count: Int, undo: () -> Void)?) -> Void
 
     var body: some View {
         let settings = store.settings
         let offices = dates.compactMap { Presets.office(for: $0, settings: settings) }
         let lastDay = dates.first.flatMap { Presets.lastWorkday(before: $0, days: store.days) }
-        let lastPreset = lastDay.flatMap { day in store.days[day].flatMap { Presets.preset(from: $0, name: "", homeZone: store.homeZone) } }
         let allDocumented = !dates.isEmpty && dates.allSatisfy { settings.compliance?.documents($0) == true }
-        let own = settings.presets.own.filter { allDocumented || !$0.hasTravel }
+        // Travel or foreign zones only where every selected day is documented, as on the empty day.
+        let lastPreset = lastDay.flatMap { day in store.days[day].flatMap { Presets.preset(from: $0, name: "", homeZone: store.homeZone) } }
+            .flatMap { allDocumented || !$0.needsDocumentation ? $0 : nil }
+        let own = settings.presets.own.filter { allDocumented || !$0.needsDocumentation }
         let clock = settings.compliance?.isOn == true
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
@@ -60,6 +63,13 @@ struct DaySelectionBar: View {
                 .accessibilityIdentifier("bookOtherPreset")
             }
             Text(footer).font(.caption).foregroundStyle(Theme.secondaryText).fixedSize(horizontal: false, vertical: true)
+            if dates.contains(where: { settings.handedInStatement(covering: $0, homeZone: store.homeZone) != nil }) {
+                Label("Ein Tag liegt in einem Monat, dessen Nachweis schon gesendet ist. Änderungen erscheinen im nächsten Abschluss als Korrektur.",
+                      systemImage: "info.circle")
+                    .font(.caption).foregroundStyle(Theme.warningText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("selectionSentNotice")
+            }
         }
         .disabled(dates.isEmpty)
         .padding(14)
@@ -94,7 +104,7 @@ struct DaySelectionBar: View {
         return String(localized: "Nur leere Tage. Die Tage gelten als nachgetragen (heute, \(DateText.dayMonth(today))).")
     }
 
-    private func finish(_ count: Int) {
-        booked(count)
+    private func finish(_ result: (count: Int, undo: () -> Void)?) {
+        booked(result)
     }
 }

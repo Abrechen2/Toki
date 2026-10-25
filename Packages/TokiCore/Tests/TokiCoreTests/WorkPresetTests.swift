@@ -222,6 +222,8 @@ final class WorkPresetTests: XCTestCase {
         XCTAssertEqual(presets.officeUsage, PresetUsage(count: 1, lastUsed: friday))
         XCTAssertEqual(presets.lastDayUsage, PresetUsage(count: 1, lastUsed: friday))
         XCTAssertEqual(presets.recordingUse(of: .own(UUID()), times: 1, on: friday), presets, "unknown preset: no change")
+        XCTAssertEqual(presets.recordingUse(of: .office, times: -5, on: friday).officeUsage.count, 0,
+                       "an undo takes uses back, never below zero")
     }
 
     // MARK: Several days

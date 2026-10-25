@@ -22,15 +22,21 @@ extension AppStore {
     }
 
     /// Books the dates without entries with a preset each (e.g. the office day of their own
-    /// weekday); returns how many days were booked.
-    @discardableResult
+    /// weekday). Returns how many days were booked and an undo that restores the days as they were
+    /// (and takes the uses back); nil when nothing was saved.
     func fill(_ dates: [LocalDate], source: PresetSource, now: Date = Date(),
-              preset: (LocalDate) -> WorkPreset?) -> Int {
+              preset: (LocalDate) -> WorkPreset?) -> (count: Int, undo: () -> Void)? {
         let records = Presets.fill(dates, days: days, settings: settings, homeZone: homeZone, now: now, preset: preset)
-        guard !records.isEmpty else { return 0 }
+        guard !records.isEmpty else { return nil }
+        let before = records.map { days[$0.date] ?? DayRecord(date: $0.date, targetSeconds: $0.targetSeconds, entries: []) }
         save(records)
+        guard !lastSaveFailed else { return nil }
         recordPresetUse(source, times: records.count)
-        return records.count
+        return (records.count, { [weak self] in
+            guard let self else { return }
+            self.save(before)
+            if !self.lastSaveFailed { self.recordPresetUse(source, times: -records.count) }
+        })
     }
 
     /// Adds or changes an own preset.

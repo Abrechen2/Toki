@@ -91,10 +91,10 @@ struct MonthView: View {
             }
             .safeAreaInset(edge: .bottom) {
                 if selecting {
-                    DaySelectionBar(dates: selected.sorted()) { count in
-                        if count > 0 {
-                            store.showToast(count == 1 ? String(localized: "1 Tag eingetragen")
-                                            : String(localized: "\(count) Tage eingetragen"))
+                    DaySelectionBar(dates: selected.sorted()) { result in
+                        if let result {
+                            store.showToast(result.count == 1 ? String(localized: "1 Tag eingetragen")
+                                            : String(localized: "\(result.count) Tage eingetragen"), undo: result.undo)
                         }
                         endSelection()
                     }
@@ -154,20 +154,17 @@ struct MonthView: View {
         }
     }
 
-    /// Only empty days with a target can be booked together: the schedule's target, and on days the
-    /// mode governs no public holiday (it has no target there, ruling R4).
+    /// Only past empty days with a target can be booked together (work cannot be confirmed in
+    /// advance): the schedule's target, and no public holiday on a documented day (the same rule as
+    /// the office preset).
     private func isSelectable(_ day: DayRecord) -> Bool {
-        guard day.entries.isEmpty, day.targetSeconds > 0 else { return false }
-        let settings = store.settings
-        guard settings.compliance?.governsAccount(day.date) == true else { return true }
-        return Holidays.dates(year: day.date.year, region: settings.holidayRegion, options: settings.holidayOptions)[day.date] == nil
+        day.entries.isEmpty && day.targetSeconds > 0 && day.date < .today()
+            && !Presets.isDocumentedHoliday(day.date, settings: store.settings)
     }
 
-    /// "Alle leeren": every selectable day of the month up to today (all of them in a future month).
+    /// "Alle leeren": every selectable day of the month, i.e. the empty ones up to yesterday.
     private func selectAllEmpty() {
-        let empty = store.days(in: month).filter(isSelectable).map(\.date)
-        let past = empty.filter { $0 <= .today() }
-        selected = Set(past.isEmpty ? empty : past)
+        selected = Set(store.days(in: month).filter(isSelectable).map(\.date))
     }
 
     private func endSelection() {
