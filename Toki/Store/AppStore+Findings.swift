@@ -42,8 +42,10 @@ extension AppStore {
                                   now: Date) -> DayCheckResult {
         guard settings.compliance?.documents(date) == true else { return DayCheckResult() }
         let zone = settings.homeZone
+        // Unconfirmed automatic entries and breaks are confirmed for the whole month at the close.
         return DayCheckResult(
-            findings: findings(in: date...date, days: days, settings: settings, now: now)[date] ?? [],
+            findings: (findings(in: date...date, days: days, settings: settings, now: now)[date] ?? [])
+                .filter { !$0.code.isReviewedAtMonthClose },
             passed: DayChecklist.passed(for: date, days: days, settings: settings, homeZone: zone, now: now),
             restAfter: DayChecklist.restAfter(date, days: days, settings: settings, homeZone: zone, now: now))
     }

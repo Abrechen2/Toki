@@ -127,6 +127,63 @@ final class MonthCloseUITests: XCTestCase {
 
     // MARK: Steps
 
+    /// An unconfirmed location entry warns only at the month close, where one tap confirms the
+    /// month; the PDF can be looked at before and after creating it.
+    func testConfirmAutomaticEntriesAndViewThePDF() throws {
+        let app = launch(["TOKI_AUTOMATIC_DEMO": "1"])
+        XCTAssertTrue(app.tabBars.buttons["Monat"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["Monat"].tap()
+        let previous = app.buttons["Vorheriger Monat"]
+        XCTAssertTrue(previous.waitForExistence(timeout: 5))
+        previous.tap()
+        let badge = app.descendants(matching: .any)["dayBadge-\(Self.firstDemoDay)"]
+        XCTAssertTrue(app.buttons["day-\(Self.firstDemoDay)"].waitForExistence(timeout: 5))
+        XCTAssertFalse(badge.exists, "no warning on the day itself")
+
+        app.tabBars.buttons["Export"].tap()
+        let row = app.buttons["close-\(Self.lastMonthKey)"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        let pending = app.staticTexts["pendingAutomatic"]
+        XCTAssertTrue(pending.waitForExistence(timeout: 5))
+        XCTAssertTrue(pending.label.hasSuffix(": 1"), pending.label)
+        XCTAssertTrue(reveal(app.buttons["previewStatement"], in: app))
+        app.buttons["previewStatement"].tap()
+        XCTAssertTrue(closePreview(app), "draft PDF shown in Quick Look")
+
+        XCTAssertTrue(reveal(app.buttons["confirmAllAutomatic"], in: app))
+        app.buttons["confirmAllAutomatic"].tap()
+        XCTAssertTrue(pending.waitForNonExistence(timeout: 5), "nothing left to confirm")
+
+        XCTAssertTrue(reveal(app.buttons["createStatement"], in: app))
+        app.buttons["createStatement"].tap()
+        let view = app.buttons["viewStatement"]
+        XCTAssertTrue(reveal(view, in: app))
+        view.tap()
+        XCTAssertTrue(closePreview(app), "created PDF shown in Quick Look")
+    }
+
+    /// Waits for the Quick Look sheet and closes it.
+    private func closePreview(_ app: XCUIApplication) -> Bool {
+        let done = app.buttons["QLOverlayDoneButtonAccessibilityIdentifier"]
+        guard done.waitForExistence(timeout: 10) else { return false }
+        done.tap()
+        return done.waitForNonExistence(timeout: 5)
+    }
+
+    /// First Monday to Friday of last month that is not a public holiday in Bavaria's fixed list.
+    private static var firstDemoDay: String {
+        let calendar = Calendar.current
+        var day = lastMonthStart
+        let fixed = ["01-01", "01-06", "05-01", "08-15", "10-03", "11-01", "12-25", "12-26"]
+        let format = DateFormatter()
+        format.dateFormat = "MM-dd"
+        while !(2...6).contains(calendar.component(.weekday, from: day)) || fixed.contains(format.string(from: day)) {
+            day = calendar.date(byAdding: .day, value: 1, to: day)!
+        }
+        return iso(day)
+    }
+
     private func launch(_ environment: [String: String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]

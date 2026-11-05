@@ -4,9 +4,10 @@ import TokiCore
 
 /// UI tests (`TOKI_COMPLIANCE_DEMO=1`): the documentation mode from the first day of last month
 /// and four synthetic documented workdays at its start (neutral places), restored like a backup so
-/// the change log stays empty.
+/// the change log stays empty. With `automatic` the first day is an unconfirmed location entry
+/// with an unconfirmed automatic break (`TOKI_AUTOMATIC_DEMO=1`).
 enum ComplianceDemo {
-    static func snapshot(today: LocalDate = .today()) -> Snapshot {
+    static func snapshot(today: LocalDate = .today(), automatic: Bool = false) -> Snapshot {
         let month = today.firstOfMonth.addingMonths(-1)
         var settings = Settings.default
         settings.jobName = "Testjob"
@@ -27,7 +28,11 @@ enum ComplianceDemo {
                       breakEnd: customer ? 12 * 3600 + 2700 : 12 * 3600 + 1800, place: customer ? "Kunde" : "Büro"),
             ])
         }
-        return Snapshot(settings: settings, days: days)
+        guard automatic, var first = days.first else { return Snapshot(settings: settings, days: days) }
+        first.entries[0].origin = EntryOrigin(source: .location, uncertain: [])
+        first.entries[0].setBreaks([BreakInterval(startSeconds: 12 * 3600, endSeconds: 12 * 3600 + 1800,
+                                                  isAutomatic: true, confirmed: false)])
+        return Snapshot(settings: settings, days: [first] + days.dropFirst())
     }
 
     private static func entry(on date: LocalDate, start: Int, end: Int, breakEnd: Int, place: String) -> TimeEntry {

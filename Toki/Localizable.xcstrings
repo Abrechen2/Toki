@@ -6720,6 +6720,56 @@
           }
         }
       }
+    },
+    "Automatische Einträge noch nicht bestätigt: %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic entries not confirmed yet: %lld"
+          }
+        }
+      }
+    },
+    "Alles geprüft – bestätigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All checked – confirm"
+          }
+        }
+      }
+    },
+    "Bestätigt alle Einträge per Ort, Vorschläge aus dem Wochenplan und automatischen Pausen dieses Monats. Danach steht im Nachweis kein „unbestätigt“ mehr.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirms every location entry, weekly-plan proposal and automatic break of this month. The statement then no longer says “unconfirmed”."
+          }
+        }
+      }
+    },
+    "Vorschau ansehen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View preview"
+          }
+        }
+      }
+    },
+    "PDF ansehen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View PDF"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

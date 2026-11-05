@@ -129,6 +129,8 @@ final class QuickWorkdayUITests: XCTestCase {
         reveal(plus, in: app)
         plus.tap()
         app.buttons["endMinus15"].tap()
+        // Without the per-day confirmation card the chips sit higher; the summary may scroll away.
+        reveal(work, in: app, up: false)
         XCTAssertEqual(work.label, "\(base):15", "the end moved by +0:30 and −0:15")
 
         let undo = app.buttons["presetUndo"]

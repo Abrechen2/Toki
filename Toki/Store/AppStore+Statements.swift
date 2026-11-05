@@ -29,6 +29,18 @@ extension AppStore {
                              previous: latestStatement(of: month), now: now)
     }
 
+    /// Finished automatic entries of `month` that still wait for a confirmation.
+    func pendingAutomatic(in month: LocalDate) -> Int {
+        AutomaticReview.pendingCount(in: month.firstOfMonth...month.lastOfMonth, days: days)
+    }
+
+    /// "Alles geprüft": confirms every automatic entry and automatic break of `month` in one save.
+    func confirmAutomatic(in month: LocalDate) {
+        let changed = AutomaticReview.confirmingAll(in: month.firstOfMonth...month.lastOfMonth, days: days,
+                                                    documented: { self.settings.compliance?.documents($0) == true })
+        if !changed.isEmpty { save(changed) }
+    }
+
     /// Corrections of `statement` against the revision before it; empty for the first one.
     func corrections(of statement: MonthStatement) -> [(LocalDate, String, String)] {
         guard let previous = statements(of: statement.month).last(where: { $0.revision == statement.revision - 1 })

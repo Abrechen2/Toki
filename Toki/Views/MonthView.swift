@@ -37,7 +37,7 @@ struct MonthView: View {
                         } label: {
                             HStack(spacing: 10) {
                                 if selecting { SelectionMark(selectable: selectable, selected: selected.contains(day.date)) }
-                                DayRow(day: day, findings: findings[day.date] ?? [])
+                                DayRow(day: day, findings: (findings[day.date] ?? []).filter { !$0.code.isReviewedAtMonthClose })
                             }
                         }
                         .buttonStyle(.plain)

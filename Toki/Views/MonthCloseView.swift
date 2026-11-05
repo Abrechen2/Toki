@@ -1,3 +1,4 @@
+import QuickLook
 import SwiftUI
 import TokiCore
 
@@ -14,6 +15,8 @@ struct MonthCloseView: View {
     @State private var files: StatementFiles?
     @State private var editing: CloseStep?
     @State private var error: String?
+    /// PDF shown in Quick Look: the latest version or a preview of the draft.
+    @State private var previewURL: URL?
 
     private var latest: MonthStatement? { store.latestStatement(of: month) }
     private var shown: MonthStatement? { latest ?? draft }
@@ -29,6 +32,7 @@ struct MonthCloseView: View {
                 warnings
                 MonthCloseCheck(statement: shown)
             }
+            automaticReview
             steps
             shareButtons
             if let latest, changed, let draft { pendingChanges(latest, draft) }
@@ -37,6 +41,7 @@ struct MonthCloseView: View {
             actions
         }
         .navigationTitle("Monatsabschluss")
+        .quickLookPreview($previewURL)
         .task(id: store.revision) { draft = store.draftStatement(of: month) }
         // Sent and confirmed dates do not change the files.
         .task(id: latest?.revision) { if let latest { prepareFiles(latest) } }
@@ -73,6 +78,26 @@ struct MonthCloseView: View {
                         .foregroundStyle(Severity.warning.textColor)
                         .accessibilityIdentifier("archiveWarning")
                 }
+            }
+        }
+    }
+
+    /// Automatic entries are not warned about on each day; they are confirmed here once per month.
+    @ViewBuilder private var automaticReview: some View {
+        let pending = store.pendingAutomatic(in: month)
+        if pending > 0 {
+            Section {
+                Label("Automatische Einträge noch nicht bestätigt: \(pending)", systemImage: "location.fill")
+                    .foregroundStyle(Severity.warning.textColor)
+                    .accessibilityIdentifier("pendingAutomatic")
+                Button {
+                    store.confirmAutomatic(in: month)
+                } label: {
+                    Label("Alles geprüft – bestätigen", systemImage: "checkmark.circle")
+                }
+                .accessibilityIdentifier("confirmAllAutomatic")
+            } footer: {
+                Text("Bestätigt alle Einträge per Ort, Vorschläge aus dem Wochenplan und automatischen Pausen dieses Monats. Danach steht im Nachweis kein „unbestätigt“ mehr.")
             }
         }
     }
@@ -170,6 +195,14 @@ struct MonthCloseView: View {
                           : String(localized: "Version \((latest?.revision ?? 0) + 1) erstellen"), systemImage: "doc.badge.plus")
                 }
                 .accessibilityIdentifier("createStatement")
+                if let draft {
+                    Button {
+                        showPreview(of: draft)
+                    } label: {
+                        Label("Vorschau ansehen", systemImage: "eye")
+                    }
+                    .accessibilityIdentifier("previewStatement")
+                }
             }
         }
     }
@@ -177,6 +210,18 @@ struct MonthCloseView: View {
     @ViewBuilder private var shareButtons: some View {
         if let files {
             Section {
+                Button {
+                    previewURL = files.pdf
+                } label: {
+                    Label("PDF ansehen", systemImage: "doc.text.magnifyingglass")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .foregroundStyle(Theme.accent)
+                .background(Theme.card, in: RoundedRectangle(cornerRadius: 14))
+                .buttonStyle(.plain)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .accessibilityIdentifier("viewStatement")
                 HStack(spacing: 10) {
                     ShareLink(item: files.pdf) {
                         Text("PDF teilen").font(.headline).frame(maxWidth: .infinity, minHeight: 50)
@@ -195,6 +240,20 @@ struct MonthCloseView: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             }
+        }
+    }
+
+    /// The draft as it would be created now, as a PDF in the temporary folder; nothing is stored.
+    private func showPreview(of draft: MonthStatement) {
+        let corrections = latest.map { StatementReport.corrections(old: $0, new: draft, homeZone: store.homeZone) } ?? []
+        let pdf = StatementPDFExporter.render(draft, settings: store.settings, corrections: corrections)
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(String(localized: "Vorschau") + " " + draft.fileName(extension: "pdf"))
+        do {
+            try pdf.write(to: url, options: .atomic)
+            previewURL = url
+        } catch {
+            self.error = error.localizedDescription
         }
     }
 

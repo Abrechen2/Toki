@@ -50,7 +50,7 @@ struct TokiApp: App {
             store.completeOnboarding()
         }
         if inMemory, ProcessInfo.processInfo.environment["TOKI_COMPLIANCE_DEMO"] == "1" {
-            store.restore(ComplianceDemo.snapshot())
+            store.restore(ComplianceDemo.snapshot(automatic: ProcessInfo.processInfo.environment["TOKI_AUTOMATIC_DEMO"] == "1"))
         }
         if inMemory, ProcessInfo.processInfo.environment["TOKI_DESIGN_DEMO"] == "1" {
             store.restore(DesignDemo.snapshot())
