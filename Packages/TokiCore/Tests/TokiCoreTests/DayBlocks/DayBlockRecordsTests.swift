@@ -63,6 +63,10 @@ final class DayBlockRecordsTests: XCTestCase {
 
     func testBlockSettingsInSettingsDefaultsAndStaysOutOfOldJSON() throws {
         XCTAssertEqual(Settings.default.blocks, BlockSettings())
+        XCTAssertEqual(BlockSettings().kinds, [.trip, .vacation, .sick])
+        XCTAssertEqual(BlockSettings().minimumDays, 2)
+        XCTAssertTrue(BlockSettings().showsCaption)
+        XCTAssertFalse(BlockSettings().showsBand)
         let json = String(data: try JSONEncoder().encode(Settings.default), encoding: .utf8)!
         XCTAssertFalse(json.contains("blocks"), "default settings must encode exactly as before")
         var changed = Settings.default

@@ -15,6 +15,8 @@ final class DayModel {
     var correctionNote: String?
     /// JSON of `DayReview`; nil when the user attached nothing.
     var reviewJSON: Data?
+    /// Business trip day; nil on stores written before the flag existed.
+    var isTrip: Bool?
     @Relationship(deleteRule: .cascade, inverse: \EntryModel.day) var entries: [EntryModel] = []
 
     init(key: String, targetSeconds: Int, creditNote: String?, adjustmentSeconds: Int) {
@@ -26,12 +28,14 @@ final class DayModel {
 
     var record: DayRecord? {
         guard let date = LocalDate(iso: key) else { return nil }
-        return DayRecord(date: date, targetSeconds: targetSeconds,
+        var record = DayRecord(date: date, targetSeconds: targetSeconds,
                          entries: entries.sorted { $0.order < $1.order }.map(\.entry),
                          credit: creditNote.map { Credit(note: $0, days: creditDays ?? 1) },
                          adjustmentSeconds: adjustmentSeconds,
                          vacationCorrection: correctionDays.map { VacationCorrection(days: $0, note: correctionNote ?? "") },
                          review: reviewJSON.flatMap { try? JSONDecoder().decode(DayReview.self, from: $0) })
+        record.isTrip = isTrip == true
+        return record
     }
 }
 

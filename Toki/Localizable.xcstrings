@@ -6770,6 +6770,176 @@
           }
         }
       }
+    },
+    "Dienstreise": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Business trip"
+          }
+        }
+      }
+    },
+    "1 Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 day"
+          }
+        }
+      }
+    },
+    "ohne Übernachtung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no overnight stay"
+          }
+        }
+      }
+    },
+    "1 Übernachtung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 night"
+          }
+        }
+      }
+    },
+    "%lld Übernachtungen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld nights"
+          }
+        }
+      }
+    },
+    "%lld Arbeitstage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld working days"
+          }
+        }
+      }
+    },
+    "Zusammenhängende Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consecutive days"
+          }
+        }
+      }
+    },
+    "Zusammenhängende Tage hervorheben": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highlight consecutive days"
+          }
+        }
+      }
+    },
+    "Aufeinanderfolgende Tage mit Dienstreise, Urlaub oder Krankheit zeigen Monatsliste und PDF als ein Block. Eine Dienstreise markierst du im Tag über den Schalter „Dienstreise“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consecutive days of business trip, vacation or sick leave show as one block in the month list and the PDF. Mark a business trip with the “Business trip” switch in the day."
+          }
+        }
+      }
+    },
+    "Welche Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which days"
+          }
+        }
+      }
+    },
+    "Wochenenden überbrücken": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bridge weekends"
+          }
+        }
+      }
+    },
+    "Ab": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From"
+          }
+        }
+      }
+    },
+    "Bei „2 Tage“ erscheinen Dienstreisen nur mit mindestens einer Übernachtung als Block. Freitag und Montag Urlaub bilden einen Block, das Wochenende dazwischen zählt mit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With “2 days” a business trip only becomes a block with at least one night. Vacation on Friday and Monday forms one block; the weekend in between counts."
+          }
+        }
+      }
+    },
+    "Darstellung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        }
+      }
+    },
+    "Beschriftung am ersten Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caption on the first day"
+          }
+        }
+      }
+    },
+    "Zeilen hinterlegen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tint the rows"
+          }
+        }
+      }
+    },
+    "Das Ziel steht in der Bemerkung des Eintrags. Aufeinanderfolgende Tage mit Dienstreise werden in Liste und PDF zu einer Reise zusammengefasst.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The destination goes in the entry's remark. Consecutive days marked as business trip are combined into one trip in the list and the PDF."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

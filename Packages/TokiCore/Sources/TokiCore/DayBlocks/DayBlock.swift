@@ -30,6 +30,10 @@ public struct BlockSettings: Hashable, Codable, Sendable {
     public var bridgeNonWorking = true
     /// Minimum number of marked days; 2 keeps single-day trips out (a trip needs a night).
     public var minimumDays = 2
+    /// Tint the rows of a block in addition to the bracket.
+    public var showsBand = false
+    /// Caption on the first row: kind, remark, days and nights.
+    public var showsCaption = true
 
     public init() {}
 }

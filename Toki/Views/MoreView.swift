@@ -34,6 +34,10 @@ struct MoreView: View {
                         Label("Vorlagen", systemImage: "square.stack")
                     }
                     .accessibilityIdentifier("presets")
+                    NavigationLink { BlocksSettingsView() } label: {
+                        Label("Zusammenhängende Tage", systemImage: "rectangle.split.1x2")
+                    }
+                    .accessibilityIdentifier("blocks")
                     NavigationLink { OfficeSettingsView() } label: {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {

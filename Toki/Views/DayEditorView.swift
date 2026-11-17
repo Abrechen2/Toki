@@ -65,6 +65,7 @@ struct DayEditorView: View {
                     }
                     // Documented days show only summary, findings, timeline and checks; the legacy
                     // sections stay for days that already use them.
+                    tripSection
                     if !documented || opened?.credit != nil { creditSection }
                     if !documented || opened?.vacationCorrection != nil { correctionSection }
                     if !documented || opened?.adjustmentSeconds ?? 0 != 0 { targetSection }
@@ -192,6 +193,15 @@ struct DayEditorView: View {
             } label: {
                 Label("Eintrag hinzufügen", systemImage: "plus")
             }
+        }
+    }
+
+    private var tripSection: some View {
+        Section {
+            Toggle("Dienstreise", isOn: Binding(get: { record?.isTrip ?? false }, set: { record?.isTrip = $0 }))
+                .accessibilityIdentifier("tripToggle")
+        } footer: {
+            Text("Das Ziel steht in der Bemerkung des Eintrags. Aufeinanderfolgende Tage mit Dienstreise werden in Liste und PDF zu einer Reise zusammengefasst.")
         }
     }
 

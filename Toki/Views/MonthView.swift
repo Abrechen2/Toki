@@ -20,11 +20,21 @@ struct MonthView: View {
 
     private var findings: [LocalDate: [Finding]] { findingsCache[month]?.findings ?? [:] }
 
+    /// Blocks of consecutive trip, vacation and sick days; bridged days are weekends and holidays.
+    private func blocks(for days: [DayRecord]) -> [DayBlock] {
+        let settings = store.settings
+        let holidays = Holidays.dates(year: month.year, region: settings.holidayRegion, options: settings.holidayOptions)
+        return DayBlock.blocks(in: days, settings: settings.blocks, isHoliday: { holidays[$0] != nil })
+    }
+
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
                 List {
-                    ForEach(store.days(in: month)) { day in
+                    let monthDays = store.days(in: month)
+                    let monthBlocks = blocks(for: monthDays)
+                    ForEach(monthDays) { day in
+                        let block = monthBlocks.first { $0.position(of: day.date) != nil }
                         let selectable = isSelectable(day)
                         Button {
                             if !selecting {
@@ -37,10 +47,12 @@ struct MonthView: View {
                         } label: {
                             HStack(spacing: 10) {
                                 if selecting { SelectionMark(selectable: selectable, selected: selected.contains(day.date)) }
-                                DayRow(day: day, findings: (findings[day.date] ?? []).filter { !$0.code.isReviewedAtMonthClose })
+                                DayRow(day: day, findings: (findings[day.date] ?? []).filter { !$0.code.isReviewedAtMonthClose }, block: block)
                             }
                         }
                         .buttonStyle(.plain)
+                        .listRowInsets(block == nil ? nil : EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 16))
+                        .listRowBackground(block != nil && store.settings.blocks.showsBand ? block?.kind.color.opacity(0.12) : nil)
                         .disabled(selecting && !selectable)
                         .opacity(selecting && !selectable ? 0.55 : 1)
                         .accessibilityIdentifier("day-\(day.date.iso)")
@@ -275,6 +287,8 @@ struct DayRow: View {
     let day: DayRecord
     /// ArbZG findings of the day; empty outside the documentation mode.
     var findings: [Finding] = []
+    /// The block this day belongs to; the row then draws the bar and, on the first day, the caption.
+    var block: DayBlock? = nil
 
     private var isStored: Bool { store.days[day.date] != nil }
     /// A governed past workday without an entry: counted −target, so the row shows it next to the
@@ -285,6 +299,17 @@ struct DayRow: View {
     private var isMissing: Bool { day.entries.isEmpty && findings.contains { $0.code == .missingRecord } }
 
     var body: some View {
+        if let block, let position = block.position(of: day.date) {
+            HStack(spacing: 4) {
+                BlockBar(block: block, position: position)
+                content.padding(.vertical, 11)
+            }
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(DateText.weekdayShort(day.date))
@@ -295,6 +320,13 @@ struct DayRow: View {
             .frame(width: 52, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 2) {
+                if let block, store.settings.blocks.showsCaption,
+                   let position = block.position(of: day.date), position == .start || position == .single {
+                    Text(block.caption)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(block.kind.captionColor)
+                        .accessibilityIdentifier("blockCaption-\(day.date.iso)")
+                }
                 if isMissing {
                     Text("Kein Eintrag").foregroundStyle(Theme.negativeText)
                     Text("Arbeitstag ohne Erfassung – nachtragen").font(.caption).foregroundStyle(Theme.secondaryText)

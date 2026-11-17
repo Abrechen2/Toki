@@ -524,6 +524,7 @@ final class AppStore {
         model.correctionDays = record.vacationCorrection?.days
         model.correctionNote = record.vacationCorrection?.note
         model.reviewJSON = record.review.flatMap { try? JSONEncoder().encode($0) }
+        model.isTrip = record.isTrip ? true : nil
         context.insert(model)
         model.entries = record.entries.enumerated().map { EntryModel($1, order: $0) }
     }
