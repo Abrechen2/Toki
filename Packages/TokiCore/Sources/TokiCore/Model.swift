@@ -186,13 +186,20 @@ public struct DayRecord: Codable, Hashable, Identifiable, Sendable {
     public var vacationCorrection: VacationCorrection?
     /// Reason and flags the user attached to this day (documentation mode).
     public var review: DayReview?
+    /// Stored as an optional so unmarked days encode exactly as before.
+    private var trip: Bool?
+    /// Business trip day: consecutive trip days show as one block with their nights.
+    public var isTrip: Bool {
+        get { trip == true }
+        set { trip = newValue ? true : nil }
+    }
 
     public var id: LocalDate { date }
 
     /// Nothing recorded: such a day counts no target, so its stored target means nothing and the
     /// current schedule applies when something is entered.
     public var isBlank: Bool {
-        entries.isEmpty && credit == nil && adjustmentSeconds == 0 && vacationCorrection == nil && review == nil
+        entries.isEmpty && credit == nil && adjustmentSeconds == 0 && vacationCorrection == nil && review == nil && trip == nil
     }
 
     public init(date: LocalDate, targetSeconds: Int, entries: [TimeEntry], credit: Credit? = nil,
@@ -326,13 +333,16 @@ public struct Settings: Codable, Hashable, Sendable {
     public var statements: [MonthStatement]
     /// Presets for quick entry of work days.
     public var presets: PresetSettings
+    /// How consecutive trip, vacation and sick days are grouped in the month list and the exports.
+    public var blocks: BlockSettings
 
     public init(jobName: String, initialOvertimeSeconds: Int, anchor: VacationAnchor,
                 entitlementPerYear: Double, schedule: WeekSchedule, holidayRegion: HolidayRegion,
                 office: OfficeLocation? = nil, categories: [EntryCategory] = [],
                 compliance: CompliancePolicy? = nil, scheduleChanges: [ScheduleChange] = [],
                 holidayOptions: HolidayOptions = HolidayOptions(), statements: [MonthStatement] = [],
-                presets: PresetSettings = PresetSettings()) {
+                presets: PresetSettings = PresetSettings(), blocks: BlockSettings = BlockSettings()) {
+        self.blocks = blocks
         self.statements = statements
         self.presets = presets
         self.compliance = compliance
@@ -350,7 +360,7 @@ public struct Settings: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case jobName, initialOvertimeSeconds, anchor, entitlementPerYear, schedule, holidayRegion, office, categories
-        case compliance, scheduleChanges, holidayOptions, statements, presets
+        case compliance, scheduleChanges, holidayOptions, statements, presets, blocks
     }
 
     /// Schedule of a day: the latest schedule change that started on or before it, else the base schedule.
@@ -374,6 +384,7 @@ public struct Settings: Codable, Hashable, Sendable {
         holidayOptions = try c.decodeIfPresent(HolidayOptions.self, forKey: .holidayOptions) ?? HolidayOptions()
         statements = try c.decodeIfPresent([MonthStatement].self, forKey: .statements) ?? []
         presets = try c.decodeIfPresent(PresetSettings.self, forKey: .presets) ?? PresetSettings()
+        blocks = try c.decodeIfPresent(BlockSettings.self, forKey: .blocks) ?? BlockSettings()
     }
 
     /// Later fields are written only when set, so settings that never used them stay unchanged.
@@ -392,6 +403,7 @@ public struct Settings: Codable, Hashable, Sendable {
         if holidayOptions != HolidayOptions() { try c.encode(holidayOptions, forKey: .holidayOptions) }
         if !statements.isEmpty { try c.encode(statements, forKey: .statements) }
         if presets != PresetSettings() { try c.encode(presets, forKey: .presets) }
+        if blocks != BlockSettings() { try c.encode(blocks, forKey: .blocks) }
     }
 
     public static let `default` = Settings(
