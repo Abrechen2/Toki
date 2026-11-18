@@ -18,11 +18,8 @@ struct TokiApp: App {
         #else
         let inMemory = false
         #endif
-        let configuration = ModelConfiguration(isStoredInMemoryOnly: inMemory)
         do {
-            container = try ModelContainer(for: DayModel.self, EntryModel.self, SettingsModel.self, VisitModel.self,
-                                           ChangeModel.self, ExportTemplateModel.self,
-                                           configurations: configuration)
+            container = inMemory ? try AppPersistence.makeContainer(inMemory: true) : try AppPersistence.shared.get()
         } catch {
             fatalError("SwiftData store could not be opened: \(error)")
         }

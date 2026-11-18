@@ -7540,6 +7540,76 @@
           }
         }
       }
+    },
+    "Monatsnachweis erstellen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create monthly report"
+          }
+        }
+      }
+    },
+    "Format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Format"
+          }
+        }
+      }
+    },
+    "Vorlage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Template"
+          }
+        }
+      }
+    },
+    "Ein beliebiger Tag des Monats. Ohne Angabe: der Vormonat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any day of the month. Without a value: the previous month."
+          }
+        }
+      }
+    },
+    "Erstellt den Nachweis eines Monats als PDF, CSV oder in der Excel-Vorlage deines Arbeitgebers.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creates the report of a month as PDF, CSV or in your employer's Excel template."
+          }
+        }
+      }
+    },
+    "Monatsnachweis %@ erstellt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly report %@ created."
+          }
+        }
+      }
+    },
+    "Monatsnachweis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly report"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
