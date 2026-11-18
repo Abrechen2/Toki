@@ -6940,6 +6940,606 @@
           }
         }
       }
+    },
+    "Bitte eine Vorlage auswählen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please choose a template."
+          }
+        }
+      }
+    },
+    "%lld Tage mit zusammengefassten Pausen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld days with merged breaks"
+          }
+        }
+      }
+    },
+    "%lld Texte gekürzt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld texts shortened"
+          }
+        }
+      }
+    },
+    "Die Datei ist keine Excel-Datei (.xlsx).": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is not an Excel file (.xlsx)."
+          }
+        }
+      }
+    },
+    "Die Datei ist passwortgeschützt. Bitte ohne Passwort speichern.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is password-protected. Please save it without a password."
+          }
+        }
+      }
+    },
+    "Die Datei ist beschädigt oder wird nicht unterstützt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is damaged or not supported."
+          }
+        }
+      }
+    },
+    "Das Blatt „%@“ fehlt in der Vorlage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The sheet “%@” is missing in the template."
+          }
+        }
+      }
+    },
+    "Zelle %@ auf Blatt „%@“ enthält eine Formel. Bitte eine Eingabespalte wählen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cell %@ on sheet “%@” contains a formula. Please choose an input column."
+          }
+        }
+      }
+    },
+    "Zelle %@ auf Blatt „%@“ ist durch Blattschutz gesperrt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cell %@ on sheet “%@” is locked by sheet protection."
+          }
+        }
+      }
+    },
+    "Ungültige Zelle: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid cell: %@"
+          }
+        }
+      }
+    },
+    "Die Zuordnung ist unvollständig oder widersprüchlich.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The mapping is incomplete or contradictory."
+          }
+        }
+      }
+    },
+    "Für „%@“ ist in der Zuordnung kein Text hinterlegt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The mapping has no text for “%@”."
+          }
+        }
+      }
+    },
+    "Am %lld.%lld. geht die Arbeitszeit über Mitternacht. Schalte in der Zuordnung „Vorlage rechnet über Mitternacht“ ein, wenn deine Vorlage das kann.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %lld/%lld the working time passes midnight. Turn on “Template wraps past midnight” in the mapping if your template supports it."
+          }
+        }
+      }
+    },
+    "Am %lld.%lld. lässt sich die Urlaubstag-Gutschrift nicht eintragen, weil die Vorlage keine Bemerkungsspalte hat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %lld/%lld the vacation day credit cannot be entered because the template has no remark column."
+          }
+        }
+      }
+    },
+    "Die Datei ist zu groß.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file is too large."
+          }
+        }
+      }
+    },
+    "Blatt „%@“: Eine Zeitspalte ist in der Vorlage nicht als Uhrzeit formatiert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheet “%@”: a time column is not formatted as time in the template."
+          }
+        }
+      }
+    },
+    "Blatt „%@“: „%@“ steht nicht in der Auswahlliste der Vorlage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheet “%@”: “%@” is not in the template's drop-down list."
+          }
+        }
+      }
+    },
+    "Ein Blatt pro Monat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One sheet per month"
+          }
+        }
+      }
+    },
+    "Ein Blatt für den Monat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One sheet for the month"
+          }
+        }
+      }
+    },
+    "Keine Kopfzeile erkannt – bitte Spalten selbst zuordnen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No header row found – please map the columns yourself."
+          }
+        }
+      }
+    },
+    "Vorlage importieren": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import template"
+          }
+        }
+      }
+    },
+    "Importiere die Excel-Vorlage (.xlsx), die dein Arbeitgeber ausgibt, und ordne einmal zu, wo Beginn, Pause, Ende, Abwesenheit und Bemerkung stehen. Toki füllt nur diese Zellen. Formeln und Formate bleiben unverändert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import the Excel template (.xlsx) your employer provides and map once where start, break, end, absence and remark go. Toki fills only those cells. Formulas and formats stay untouched."
+          }
+        }
+      }
+    },
+    "Firmenvorlagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Employer templates"
+          }
+        }
+      }
+    },
+    "Import fehlgeschlagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import failed"
+          }
+        }
+      }
+    },
+    "Name der Vorlage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Template name"
+          }
+        }
+      }
+    },
+    "Zuordnung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mapping"
+          }
+        }
+      }
+    },
+    "Aufbau": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Layout"
+          }
+        }
+      }
+    },
+    "Blatt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheet"
+          }
+        }
+      }
+    },
+    "Blätter der 12 Monate": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheets of the 12 months"
+          }
+        }
+      }
+    },
+    "Erste Datenzeile: %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First data row: %lld"
+          }
+        }
+      }
+    },
+    "Zeile des 1. Tags. Jeder weitere Tag steht darunter.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Row of day 1. Each further day follows below."
+          }
+        }
+      }
+    },
+    "Spalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columns"
+          }
+        }
+      }
+    },
+    "Pause bis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break to"
+          }
+        }
+      }
+    },
+    "Pausendauer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break duration"
+          }
+        }
+      }
+    },
+    "Abwesenheit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Absence"
+          }
+        }
+      }
+    },
+    "Bemerkung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remark"
+          }
+        }
+      }
+    },
+    "Blatt!Zelle, z. B. Einstellungen!B3": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sheet!Cell, e.g. Settings!B3"
+          }
+        }
+      }
+    },
+    "Jahr: Blatt!Zelle": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year: Sheet!Cell"
+          }
+        }
+      }
+    },
+    "Einzelne Zellen (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Single cells (optional)"
+          }
+        }
+      }
+    },
+    "Name des Mitarbeiters und Jahr, falls die Vorlage sie oben erwartet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Employee name and year, if the template expects them at the top."
+          }
+        }
+      }
+    },
+    "Abwesenheiten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Absences"
+          }
+        }
+      }
+    },
+    "Text in der Vorlage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text in the template"
+          }
+        }
+      }
+    },
+    "Der Text, den die Vorlage für diese Tagesart erwartet, z. B. aus ihrer Auswahlliste.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The text the template expects for this kind of day, e.g. from its drop-down list."
+          }
+        }
+      }
+    },
+    "Gutschrift-Text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Credit text"
+          }
+        }
+      }
+    },
+    "Vorlage rechnet über Mitternacht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Template wraps past midnight"
+          }
+        }
+      }
+    },
+    "Die Urlaubstag-Gutschrift steht in der Bemerkung. Schalte Mitternacht ein, wenn die Formeln der Vorlage Nachtschichten korrekt rechnen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The vacation day credit goes into the remark. Turn midnight on if the template's formulas handle night shifts correctly."
+          }
+        }
+      }
+    },
+    "%@ ausfüllen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill in %@"
+          }
+        }
+      }
+    },
+    "Firmenvorlagen verwalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage employer templates"
+          }
+        }
+      }
+    },
+    "Summen in der Vorlage berechnet Excel nach den Formeln deines Arbeitgebers. Gilt für den gewählten Monat.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Totals in the template are calculated by Excel using your employer's formulas. Applies to the selected month."
+          }
+        }
+      }
+    },
+    "Firmenname oder Logo-Text": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Company name or logo text"
+          }
+        }
+      }
+    },
+    "Akzentfarbe": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accent colour"
+          }
+        }
+      }
+    },
+    "Auf Schwarz zurücksetzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset to black"
+          }
+        }
+      }
+    },
+    "Fußzeile, z. B. Adresse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Footer, e.g. address"
+          }
+        }
+      }
+    },
+    "Kopf und Fuß": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Header and footer"
+          }
+        }
+      }
+    },
+    "Der Name steht oben links auf jeder Seite des Arbeitszeitnachweises, die Farbe färbt Linie und Tabellenkopf, die Fußzeile steht unten auf jeder Seite.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The name appears top left on every page of the working-time statement, the colour tints the rule and the table header, the footer sits at the bottom of every page."
+          }
+        }
+      }
+    },
+    "Spalte „Prüfung ArbZG“": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“ArbZG check” column"
+          }
+        }
+      }
+    },
+    "Nur wenn nötig": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only when needed"
+          }
+        }
+      }
+    },
+    "Nie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never"
+          }
+        }
+      }
+    },
+    "„Nur wenn nötig“ zeigt die Spalte, sobald ein Tag etwas zu melden hat: eine Überschreitung, einen Hinweis oder einen offenen Ersatzruhetag. Sonst bekommt die Bemerkung den Platz.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Only when needed” shows the column as soon as a day has something to report: a violation, a note or an open replacement rest day. Otherwise the remark gets the space."
+          }
+        }
+      }
+    },
+    "PDF-Design": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF design"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

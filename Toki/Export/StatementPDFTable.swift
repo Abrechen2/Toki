@@ -29,13 +29,13 @@ extension StatementPDFWriter {
 
     private func tableHeader() {
         let attributes = headerAttributes
-        let height = zip(Style.columnTitles, Style.columnWidths).map { title, width in
+        let height = zip(columnTitles, columnWidths).map { title, width in
             Style.height(title, attributes, width: width - 2 * Style.cellPadding)
         }.max() ?? 0
         let rowHeight = height + 2 * Style.headerPadding
-        Style.fill(CGRect(x: Style.marginX, y: y, width: Style.contentWidth, height: rowHeight), Style.ink)
+        Style.fill(CGRect(x: Style.marginX, y: y, width: Style.contentWidth, height: rowHeight), accent)
         var x = Style.marginX
-        for (title, width) in zip(Style.columnTitles, Style.columnWidths) {
+        for (title, width) in zip(columnTitles, columnWidths) {
             Style.draw(title, attributes, at: CGPoint(x: x + Style.cellPadding, y: y + Style.headerPadding),
                        width: width - 2 * Style.cellPadding)
             x += width
@@ -51,7 +51,7 @@ extension StatementPDFWriter {
             Self.breakable(row.kind), "", row.check,
         ]
         let plain = Style.attributes(Style.font(9), lineHeight: 1.35)
-        return texts.enumerated().map { index, text in
+        return texts.prefix(columnWidths.count).enumerated().map { index, text in
             var attributes = plain
             if index == 11 { return remarkCell(row, plain: plain) }
             if index == 9 { attributes[.font] = Style.font(9, bold: true) }
@@ -72,7 +72,7 @@ extension StatementPDFWriter {
     }
 
     private func rowHeight(_ cells: [NSAttributedString]) -> CGFloat {
-        let text = zip(cells, Style.columnWidths).map { cell, width in
+        let text = zip(cells, columnWidths).map { cell, width in
             Style.height(cell, width: width - 2 * Style.cellPadding)
         }.max() ?? 0
         return text + 2 * Style.cellPadding
@@ -87,7 +87,7 @@ extension StatementPDFWriter {
         }
         if let block = row.block { drawBlockMark(block, top: y, height: height) }
         var x = Style.marginX
-        for (cell, width) in zip(cells, Style.columnWidths) {
+        for (cell, width) in zip(cells, columnWidths) {
             Style.draw(cell, at: CGPoint(x: x + Style.cellPadding, y: y + Style.cellPadding),
                        width: width - 2 * Style.cellPadding)
             x += width

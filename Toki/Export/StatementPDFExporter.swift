@@ -87,6 +87,8 @@ final class StatementPDFWriter {
         context.beginPage()
         pageNumber += 1
         y = Style.marginY
+        y += drawBrand(at: y)
+        drawDesignFooter()
         let x = Style.marginX, width = Style.contentWidth
         let rightWidth: CGFloat = 220
         let created = Self.dateFormatter.string(from: statement.createdAt)
@@ -117,7 +119,7 @@ final class StatementPDFWriter {
         Style.draw(right, rightAttributes, at: CGPoint(x: x + width - rightWidth, y: y + blockHeight - rightHeight),
                    width: rightWidth)
         y += blockHeight + 8 * Style.scale
-        Style.line(x: x, y: y, width: width, thickness: 1.5 * Style.scale, color: Style.ink)
+        Style.line(x: x, y: y, width: width, thickness: 1.5 * Style.scale, color: accent)
         y += 1.5 * Style.scale + Style.gap
     }
 

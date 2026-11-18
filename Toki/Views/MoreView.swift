@@ -38,6 +38,10 @@ struct MoreView: View {
                         Label("Zusammenhängende Tage", systemImage: "rectangle.split.1x2")
                     }
                     .accessibilityIdentifier("blocks")
+                    NavigationLink { StatementDesignView() } label: {
+                        Label("PDF-Design", systemImage: "paintpalette")
+                    }
+                    .accessibilityIdentifier("pdfDesign")
                     NavigationLink { OfficeSettingsView() } label: {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
