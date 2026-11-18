@@ -337,6 +337,8 @@ public struct Settings: Codable, Hashable, Sendable {
     public var blocks: BlockSettings
     /// Look of the statement PDF.
     public var statementDesign: StatementDesign
+    /// Month list: show an entry's remark next to its times instead of the break.
+    public var listRemarkInsteadOfBreak: Bool
 
     public init(jobName: String, initialOvertimeSeconds: Int, anchor: VacationAnchor,
                 entitlementPerYear: Double, schedule: WeekSchedule, holidayRegion: HolidayRegion,
@@ -344,7 +346,8 @@ public struct Settings: Codable, Hashable, Sendable {
                 compliance: CompliancePolicy? = nil, scheduleChanges: [ScheduleChange] = [],
                 holidayOptions: HolidayOptions = HolidayOptions(), statements: [MonthStatement] = [],
                 presets: PresetSettings = PresetSettings(), blocks: BlockSettings = BlockSettings(),
-                statementDesign: StatementDesign = StatementDesign()) {
+                statementDesign: StatementDesign = StatementDesign(), listRemarkInsteadOfBreak: Bool = false) {
+        self.listRemarkInsteadOfBreak = listRemarkInsteadOfBreak
         self.statementDesign = statementDesign
         self.blocks = blocks
         self.statements = statements
@@ -364,7 +367,7 @@ public struct Settings: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case jobName, initialOvertimeSeconds, anchor, entitlementPerYear, schedule, holidayRegion, office, categories
-        case compliance, scheduleChanges, holidayOptions, statements, presets, blocks, statementDesign
+        case compliance, scheduleChanges, holidayOptions, statements, presets, blocks, statementDesign, listRemarkInsteadOfBreak
     }
 
     /// Schedule of a day: the latest schedule change that started on or before it, else the base schedule.
@@ -390,6 +393,7 @@ public struct Settings: Codable, Hashable, Sendable {
         presets = try c.decodeIfPresent(PresetSettings.self, forKey: .presets) ?? PresetSettings()
         blocks = try c.decodeIfPresent(BlockSettings.self, forKey: .blocks) ?? BlockSettings()
         statementDesign = try c.decodeIfPresent(StatementDesign.self, forKey: .statementDesign) ?? StatementDesign()
+        listRemarkInsteadOfBreak = try c.decodeIfPresent(Bool.self, forKey: .listRemarkInsteadOfBreak) ?? false
     }
 
     /// Later fields are written only when set, so settings that never used them stay unchanged.
@@ -410,6 +414,7 @@ public struct Settings: Codable, Hashable, Sendable {
         if presets != PresetSettings() { try c.encode(presets, forKey: .presets) }
         if blocks != BlockSettings() { try c.encode(blocks, forKey: .blocks) }
         if statementDesign != StatementDesign() { try c.encode(statementDesign, forKey: .statementDesign) }
+        if listRemarkInsteadOfBreak { try c.encode(true, forKey: .listRemarkInsteadOfBreak) }
     }
 
     public static let `default` = Settings(

@@ -334,7 +334,8 @@ struct DayRow: View {
                     Text(day.credit == nil ? "–" : "Kein Eintrag").foregroundStyle(Theme.secondaryText)
                 }
                 ForEach(day.entries) { entry in
-                    EntrySummary(entry: entry, documented: documented, date: day.date)
+                    EntrySummary(entry: entry, documented: documented, date: day.date,
+                                 remarkInsteadOfBreak: store.settings.listRemarkInsteadOfBreak)
                 }
                 if let credit = day.credit {
                     let text = credit.note.isEmpty ? String(localized: "Urlaubstag-Gutschrift") : credit.note

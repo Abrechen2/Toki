@@ -51,3 +51,14 @@ final class PDFDesignTests: XCTestCase {
         XCTAssertNil(StatementDesign.rgb(fromHex: "B91C1"))
     }
 }
+
+final class ListDisplayTests: XCTestCase {
+    func testRemarkInsteadOfBreakIsOffAndStaysOutOfOldJSON() throws {
+        XCTAssertFalse(Settings.default.listRemarkInsteadOfBreak)
+        XCTAssertFalse(String(data: try JSONEncoder().encode(Settings.default), encoding: .utf8)!.contains("listRemark"))
+        var changed = Settings.default
+        changed.listRemarkInsteadOfBreak = true
+        let back = try JSONDecoder().decode(Settings.self, from: JSONEncoder().encode(changed))
+        XCTAssertTrue(back.listRemarkInsteadOfBreak)
+    }
+}

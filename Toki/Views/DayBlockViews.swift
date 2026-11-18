@@ -86,6 +86,16 @@ struct BlocksSettingsView: View {
     var body: some View {
         List {
             Section {
+                Toggle("Bemerkung statt Pause", isOn: Binding(
+                    get: { store.settings.listRemarkInsteadOfBreak },
+                    set: { value in var new = store.settings; new.listRemarkInsteadOfBreak = value; store.saveSettings(new) }))
+                    .accessibilityIdentifier("remarkInsteadOfBreak")
+            } header: {
+                Text("Monatsliste")
+            } footer: {
+                Text("Zeigt in der Zeile eines Tages die Bemerkung neben den Zeiten statt der Pause. Ohne Bemerkung bleibt die Pause stehen.")
+            }
+            Section {
                 Toggle("Zusammenhängende Tage hervorheben", isOn: Binding(
                     get: { blocks.isEnabled }, set: { value in change { $0.isEnabled = value } }))
                     .accessibilityIdentifier("blocksEnabled")

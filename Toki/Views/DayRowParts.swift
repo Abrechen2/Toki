@@ -8,6 +8,10 @@ struct EntrySummary: View {
     var documented = false
     /// The entry's day; on documented days times outside the home zone then show their zones.
     var date: LocalDate? = nil
+    /// Month list option: the remark stands next to the times in place of the break (when there is a remark).
+    var remarkInsteadOfBreak = false
+
+    private var showsRemarkInline: Bool { remarkInsteadOfBreak && !entry.note.isEmpty }
 
     /// "12:00 GST–19:30 MESZ" like the statement, nil for times in the home zone.
     private var zonedSpan: String? {
@@ -46,7 +50,9 @@ struct EntrySummary: View {
                 } else {
                     Text("\(HoursFormat.clock(start))–?").font(.subheadline.monospacedDigit())
                 }
-                if entry.breakSeconds > 0 {
+                if showsRemarkInline {
+                    Text(entry.note).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
+                } else if entry.breakSeconds > 0 {
                     Text(breakText)
                         .font(.caption).foregroundStyle(Theme.secondaryText)
                 }
@@ -65,7 +71,7 @@ struct EntrySummary: View {
                     .foregroundStyle(Theme.weekend)
                     .accessibilityIdentifier("uncertain")
             }
-            if !entry.note.isEmpty {
+            if !entry.note.isEmpty && !showsRemarkInline {
                 Text(entry.note).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
             }
         } else {
