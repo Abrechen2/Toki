@@ -21,7 +21,7 @@ struct TokiApp: App {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: inMemory)
         do {
             container = try ModelContainer(for: DayModel.self, EntryModel.self, SettingsModel.self, VisitModel.self,
-                                           ChangeModel.self,
+                                           ChangeModel.self, ExportTemplateModel.self,
                                            configurations: configuration)
         } catch {
             fatalError("SwiftData store could not be opened: \(error)")
@@ -48,6 +48,17 @@ struct TokiApp: App {
            let data = FileManager.default.contents(atPath: path), let snapshot = try? Snapshot.decode(data) {
             store.restore(snapshot)
             store.completeOnboarding()
+        }
+        // UI tests: an employer template without going through the file picker; the mapping comes
+        // from `<path>.mapping.json` when it exists, else from the header suggestion.
+        if inMemory, let path = ProcessInfo.processInfo.environment["TOKI_TEMPLATE"],
+           let data = FileManager.default.contents(atPath: path) {
+            let stored = FileManager.default.contents(atPath: path + ".mapping.json")
+                .flatMap { try? JSONDecoder().decode(TemplateMapping.self, from: $0) }
+            if let mapping = stored ?? (try? TemplateInspector.suggest(template: data)) {
+                store.saveTemplate(ExportTemplate(id: UUID(), name: URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent,
+                                                  fileData: data, mapping: mapping, createdAt: Date()))
+            }
         }
         if inMemory, ProcessInfo.processInfo.environment["TOKI_COMPLIANCE_DEMO"] == "1" {
             store.restore(ComplianceDemo.snapshot(automatic: ProcessInfo.processInfo.environment["TOKI_AUTOMATIC_DEMO"] == "1"))

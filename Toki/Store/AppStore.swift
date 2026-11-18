@@ -30,7 +30,7 @@ final class AppStore {
     /// "Rückgängig" next to the toast, e.g. after booking several days; nil for a plain toast.
     private(set) var toastUndo: (() -> Void)?
 
-    @ObservationIgnored private let context: ModelContext
+    @ObservationIgnored let context: ModelContext
 
     init(context: ModelContext, onboardingAllowed: Bool = true) {
         self.context = context
@@ -557,7 +557,7 @@ final class AppStore {
     }
 
     /// Runs all changes of one action and saves them together, or none of them.
-    private func transaction(_ changes: () throws -> Void) {
+    func transaction(_ changes: () throws -> Void) {
         do {
             try changes()
         } catch {
@@ -579,7 +579,7 @@ final class AppStore {
 
     /// Rolls back unsaved changes and reloads memory from the store, so the UI never shows data
     /// that is not saved; no confirmation and no backup follow.
-    private func fail(_ error: Error) {
+    func fail(_ error: Error) {
         lastSaveFailed = true
         lastError = String(localized: "Speichern fehlgeschlagen: \(error.localizedDescription)")
         context.rollback()

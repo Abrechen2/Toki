@@ -13,6 +13,8 @@ struct ExportView: View {
     @State private var categoryID: UUID?
     @State private var file: URL?
     @State private var error: String?
+    @State private var templates: [ExportTemplate] = []
+    @State private var notes: [String] = []
 
     private var range: (start: LocalDate, end: LocalDate) {
         switch period {
@@ -85,6 +87,7 @@ struct ExportView: View {
                         LabeledContent("Tage mit Einträgen", value: "\(days.count)")
                     }
                 }
+                templateSection
                 Section {
                     Button { export(pdf: true) } label: { Label("PDF erstellen", systemImage: "doc.richtext") }
                         .accessibilityIdentifier("exportPDF")
@@ -98,6 +101,7 @@ struct ExportView: View {
                 }
             }
             .navigationTitle("Export")
+            .onAppear { templates = store.exportTemplates() }
             .onChange(of: period) { file = nil }
             .onChange(of: month) { file = nil }
             .onChange(of: categoryID) { file = nil }
@@ -106,6 +110,40 @@ struct ExportView: View {
             .alert("Export fehlgeschlagen", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(error ?? "") }
+        }
+    }
+
+    private var templateSection: some View {
+        Section {
+            ForEach(templates) { template in
+                Button { exportTemplate(template) } label: {
+                    Label("\(template.name) ausfüllen", systemImage: "tablecells.badge.ellipsis")
+                }
+                .accessibilityIdentifier("fill-\(template.name)")
+            }
+            NavigationLink { TemplateListView() } label: { Label("Firmenvorlagen verwalten", systemImage: "doc.badge.gearshape") }
+                .accessibilityIdentifier("templates")
+            ForEach(notes, id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.warningText) }
+        } header: {
+            Text("Firmenvorlagen")
+        } footer: {
+            if !templates.isEmpty {
+                Text("Summen in der Vorlage berechnet Excel nach den Formeln deines Arbeitgebers. Gilt für den gewählten Monat.")
+            }
+        }
+    }
+
+    private func exportTemplate(_ template: ExportTemplate) {
+        notes = []
+        do {
+            let report = try MonthlyReportService.make(year: month.year, month: month.month, format: .template,
+                                                       template: template, store: store)
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent(report.fileName)
+            try report.data.write(to: url, options: .atomic)
+            file = url
+            notes = MonthlyReportService.summary(report.warnings) + report.mappingIssues.map(\.userText)
+        } catch {
+            self.error = error.localizedDescription
         }
     }
 

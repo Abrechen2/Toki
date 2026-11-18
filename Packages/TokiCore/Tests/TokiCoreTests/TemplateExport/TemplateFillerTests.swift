@@ -292,8 +292,25 @@ final class TemplateFillerTests: XCTestCase {
         try result.data.write(to: URL(fileURLWithPath: path))
     }
 
+    /// The synthetic employer template itself, for app-level checks on a simulator.
+    func testWritesTemplateWhenRequested() throws {
+        guard let path = ProcessInfo.processInfo.environment["TOKI_TEMPLATE_OUT"] else { throw XCTSkip("TOKI_TEMPLATE_OUT not set") }
+        try template().write(to: URL(fileURLWithPath: path))
+        try JSONEncoder().encode(try mapping(texts: [
+            .vacation: "Urlaub", .sick: "Krank", .childSick: "Kind krank", .publicHoliday: "Feiertag",
+            .specialLeave: "Sonderurlaub", .overtimeReduction: "Abbau",
+        ])).write(to: URL(fileURLWithPath: path + ".mapping.json"))
+    }
+
+    /// The app stores the mapping as JSON and reads it back.
+    func testMappingSurvivesJSON() throws {
+        let original = try mapping(wraps: true, texts: [.sick: "Krank"])
+        XCTAssertEqual(try JSONDecoder().decode(TemplateMapping.self, from: JSONEncoder().encode(original)), original)
+    }
+
     /// Markup the patcher writes for a number cell; derived from the patcher's own formatter.
     private func cellMarkup(_ value: Double, _ cell: String) throws -> String {
         "<c r=\"\(cell)\" s=\"1\"><v>\(try SheetXMLPatcher.format(value))</v></c>"
     }
 }
+

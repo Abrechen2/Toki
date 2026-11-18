@@ -116,3 +116,22 @@ final class ChangeModel {
 
     var record: ChangeRecord? { try? JSONDecoder().decode(ChangeRecord.self, from: json) }
 }
+
+/// An employer's Excel timesheet and where its input cells are (see `TemplateMapping`).
+@Model
+final class ExportTemplateModel {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    @Attribute(.externalStorage) var fileData: Data
+    /// JSON of `TemplateMapping`.
+    var mappingJSON: Data
+    var createdAt: Date
+
+    init(id: UUID = UUID(), name: String, fileData: Data, mappingJSON: Data, createdAt: Date = Date()) {
+        self.id = id
+        self.name = name
+        self.fileData = fileData
+        self.mappingJSON = mappingJSON
+        self.createdAt = createdAt
+    }
+}
