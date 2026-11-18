@@ -41,11 +41,10 @@ public enum StatementReport {
         }
         let findings = Dictionary(grouping: checked, by: \.date)
         let obligations = RestObligations.all(days: days, settings: settings, homeZone: homeZone)
+        let holidays = Holidays.dates(year: first.year, region: settings.holidayRegion, options: settings.holidayOptions)
         let builder = StatementRowBuilder(
             settings: settings, homeZone: homeZone, today: today, findings: findings,
-            obligations: obligations, restBefore: rests,
-            holidays: Holidays.dates(year: first.year, region: settings.holidayRegion,
-                                     options: settings.holidayOptions))
+            obligations: obligations, restBefore: rests, holidays: holidays)
 
         // Only days the mode documents get a row; days before its start (or after its end) are left out.
         var rows: [StatementRow] = []
@@ -56,6 +55,8 @@ public enum StatementReport {
             }
             date = date.adding(days: 1)
         }
+
+        rows = markBlocks(rows, month: first, days: index, settings: settings, holidays: holidays)
 
         let closing = OvertimeAccount.total(days: days, settings: settings, through: last,
                                             homeZone: homeZone, today: today)
@@ -75,6 +76,29 @@ public enum StatementReport {
             header: header(month: first, settings: settings, opening: opening, openingDate: start?.date),
             rules: settings.compliance?.rules(forMonth: first) ?? ComplianceRules(), rows: rows,
             openObligations: openAtEnd(obligations, first: first, last: last))
+    }
+
+    /// Marks the rows of every block of consecutive days. Rows are the days the statement has: a
+    /// weekend without a row stays inside the block, and the caption goes on its first row.
+    static func markBlocks(_ rows: [StatementRow], month: LocalDate, days: [LocalDate: DayRecord],
+                           settings: Settings, holidays: [LocalDate: String]) -> [StatementRow] {
+        let monthDays = (0..<month.daysInMonth).map { offset -> DayRecord in
+            let date = month.adding(days: offset)
+            return days[date] ?? DayRecord(date: date, targetSeconds: 0, entries: [])
+        }
+        let blocks = DayBlock.blocks(in: monthDays, settings: settings.blocks, isHoliday: { holidays[$0] != nil })
+        guard !blocks.isEmpty else { return rows }
+        var result = rows
+        for block in blocks {
+            let indices = rows.indices.filter { block.position(of: rows[$0].date) != nil }
+            for (order, index) in indices.enumerated() {
+                let position: DayBlock.Position = indices.count == 1 ? .single
+                    : order == 0 ? .start : order == indices.count - 1 ? .end : .middle
+                result[index].block = RowBlock(kind: block.kind, position: position,
+                                               caption: order == 0 ? block.germanCaption : nil)
+            }
+        }
+        return result
     }
 
     /// Obligations from work up to the month's end that were not fulfilled by then and were still

@@ -32,10 +32,14 @@ public struct StatementRow: Codable, Hashable, Sendable {
     /// What the user stated about a violation of this day; nil without a violation and in
     /// statements frozen before it was kept.
     public var violationReview: ViolationReview?
+    /// The block of consecutive days this row belongs to; nil outside a block and in statements
+    /// frozen before blocks existed.
+    public var block: RowBlock?
 
     public init(date: LocalDate, weekday: String, place: String, times: String, breaks: String,
                 legalWork: Int?, travel: Int?, target: Int?, credit: Int?, delta: Int?, kind: String,
-                remark: String, check: String, style: RowStyle, violationReview: ViolationReview? = nil) {
+                remark: String, check: String, style: RowStyle, violationReview: ViolationReview? = nil, block: RowBlock? = nil) {
+        self.block = block
         self.date = date
         self.weekday = weekday
         self.place = place
@@ -51,6 +55,20 @@ public struct StatementRow: Codable, Hashable, Sendable {
         self.check = check
         self.style = style
         self.violationReview = violationReview
+    }
+}
+
+/// Where a statement row sits in a block of consecutive days. Positions count the rows the statement
+/// has, so a weekend without a row does not split a block; the caption is on the first row only.
+public struct RowBlock: Codable, Hashable, Sendable {
+    public var kind: BlockKind
+    public var position: DayBlock.Position
+    public var caption: String?
+
+    public init(kind: BlockKind, position: DayBlock.Position, caption: String? = nil) {
+        self.kind = kind
+        self.position = position
+        self.caption = caption
     }
 }
 

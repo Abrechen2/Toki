@@ -3,6 +3,17 @@ import Foundation
 /// Kinds of day that can form a visible block of consecutive days.
 public enum BlockKind: String, Codable, CaseIterable, Sendable {
     case trip, vacation, sick, childSick, publicHoliday
+
+    /// German name as the statement writes it.
+    public var germanName: String {
+        switch self {
+        case .trip: return "Dienstreise"
+        case .vacation: return "Urlaub"
+        case .sick: return "Krank"
+        case .childSick: return "Kind krank"
+        case .publicHoliday: return "Feiertag"
+        }
+    }
 }
 
 /// One calendar day as seen by the block grouping.
@@ -40,7 +51,7 @@ public struct BlockSettings: Hashable, Codable, Sendable {
 
 /// A run of consecutive days of one kind.
 public struct DayBlock: Equatable, Sendable {
-    public enum Position: Sendable { case single, start, middle, end }
+    public enum Position: String, Codable, Sendable { case single, start, middle, end }
 
     public var kind: BlockKind
     public var firstOrdinal: Int, lastOrdinal: Int
@@ -134,5 +145,20 @@ extension DayBlock {
         guard let dates, dates.contains(date) else { return nil }
         if dates.lowerBound == dates.upperBound { return .single }
         return date == dates.lowerBound ? .start : date == dates.upperBound ? .end : .middle
+    }
+}
+
+extension DayBlock {
+    /// "Dienstreise · Hamburg · 2 Tage · 1 Übernachtung"; only trips name their nights.
+    public var germanCaption: String {
+        var parts = [kind.germanName]
+        if let note, !note.isEmpty { parts.append(note) }
+        parts.append(calendarDays == 1 ? "1 Tag" : "\(calendarDays) Tage")
+        if kind == .trip {
+            parts.append(nights == 0 ? "ohne Übernachtung" : nights == 1 ? "1 Übernachtung" : "\(nights) Übernachtungen")
+        } else if workingDays != calendarDays {
+            parts.append("\(workingDays) Arbeitstage")
+        }
+        return parts.joined(separator: " · ")
     }
 }

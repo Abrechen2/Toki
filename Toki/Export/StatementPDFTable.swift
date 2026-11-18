@@ -48,11 +48,12 @@ extension StatementPDFWriter {
         let texts = [
             Self.dayMonth(row.date), row.weekday, row.place, row.times, row.breaks, hours(row.legalWork),
             hours(row.travel), hours(row.target), hours(row.credit), row.delta.map(StatementFormat.signed) ?? "–",
-            Self.breakable(row.kind), row.remark.isEmpty ? "–" : row.remark, row.check,
+            Self.breakable(row.kind), "", row.check,
         ]
         let plain = Style.attributes(Style.font(9), lineHeight: 1.35)
         return texts.enumerated().map { index, text in
             var attributes = plain
+            if index == 11 { return remarkCell(row, plain: plain) }
             if index == 9 { attributes[.font] = Style.font(9, bold: true) }
             if index == 12 && row.style == .violation {
                 attributes[.font] = Style.font(9, bold: true)
@@ -84,6 +85,7 @@ extension StatementPDFWriter {
         case .absence: Style.fill(rect, Style.absenceTint)
         case .normal, .violation: break
         }
+        if let block = row.block { drawBlockMark(block, top: y, height: height) }
         var x = Style.marginX
         for (cell, width) in zip(cells, Style.columnWidths) {
             Style.draw(cell, at: CGPoint(x: x + Style.cellPadding, y: y + Style.cellPadding),
