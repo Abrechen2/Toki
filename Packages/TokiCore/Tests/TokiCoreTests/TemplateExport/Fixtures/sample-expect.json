@@ -1,0 +1,20 @@
+[
+  {"sheet": "Einstellungen", "cell": "B2", "value": "Erika Muster"},
+  {"sheet": "Einstellungen", "cell": "B3", "value": 2027},
+  {"sheet": "Jan", "cell": "C4", "value": "Datum"},
+  {"sheet": "Jan", "cell": "C8", "value": "08:00"},
+  {"sheet": "Jan", "cell": "D8", "value": "12:00"},
+  {"sheet": "Jan", "cell": "E8", "value": "12:30"},
+  {"sheet": "Jan", "cell": "F8", "value": "16:30"},
+  {"sheet": "Jan", "cell": "C6", "value": "08:00"},
+  {"sheet": "Jan", "cell": "F6", "value": "16:30"},
+  {"sheet": "Jan", "cell": "L6", "value": "Urlaubstag-Gutschrift +1 – Australien"},
+  {"sheet": "Jan", "cell": "C9", "value": "08:00"},
+  {"sheet": "Jan", "cell": "G9", "value": "Krank"},
+  {"sheet": "Feb", "cell": "C5", "value": "08:00"},
+  {"sheet": "Feb", "cell": "F5", "value": "16:30"},
+  {"sheet": "Jan", "cell": "H5", "formula": true},
+  {"sheet": "Jan", "cell": "H8", "formula": true},
+  {"sheet": "Jan", "cell": "H35", "formula": true},
+  {"sheet": "Feb", "cell": "H5", "formula": true}
+]
