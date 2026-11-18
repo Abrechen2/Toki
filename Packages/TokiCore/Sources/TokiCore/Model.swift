@@ -335,13 +335,17 @@ public struct Settings: Codable, Hashable, Sendable {
     public var presets: PresetSettings
     /// How consecutive trip, vacation and sick days are grouped in the month list and the exports.
     public var blocks: BlockSettings
+    /// Look of the statement PDF.
+    public var statementDesign: StatementDesign
 
     public init(jobName: String, initialOvertimeSeconds: Int, anchor: VacationAnchor,
                 entitlementPerYear: Double, schedule: WeekSchedule, holidayRegion: HolidayRegion,
                 office: OfficeLocation? = nil, categories: [EntryCategory] = [],
                 compliance: CompliancePolicy? = nil, scheduleChanges: [ScheduleChange] = [],
                 holidayOptions: HolidayOptions = HolidayOptions(), statements: [MonthStatement] = [],
-                presets: PresetSettings = PresetSettings(), blocks: BlockSettings = BlockSettings()) {
+                presets: PresetSettings = PresetSettings(), blocks: BlockSettings = BlockSettings(),
+                statementDesign: StatementDesign = StatementDesign()) {
+        self.statementDesign = statementDesign
         self.blocks = blocks
         self.statements = statements
         self.presets = presets
@@ -360,7 +364,7 @@ public struct Settings: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case jobName, initialOvertimeSeconds, anchor, entitlementPerYear, schedule, holidayRegion, office, categories
-        case compliance, scheduleChanges, holidayOptions, statements, presets, blocks
+        case compliance, scheduleChanges, holidayOptions, statements, presets, blocks, statementDesign
     }
 
     /// Schedule of a day: the latest schedule change that started on or before it, else the base schedule.
@@ -385,6 +389,7 @@ public struct Settings: Codable, Hashable, Sendable {
         statements = try c.decodeIfPresent([MonthStatement].self, forKey: .statements) ?? []
         presets = try c.decodeIfPresent(PresetSettings.self, forKey: .presets) ?? PresetSettings()
         blocks = try c.decodeIfPresent(BlockSettings.self, forKey: .blocks) ?? BlockSettings()
+        statementDesign = try c.decodeIfPresent(StatementDesign.self, forKey: .statementDesign) ?? StatementDesign()
     }
 
     /// Later fields are written only when set, so settings that never used them stay unchanged.
@@ -404,6 +409,7 @@ public struct Settings: Codable, Hashable, Sendable {
         if !statements.isEmpty { try c.encode(statements, forKey: .statements) }
         if presets != PresetSettings() { try c.encode(presets, forKey: .presets) }
         if blocks != BlockSettings() { try c.encode(blocks, forKey: .blocks) }
+        if statementDesign != StatementDesign() { try c.encode(statementDesign, forKey: .statementDesign) }
     }
 
     public static let `default` = Settings(
