@@ -36,6 +36,14 @@ struct MonthCloseSummary: View {
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("closeAccount")
+            if let taken = statement.vacationTaken, let remaining = statement.vacationRemaining {
+                LabeledContent("Urlaub") {
+                    Text("\(HoursFormat.days(taken)) d genommen · \(HoursFormat.days(remaining)) d Rest")
+                        .monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("closeVacation")
+            }
         } header: {
             if case .overdue(_, let since)? = status {
                 Text("\(DateText.monthYear(statement.month)) · überfällig seit \(DateText.dayMonth(since))")

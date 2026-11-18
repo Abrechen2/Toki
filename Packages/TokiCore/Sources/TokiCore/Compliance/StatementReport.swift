@@ -70,12 +70,18 @@ public enum StatementReport {
             rows = rows.map { $0.date <= start.date ? beforeOpening($0) : $0 }
         }
         let revision = previous.map { $0.month == first ? $0.revision + 1 : 1 } ?? 1
-        return MonthStatement(
+        let taken = days.filter { $0.date >= first && $0.date <= last }.reduce(0.0) { total, day in
+            total + day.entries.filter { $0.kind == .vacation }.reduce(0.0) { $0 + ($1.dayFraction ?? 1) }
+        }
+        var result = MonthStatement(
             month: first, revision: revision, createdAt: now, closingBalanceSeconds: closing,
             openingBalanceSeconds: opening,
             header: header(month: first, settings: settings, opening: opening, openingDate: start?.date),
             rules: settings.compliance?.rules(forMonth: first) ?? ComplianceRules(), rows: rows,
             openObligations: openAtEnd(obligations, first: first, last: last))
+        result.vacationTaken = taken
+        result.vacationRemaining = VacationLedger(days: days, settings: settings).balance(on: last)
+        return result
     }
 
     /// Marks the rows of every block of consecutive days. Rows are the days the statement has: a

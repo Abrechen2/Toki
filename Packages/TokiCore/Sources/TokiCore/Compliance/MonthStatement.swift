@@ -131,6 +131,10 @@ public struct MonthStatement: Codable, Hashable, Sendable {
     /// Replacement rest days still owed at the end of the month for work up to then; nil in
     /// statements written before this was frozen.
     public var openObligations: [RestObligation]?
+    /// Vacation days taken in the month (half days count 0.5) and the balance at its end; nil in
+    /// statements written before this was frozen.
+    public var vacationTaken: Double?
+    public var vacationRemaining: Double?
 
     public init(month: LocalDate, revision: Int, createdAt: Date, sentAt: Date? = nil, confirmedAt: Date? = nil,
                 confirmationNote: String = "", closingBalanceSeconds: Int, openingBalanceSeconds: Int,

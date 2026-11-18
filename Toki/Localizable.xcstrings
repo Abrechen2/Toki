@@ -7640,6 +7640,16 @@
           }
         }
       }
+    },
+    "%@ d genommen · %@ d Rest": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ d taken · %@ d left"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
