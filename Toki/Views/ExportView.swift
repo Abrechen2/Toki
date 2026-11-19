@@ -163,8 +163,16 @@ struct ExportView: View {
             data = pdf ? CategoryPDFExporter.make(report: report, category: category, period: title, store: store)
                        : Data(report.csv.utf8)
         } else {
-            data = pdf ? PDFExporter.make(title: title, days: days, store: store, periodEnd: range.end)
-                       : Data(CSVExport.make(days: days).utf8)
+            // A month as PDF is the landscape statement (the month close's layout), documented or not.
+            if pdf && period == .month {
+                let statement = StatementReport.make(month: month, days: store.sortedDays, settings: store.settings,
+                                                     homeZone: store.homeZone, previous: store.latestStatement(of: month),
+                                                     documentAllDays: true)
+                data = StatementPDFExporter.render(statement, settings: store.settings, corrections: [])
+            } else {
+                data = pdf ? PDFExporter.make(title: title, days: days, store: store, periodEnd: range.end)
+                           : Data(CSVExport.make(days: days).utf8)
+            }
         }
         do {
             try data.write(to: url, options: .atomic)

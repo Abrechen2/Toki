@@ -21,9 +21,10 @@ public enum StatementReport {
     /// The statement of `month` (any day of it). Rows cover every documented day of the month that
     /// has entries, a target or is a holiday; free days without entries are left out. `days` should hold
     /// all stored days (obligations and the account reach beyond the month). `previous` is the last
-    /// statement of the same month, if any; the new one gets the next revision number.
+    /// statement of the same month, if any; the new one gets the next revision number. With
+    /// `documentAllDays` the days the mode does not document get rows too (the month export), unchecked.
     public static func make(month: LocalDate, days: [DayRecord], settings: Settings, homeZone: TimeZone,
-                            previous: MonthStatement?, now: Date = Date()) -> MonthStatement {
+                            previous: MonthStatement?, now: Date = Date(), documentAllDays: Bool = false) -> MonthStatement {
         let first = month.firstOfMonth, last = month.lastOfMonth
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = homeZone
@@ -50,7 +51,10 @@ public enum StatementReport {
         var rows: [StatementRow] = []
         var date = first
         while date <= last {
-            if settings.compliance?.documents(date) == true, let row = builder.row(stored: index[date], date: date) {
+            // The month export leaves out days still to come that hold nothing (they would read "fehlt").
+            let notYet = documentAllDays && date > today && (index[date]?.isBlank ?? true)
+            if !notYet, documentAllDays || settings.compliance?.documents(date) == true,
+               let row = builder.row(stored: index[date], date: date) {
                 rows.append(row)
             }
             date = date.adding(days: 1)
@@ -64,7 +68,7 @@ public enum StatementReport {
                                             homeZone: homeZone, today: today)
         // An opening balance inside or after the month replaces every day up to its date, so those
         // rows carry no day balance and the statement starts from the opening value.
-        let start = settings.compliance?.openingBalance.flatMap { $0.date >= first ? $0 : nil }
+        let start = documentAllDays ? nil : settings.compliance?.openingBalance.flatMap { $0.date >= first ? $0 : nil }
         if let start {
             opening = start.date > last ? closing : start.seconds
             rows = rows.map { $0.date <= start.date ? beforeOpening($0) : $0 }

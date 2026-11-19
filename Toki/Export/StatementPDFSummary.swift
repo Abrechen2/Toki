@@ -41,11 +41,11 @@ extension StatementPDFWriter {
         ]
     }
 
-    /// "3 Tage genommen · Resturlaub Ende Mai: 22 Tage"; "–" for statements frozen before it was kept.
+    /// "3 Tage genommen · Resturlaub 22 Tage" (the balance at the end of the month); "–" for statements frozen before it was kept.
     private var vacationText: String {
         guard let taken = statement.vacationTaken, let remaining = statement.vacationRemaining else { return "–" }
         let unit = { (days: Double) in "\(HoursFormat.days(days)) \(days == 1 ? "Tag" : "Tage")" }
-        return "\(unit(taken)) genommen · Resturlaub Ende \(StatementReport.monthName(statement.month)): \(unit(remaining))"
+        return "\(unit(taken)) genommen · Resturlaub \(unit(remaining))"
     }
 
     private var confirmationText: String {

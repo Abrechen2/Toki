@@ -127,7 +127,9 @@ final class StatementPDFWriter {
     private func legend() {
         let font = Style.font(9)
         let base = Style.attributes(font, color: Style.muted, lineHeight: 1.25)
-        let text = NSMutableAttributedString(string: StatementReport.rulesLegend(statement.rules) + " · ", attributes: base)
+        // The rules are those of the documentation mode; a month before it has none to state.
+        let rules = settings.compliance?.documents(statement.month) == true ? StatementReport.rulesLegend(statement.rules) + " · " : ""
+        let text = NSMutableAttributedString(string: rules, attributes: base)
         func key(_ word: String, _ extra: [NSAttributedString.Key: Any], _ meaning: String) {
             text.append(NSAttributedString(string: word, attributes: base.merging(extra) { $1 }))
             text.append(NSAttributedString(string: meaning, attributes: base))
