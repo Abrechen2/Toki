@@ -113,6 +113,9 @@ struct StatementRowBuilder {
             if let restFor = entry.details?.restFor, entry.kind == .replacementRest {
                 parts.append("Ersatzruhetag für \(StatementFormat.weekdayName(restFor)) \(StatementFormat.dayMonth(restFor))")
             }
+            if entry.kind == .appointment, let start = entry.startSeconds, let end = entry.endSeconds {
+                parts.append("Arzttermin \(HoursFormat.clock(start))–\(HoursFormat.clock(end))")
+            }
             parts.append(entry.note)
         }
         parts.append(day.review?.reason ?? "")

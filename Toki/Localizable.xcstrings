@@ -7650,6 +7650,26 @@
           }
         }
       }
+    },
+    "Arzttermin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doctor's appointment"
+          }
+        }
+      }
+    },
+    "Bezahlte Zeit ohne Minusstunden: das Soll des Tages sinkt um die Dauer. Zählt nicht als Arbeitszeit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid time without minus hours: the day's target drops by the duration. Does not count as working time."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

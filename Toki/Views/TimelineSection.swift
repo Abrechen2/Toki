@@ -103,7 +103,7 @@ struct TimelineSection: View {
                         .disabled(!rows.contains { if case .block(let block) = $0 { return block.end != nil } else { return false } })
                 }
                 Menu {
-                    ForEach(EntryKind.legacyPickable.filter { !$0.hasTimes }, id: \.self) { kind in
+                    ForEach(EntryKind.legacyPickable.filter { !$0.hasTimes || $0 == .appointment }, id: \.self) { kind in
                         Button { addDayType(kind) } label: {
                             Label(kind.name(documented: true), systemImage: kind.symbol)
                         }

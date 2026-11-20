@@ -11,7 +11,7 @@ public enum Calculator {
         // Separate time does not count: a day with only separate time is like a day without entries.
         let normal = day.entries.filter { $0.kind != .separateTime }
         if normal.isEmpty || normal.contains(where: { $0.kind.isAbsence }) { return 0 }
-        return day.targetSeconds
+        return max(0, day.targetSeconds - day.appointmentSeconds)
     }
 
     /// A credited day contributes nothing; an overtime reduction day keeps its target and so shows −target.

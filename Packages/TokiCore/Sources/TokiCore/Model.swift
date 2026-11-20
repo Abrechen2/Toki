@@ -14,12 +14,15 @@ public enum EntryKind: String, Codable, CaseIterable, Sendable {
     case passiveTravel
     /// Replacement rest day for Sunday or holiday work (documentation mode).
     case replacementRest
+    /// Timed block off work, e.g. a doctor's appointment: paid, lowers the day's target by its length (no
+    /// minus hours), is no working time and no whole-day absence.
+    case appointment
 
     /// Day types that set the day's target to 0 (myTime stores target 0 on those days).
     public var isAbsence: Bool {
         switch self {
         case .vacation, .sick, .childSick, .publicHoliday, .specialLeave: return true
-        case .work, .overtimeReduction, .separateTime, .passiveTravel, .replacementRest: return false
+        case .work, .overtimeReduction, .separateTime, .passiveTravel, .replacementRest, .appointment: return false
         }
     }
 
@@ -29,7 +32,7 @@ public enum EntryKind: String, Codable, CaseIterable, Sendable {
         $0 != .separateTime && $0 != .passiveTravel && $0 != .replacementRest
     }
 
-    public var hasTimes: Bool { self == .work || self == .separateTime || self == .passiveTravel }
+    public var hasTimes: Bool { self == .work || self == .separateTime || self == .passiveTravel || self == .appointment }
 
     /// German export name, matching myTime's `nameOnExport`.
     public var exportName: String {
@@ -43,6 +46,7 @@ public enum EntryKind: String, Codable, CaseIterable, Sendable {
         case .overtimeReduction: return "Überstundenabbau"
         case .separateTime: return "Sonderzeit"
         case .passiveTravel: return "Reise passiv"
+        case .appointment: return "Arzttermin"
         case .replacementRest: return "Ersatzruhetag"
         }
     }
@@ -198,6 +202,11 @@ public struct DayRecord: Codable, Hashable, Identifiable, Sendable {
 
     /// Nothing recorded: such a day counts no target, so its stored target means nothing and the
     /// current schedule applies when something is entered.
+    /// Length of the day's appointment blocks; they lower the target.
+    public var appointmentSeconds: Int {
+        entries.filter { $0.kind == .appointment }.reduce(0) { $0 + $1.durationSeconds }
+    }
+
     public var isBlank: Bool {
         entries.isEmpty && credit == nil && adjustmentSeconds == 0 && vacationCorrection == nil && review == nil && trip == nil
     }

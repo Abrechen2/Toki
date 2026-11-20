@@ -50,6 +50,7 @@ extension EntryKind {
         case .overtimeReduction: return String(localized: "Überstundenabbau")
         case .separateTime: return String(localized: "Sonderzeit")
         case .passiveTravel: return String(localized: "Reise passiv")
+        case .appointment: return String(localized: "Arzttermin")
         case .replacementRest: return String(localized: "Ersatzruhetag")
         }
     }
@@ -70,6 +71,7 @@ extension EntryKind {
         case .overtimeReduction: return "hourglass"
         case .separateTime: return "tag"
         case .passiveTravel: return "airplane"
+        case .appointment: return "stethoscope"
         case .replacementRest: return "bed.double"
         }
     }

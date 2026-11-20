@@ -37,7 +37,7 @@ extension ReportDay {
         case .publicHoliday: return .publicHoliday
         case .specialLeave: return .specialLeave
         case .overtimeReduction: return .overtimeReduction
-        case .work, .separateTime, .passiveTravel, .replacementRest: return nil
+        case .work, .separateTime, .passiveTravel, .replacementRest, .appointment: return nil
         }
     }
 }

@@ -46,7 +46,7 @@ struct DayEditorView: View {
                         TimelineSection(record: recordBinding(record), edit: { editing = EntryEditing(entry: $0, isNew: false) },
                                         addBlock: { editing = EntryEditing(entry: newBlock(record), isNew: true) },
                                         addBreak: { addingBreak = true },
-                                        addDayType: { editing = EntryEditing(entry: TimeEntry(kind: $0), isNew: true) },
+                                        addDayType: { editing = EntryEditing(entry: newEntry($0), isNew: true) },
                                         asksForTravel: check.findings.contains { $0.code == .travelQuestion },
                                         restAfter: check.restAfter)
                         endAdjust(record)
@@ -337,7 +337,11 @@ struct DayEditorView: View {
     }
 
     private func newEntry(_ kind: EntryKind) -> TimeEntry {
-        kind == .work ? store.settings.schedule(on: date).workEntry(for: date) : TimeEntry(kind: kind)
+        switch kind {
+        case .work: return store.settings.schedule(on: date).workEntry(for: date)
+        case .appointment: return TimeEntry(kind: .appointment, startSeconds: 10 * 3600, endSeconds: 11 * 3600)
+        default: return TimeEntry(kind: kind)
+        }
     }
 
     private func apply(_ entry: TimeEntry, isNew: Bool) {

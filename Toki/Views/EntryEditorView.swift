@@ -30,16 +30,22 @@ struct EntryEditorView: View {
                     }
                 }
                 if entry.kind.hasTimes {
-                    if !store.settings.categories.isEmpty {
+                    if !store.settings.categories.isEmpty && entry.kind != .appointment {
                         CategoryPicker(entry: $entry)
                     }
                     Section("Zeit") {
                         DatePicker("Beginn", selection: timeBinding(\.startSeconds), displayedComponents: .hourAndMinute)
                         DatePicker("Ende", selection: timeBinding(\.endSeconds), displayedComponents: .hourAndMinute)
-                        Stepper(value: $entry.breakSeconds, in: 0...(4 * 3600), step: 300) {
-                            LabeledContent("Pause", value: HoursFormat.plain(entry.breakSeconds))
+                        if entry.kind != .appointment {
+                            Stepper(value: $entry.breakSeconds, in: 0...(4 * 3600), step: 300) {
+                                LabeledContent("Pause", value: HoursFormat.plain(entry.breakSeconds))
+                            }
                         }
                         LabeledContent("Stunden", value: HoursFormat.plain(entry.durationSeconds))
+                        if entry.kind == .appointment {
+                            Text("Bezahlte Zeit ohne Minusstunden: das Soll des Tages sinkt um die Dauer. Zählt nicht als Arbeitszeit.")
+                                .font(.footnote).foregroundStyle(Theme.secondaryText)
+                        }
                         if entry.kind == .separateTime {
                             Text("Getrennte Zeit: zählt nicht für Soll und Überstunden.")
                                 .font(.footnote).foregroundStyle(Theme.secondaryText)
@@ -97,7 +103,7 @@ struct EntryEditorView: View {
     /// The offered kinds, plus the entry's own kind when it is not among them (e.g. passive travel),
     /// so the picker always shows what is stored.
     private var pickable: [EntryKind] {
-        let base = documented ? EntryKind.legacyPickable.filter { !$0.hasTimes } : EntryKind.legacyPickable
+        let base = documented ? EntryKind.legacyPickable.filter { !$0.hasTimes || $0 == .appointment } : EntryKind.legacyPickable
         let current = kindBinding.wrappedValue
         return base.contains(current) ? base : base + [current]
     }
@@ -109,6 +115,10 @@ struct EntryEditorView: View {
                     guard kind != .work else { return }
                     entry.kind = kind
                     entry.categoryID = nil
+                    if kind == .appointment && entry.startSeconds == nil {
+                        entry.startSeconds = 10 * 3600
+                        entry.endSeconds = 11 * 3600
+                    }
                 })
     }
 

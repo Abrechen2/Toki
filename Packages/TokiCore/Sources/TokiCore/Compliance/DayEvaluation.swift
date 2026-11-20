@@ -135,7 +135,7 @@ public enum DayAccounting {
         if isHoliday || (!day.entries.isEmpty && normal.isEmpty) { return 0 }
         if normal.contains(where: { $0.kind == .replacementRest }) && !rules.restDayDebitsTarget { return 0 }
         let absent = min(1, normal.filter(\.kind.isAbsence).reduce(0) { $0 + ($1.dayFraction ?? 1) })
-        return Int((Double(day.targetSeconds) * (1 - absent)).rounded())
+        return max(0, Int((Double(day.targetSeconds) * (1 - absent)).rounded()) - day.appointmentSeconds)
     }
 
     /// Interval length minus pauses. Positioned breaks are clipped to the interval; a plain

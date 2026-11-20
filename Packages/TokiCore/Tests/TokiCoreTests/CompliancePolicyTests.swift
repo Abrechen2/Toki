@@ -213,8 +213,9 @@ final class CompliancePolicyTests: XCTestCase {
     }
 
     func testPickerOffersOnlyLegacyKinds() {
+        // The appointment block (doctor, 2026-11-20) is offered next to the day types.
         XCTAssertEqual(EntryKind.legacyPickable, [.work, .vacation, .sick, .childSick, .publicHoliday,
-                                                  .specialLeave, .overtimeReduction])
+                                                  .specialLeave, .overtimeReduction, .appointment])
     }
 
     func testNewKindsKeepLegacyWorkedSeconds() {

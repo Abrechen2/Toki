@@ -32,6 +32,10 @@ struct EntrySummary: View {
     var body: some View {
         if entry.kind.hasTimes, let start = entry.startSeconds {
             HStack(spacing: 6) {
+                if entry.kind == .appointment {
+                    Label(EntryKind.appointment.localizedName, systemImage: EntryKind.appointment.symbol)
+                        .font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
+                }
                 if entry.isUnconfirmedAutomatic {
                     if entry.origin?.source == .template {
                         Image(systemName: "calendar.badge.clock").font(.caption2).foregroundStyle(Theme.accent)
