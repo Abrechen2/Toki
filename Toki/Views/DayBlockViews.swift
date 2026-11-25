@@ -93,7 +93,7 @@ struct BlocksSettingsView: View {
             } header: {
                 Text("Monatsliste")
             } footer: {
-                Text("Zeigt in der Zeile eines Tages die Bemerkung neben den Zeiten statt der Pause. Ohne Bemerkung bleibt die Pause stehen.")
+                Text("Zeigt in der Zeile eines Tages die Bemerkung neben den Zeiten, ohne Bemerkung den Ort. Die Pause steht dann nicht mehr dabei.")
             }
             Section {
                 Toggle("Zusammenhängende Tage hervorheben", isOn: Binding(
