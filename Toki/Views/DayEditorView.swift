@@ -47,6 +47,7 @@ struct DayEditorView: View {
                                         addBlock: { editing = EntryEditing(entry: newBlock(record), isNew: true) },
                                         addBreak: { addingBreak = true },
                                         addDayType: { editing = EntryEditing(entry: newEntry($0), isNew: true) },
+                                        addCategory: { editing = EntryEditing(entry: newCategoryEntry($0), isNew: true) },
                                         asksForTravel: check.findings.contains { $0.code == .travelQuestion },
                                         restAfter: check.restAfter)
                         endAdjust(record)
@@ -333,6 +334,13 @@ struct DayEditorView: View {
         let end = lastEnd == nil ? (template.endSeconds ?? start + 3600) : start + 3600
         var entry = TimeEntry(kind: .work, startSeconds: start, endSeconds: end)
         entry.details = EntryDetails(startZoneID: TimeZone.current.identifier, recordedAt: Date())
+        return entry
+    }
+
+    /// A timed entry of `category` with the day's default times; the category decides whether it counts.
+    private func newCategoryEntry(_ category: EntryCategory) -> TimeEntry {
+        var entry = newEntry(.work)
+        entry.assign(category)
         return entry
     }
 

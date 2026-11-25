@@ -76,6 +76,8 @@ struct TimelineSection: View {
     let addBlock: () -> Void
     let addBreak: () -> Void
     let addDayType: (EntryKind) -> Void
+    /// A timed entry of this category (separate time), next to the blocks of the day.
+    var addCategory: (EntryCategory) -> Void = { _ in }
     /// Toki asks about passive travel: the footer explains why.
     var asksForTravel = false
     /// Rest until the next work start, named in the footer.
@@ -106,6 +108,15 @@ struct TimelineSection: View {
                     ForEach(EntryKind.legacyPickable.filter { !$0.hasTimes || $0 == .appointment }, id: \.self) { kind in
                         Button { addDayType(kind) } label: {
                             Label(kind.name(documented: true), systemImage: kind.symbol)
+                        }
+                    }
+                    if !store.settings.categories.isEmpty {
+                        Divider()
+                        ForEach(store.settings.categories) { category in
+                            Button { addCategory(category) } label: {
+                                Label(category.name, systemImage: "tag")
+                            }
+                            .accessibilityIdentifier("addCategory-\(category.name)")
                         }
                     }
                 } label: {
