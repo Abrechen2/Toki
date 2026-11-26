@@ -7631,16 +7631,6 @@
         }
       }
     },
-    "Zeigt in der Zeile eines Tages die Bemerkung neben den Zeiten statt der Pause. Ohne Bemerkung bleibt die Pause stehen.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shows the remark next to the times in a day's row instead of the break. Without a remark the break stays."
-          }
-        }
-      }
-    },
     "%@ d genommen · %@ d Rest": {
       "localizations": {
         "en": {
@@ -7667,6 +7657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paid time without minus hours: the day's target drops by the duration. Does not count as working time."
+          }
+        }
+      }
+    },
+    "Zeigt in der Zeile eines Tages die Bemerkung neben den Zeiten, ohne Bemerkung den Ort. Die Pause steht dann nicht mehr dabei.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the remark next to the times in a day's row, or the place when there is no remark. The break is no longer shown."
           }
         }
       }

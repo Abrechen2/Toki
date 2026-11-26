@@ -22,6 +22,14 @@ final class ListRemarkUITests: XCTestCase {
         XCTAssertTrue(row.label.contains("Messe-Aufbau"), row.label)
         XCTAssertTrue(row.label.contains("Pause"), "default: the break is shown: \(row.label)")
 
+        // A plain workday without a remark: its break shows now and must be gone with the option on.
+        var monday = calendar.date(from: calendar.dateComponents([.year, .month], from: Date()))!
+        while calendar.component(.weekday, from: monday) != 2 { monday = calendar.date(byAdding: .day, value: 1, to: monday)! }
+        let mondayISO = String(format: "%04d-%02d-%02d", calendar.component(.year, from: monday),
+                               calendar.component(.month, from: monday), calendar.component(.day, from: monday))
+        let plainRow = app.buttons["day-\(mondayISO)"]
+        let plainHadBreak = plainRow.exists && plainRow.label.contains("Pause")
+
         app.tabBars.buttons["Mehr"].tap()
         app.buttons["blocks"].tap()
         let toggle = app.switches["remarkInsteadOfBreak"]
@@ -36,6 +44,13 @@ final class ListRemarkUITests: XCTestCase {
         XCTAssertTrue(after.waitForExistence(timeout: 5))
         XCTAssertTrue(after.label.contains("Messe-Aufbau"), after.label)
         XCTAssertFalse(after.label.contains("Pause"), "the remark replaces the break: \(after.label)")
+        if plainHadBreak {
+            let plainAfter = app.buttons["day-\(mondayISO)"]
+            var swipes = 0
+            while !plainAfter.exists && swipes < 8 { app.swipeDown(); swipes += 1 }
+            XCTAssertTrue(plainAfter.exists)
+            XCTAssertFalse(plainAfter.label.contains("Pause"), "no remark and no place: nothing instead of the break: \(plainAfter.label)")
+        }
         if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] {
             try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("list-remark.png"))
         }
