@@ -7,7 +7,7 @@ public enum EntryDraft {
     public enum LostField: Equatable, Sendable { case times, breaks, place, category, origin }
 
     /// Day types that can be booked for half a day.
-    static func allowsHalfDay(_ kind: EntryKind) -> Bool { kind != .overtimeReduction && kind != .replacementRest }
+    public static func allowsHalfDay(_ kind: EntryKind) -> Bool { kind != .overtimeReduction && kind != .replacementRest }
 
     private static func isSameActivity(_ entry: TimeEntry, _ kind: EntryKind) -> Bool {
         entry.kind == kind || (entry.kind == .separateTime && kind == .work)

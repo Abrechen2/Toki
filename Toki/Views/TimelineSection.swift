@@ -73,11 +73,9 @@ struct TimelineSection: View {
     @Environment(AppStore.self) private var store
     @Binding var record: DayRecord
     let edit: (TimeEntry) -> Void
-    let addBlock: () -> Void
+    /// The one entry sheet: any kind of entry, also day types and categories.
+    let addEntry: () -> Void
     let addBreak: () -> Void
-    let addDayType: (EntryKind) -> Void
-    /// A timed entry of this category (separate time), next to the blocks of the day.
-    var addCategory: (EntryCategory) -> Void = { _ in }
     /// Toki asks about passive travel: the footer explains why.
     var asksForTravel = false
     /// Rest until the next work start, named in the footer.
@@ -95,34 +93,15 @@ struct TimelineSection: View {
                         .swipeActions { deleteButton(entry.id) }
                 }
             }
-            // "+ Block" and "+ Pause" as two wide buttons, the day type below (never cut off).
+            // "+ Eintrag" (every kind) and "+ Pause" as two wide buttons.
             VStack(spacing: 8) {
                 HStack(spacing: 8) {
-                    Button(action: addBlock) { Label("Block", systemImage: "plus").frame(maxWidth: .infinity) }
+                    Button(action: addEntry) { Label("Eintrag", systemImage: "plus").frame(maxWidth: .infinity) }
                         .accessibilityIdentifier("addBlock")
                     Button(action: addBreak) { Label("Pause", systemImage: "plus").frame(maxWidth: .infinity) }
                         .accessibilityIdentifier("addBreak")
                         .disabled(!rows.contains { if case .block(let block) = $0 { return block.end != nil } else { return false } })
                 }
-                Menu {
-                    ForEach(EntryKind.legacyPickable.filter { !$0.hasTimes || $0 == .appointment }, id: \.self) { kind in
-                        Button { addDayType(kind) } label: {
-                            Label(kind.name(documented: true), systemImage: kind.symbol)
-                        }
-                    }
-                    if !store.settings.categories.isEmpty {
-                        Divider()
-                        ForEach(store.settings.categories) { category in
-                            Button { addCategory(category) } label: {
-                                Label(category.name, systemImage: "tag")
-                            }
-                            .accessibilityIdentifier("addCategory-\(category.name)")
-                        }
-                    }
-                } label: {
-                    Label("Tagesart", systemImage: "plus").frame(maxWidth: .infinity)
-                }
-                .accessibilityIdentifier("addDayType")
             }
             .buttonStyle(.bordered)
             .font(.subheadline)

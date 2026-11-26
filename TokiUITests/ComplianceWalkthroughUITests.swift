@@ -206,7 +206,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
     private func travelDayScenario(_ app: XCUIApplication) {
         open(day: travelDay, in: app)
         addBlock(app, kind: nil, start: (8, 0), startZone: "Asia/Dubai", end: (12, 0), endZone: nil)
-        addBlock(app, kind: "Reise passiv", start: (12, 0), startZone: "Asia/Dubai", end: (19, 30),
+        addBlock(app, kind: "travel", start: (12, 0), startZone: "Asia/Dubai", end: (19, 30),
                  endZone: "Europe/Berlin")
         addBlock(app, kind: nil, start: (19, 45), startZone: nil, end: (21, 0), endZone: nil)
         scrollSheetToTop(app)
@@ -439,7 +439,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
         reveal(add, in: app)
         guard tap(add) else { return }
         guard app.buttons["blockSave"].waitForExistence(timeout: 5) else { return }
-        if let kind, tap(app.buttons["blockKind"]) { tap(app.buttons[kind].firstMatch) }
+        if let kind { tap(app.buttons["kind-\(kind)"]) }
         if let startZone { chooseZone(app, "blockStartZone", startZone) }
         setTime(app, "blockStart", start)
         if let endZone { chooseZone(app, "blockEndZone", endZone) }

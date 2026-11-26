@@ -9,6 +9,8 @@ struct DayEditorView: View {
 
     @State var record: DayRecord?
     @State private var editing: EntryEditing?
+    /// Further days of a multi-day entry, written together with this day on Sichern.
+    @State private var pendingDays: [PendingDay] = []
     @State private var creditOn = false
     @State private var creditDays = 1.0
     @State private var correctionDays = 0.0
@@ -44,10 +46,8 @@ struct DayEditorView: View {
                             findingsCard(record)
                         }
                         TimelineSection(record: recordBinding(record), edit: { editing = EntryEditing(entry: $0, isNew: false) },
-                                        addBlock: { editing = EntryEditing(entry: newBlock(record), isNew: true) },
+                                        addEntry: { editing = EntryEditing(entry: newBlock(record), isNew: true) },
                                         addBreak: { addingBreak = true },
-                                        addDayType: { editing = EntryEditing(entry: newEntry($0), isNew: true) },
-                                        addCategory: { editing = EntryEditing(entry: newCategoryEntry($0), isNew: true) },
                                         asksForTravel: check.findings.contains { $0.code == .travelQuestion },
                                         restAfter: check.restAfter)
                         endAdjust(record)
@@ -97,15 +97,7 @@ struct DayEditorView: View {
                 }
             }
             .sheet(item: $editing) { editing in
-                if documented && TimelineBlock.isBlock(editing.entry) {
-                    BlockEditorView(date: date, entry: editing.entry, isNew: editing.isNew) { result in
-                        apply(result, isNew: editing.isNew)
-                    }
-                } else {
-                    EntryEditorView(date: date, entry: editing.entry, isNew: editing.isNew, documented: documented) { result in
-                        apply(result, isNew: editing.isNew)
-                    }
-                }
+                entrySheet(editing)
             }
             .sheet(isPresented: $addingBreak) {
                 if let record {
@@ -185,15 +177,12 @@ struct DayEditorView: View {
                 }
             }
             .onDelete { offsets in self.record?.entries.remove(atOffsets: offsets) }
-            Menu {
-                ForEach(EntryKind.legacyPickable, id: \.self) { kind in
-                    Button { editing = EntryEditing(entry: newEntry(kind), isNew: true) } label: {
-                        Label(kind.localizedName, systemImage: kind.symbol)
-                    }
-                }
+            Button {
+                editing = EntryEditing(entry: documented ? newBlock(record) : newEntry(.work), isNew: true)
             } label: {
                 Label("Eintrag hinzufügen", systemImage: "plus")
             }
+            .accessibilityIdentifier("addEntry")
         }
     }
 
@@ -337,13 +326,6 @@ struct DayEditorView: View {
         return entry
     }
 
-    /// A timed entry of `category` with the day's default times; the category decides whether it counts.
-    private func newCategoryEntry(_ category: EntryCategory) -> TimeEntry {
-        var entry = newEntry(.work)
-        entry.assign(category)
-        return entry
-    }
-
     private func newEntry(_ kind: EntryKind) -> TimeEntry {
         switch kind {
         case .work: return store.settings.schedule(on: date).workEntry(for: date)
@@ -352,14 +334,61 @@ struct DayEditorView: View {
         }
     }
 
-    private func apply(_ entry: TimeEntry, isNew: Bool) {
+    /// The one entry sheet for create and edit; its result is staged in the day until Sichern.
+    private func entrySheet(_ editing: EntryEditing) -> some View {
+        EntrySheet(
+            date: date, isNew: editing.isNew, documented: documented, entry: editing.entry,
+            startsAsTrip: record?.isTrip ?? false, dayHasEntries: !(record?.entries.isEmpty ?? true),
+            previewDay: { entry, trip in previewDay(replacing: editing.entry.id, with: entry, trip: trip) },
+            onSave: { stage($0, replacing: editing.entry.id, isNew: editing.isNew) },
+            onDelete: { record?.entries.removeAll { $0.id == editing.entry.id } },
+            onApplyPreset: { preset, source, title in applyPreset(preset, source: source, title: title) },
+            onChooseRest: {
+                self.editing = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { choosingRest = true }
+            },
+            onSplit: {
+                self.editing = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { splittingTravel = true }
+            })
+    }
+
+    /// The day with `entry` in place of the entry `id` (added when it is new, `nil` removes it).
+    private func previewDay(replacing id: UUID, with entry: TimeEntry?, trip: Bool) -> DayRecord {
+        var day = previewRecord(record ?? store.day(date))
+        day.entries.removeAll { $0.id == id }
+        if let entry { day.entries.append(entry) }
+        day.isTrip = trip
+        return day
+    }
+
+    private func stage(_ result: EntrySheetResult, replacing id: UUID, isNew: Bool) {
         guard var current = record else { return }
         if isNew {
-            current.entries.append(entry)
-        } else if let index = current.entries.firstIndex(where: { $0.id == entry.id }) {
-            current.entries[index] = entry
+            current.entries.append(result.entry)
+        } else if let index = current.entries.firstIndex(where: { $0.id == id }) {
+            current.entries[index] = result.entry
         }
+        current.isTrip = result.isTrip
         record = current
+        for extra in result.extraDates {
+            var copy = result.entry
+            copy.id = UUID()
+            pendingDays.append(PendingDay(date: extra, entry: copy, isTrip: result.isTrip))
+        }
+    }
+
+    /// The staged further days: a free day gets the entries in order; a day that has entries by now is left alone.
+    private func pendingRecords() -> [DayRecord] {
+        var byDate: [LocalDate: DayRecord] = [:]
+        for item in pendingDays where item.date != date {
+            var day = byDate[item.date] ?? store.day(item.date)
+            if byDate[item.date] == nil && !day.entries.isEmpty { continue }
+            day.entries.append(item.entry)
+            day.isTrip = item.isTrip
+            byDate[item.date] = day
+        }
+        return byDate.values.sorted { $0.date < $1.date }
     }
 
     private func load() {
@@ -376,11 +405,17 @@ struct DayEditorView: View {
 
     private func save() {
         guard let record else { return }
-        store.save(previewRecord(record))
+        store.save([previewRecord(record)] + pendingRecords())
         if !store.lastSaveFailed, let source = applied?.source { store.recordPresetUse(source) }
         store.showToast(String(localized: "Gespeichert"))
         dismiss()
     }
+}
+
+struct PendingDay {
+    let date: LocalDate
+    let entry: TimeEntry
+    let isTrip: Bool
 }
 
 struct EntryEditing: Identifiable {

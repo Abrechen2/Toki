@@ -19,7 +19,7 @@ final class TimelineUITests: XCTestCase {
         XCTAssertTrue(app.buttons["addBlock"].exists, "several blocks still go through the timeline")
 
         addBlock(app, kind: nil, start: (8, 0), startZone: "Asia/Dubai", end: (12, 0), endZone: nil)
-        addBlock(app, kind: "Reise passiv", start: (12, 0), startZone: "Asia/Dubai", end: (19, 30),
+        addBlock(app, kind: "travel", start: (12, 0), startZone: "Asia/Dubai", end: (19, 30),
                  endZone: "Europe/Berlin")
         addBlock(app, kind: nil, start: (19, 45), startZone: nil, end: (21, 0), endZone: nil)
 
@@ -106,11 +106,8 @@ final class TimelineUITests: XCTestCase {
         let add = app.buttons["addBlock"]
         reveal(add, in: app)
         add.tap()
-        XCTAssertTrue(app.buttons["blockKind"].waitForExistence(timeout: 5))
-        if let kind {
-            app.buttons["blockKind"].tap()
-            app.buttons[kind].firstMatch.tap()
-        }
+        XCTAssertTrue(app.buttons["kind-work"].waitForExistence(timeout: 5))
+        if let kind { app.buttons["kind-\(kind)"].tap() }
         if let startZone { chooseZone(app, "blockStartZone", startZone) }
         setTime(app, "blockStart", start)
         if let endZone { chooseZone(app, "blockEndZone", endZone) }

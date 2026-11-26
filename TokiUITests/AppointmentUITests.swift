@@ -20,14 +20,14 @@ final class AppointmentUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
 
-        let add = app.buttons["Eintrag hinzufügen"]
+        let add = app.buttons["addEntry"]
         var tries = 0
         while !(add.exists && add.isHittable) && tries < 8 { app.swipeUp(); tries += 1 }
         add.tap()
-        app.buttons["Arzttermin"].tap()
-        XCTAssertTrue(app.staticTexts["Bezahlte Zeit ohne Minusstunden: das Soll des Tages sinkt um die Dauer. Zählt nicht als Arbeitszeit."]
-            .waitForExistence(timeout: 5), "appointment editor explains itself")
-        app.buttons["Übernehmen"].tap()
+        app.buttons["kind-appointment"].tap()
+        XCTAssertTrue(app.staticTexts["Bezahlt: senkt das Soll des Tages um die Dauer, keine Minusstunden. Keine Arbeitszeit."]
+            .waitForExistence(timeout: 5), "the sheet explains the appointment")
+        app.buttons["blockSave"].tap()
         app.buttons["Sichern"].tap()
 
         let after = app.buttons["day-\(iso)"]

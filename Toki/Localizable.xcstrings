@@ -7670,6 +7670,346 @@
           }
         }
       }
+    },
+    "Eintrag bearbeiten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit entry"
+          }
+        }
+      }
+    },
+    "Tagesvorlage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day template"
+          }
+        }
+      }
+    },
+    "Eine Vorlage füllt den ganzen Tag, auch mit mehreren Blöcken.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A template fills the whole day, also with several blocks."
+          }
+        }
+      }
+    },
+    "Herkunft": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Origin"
+          }
+        }
+      }
+    },
+    "Von Hand eingetragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entered by hand"
+          }
+        }
+      }
+    },
+    "Zeitblock": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time block"
+          }
+        }
+      }
+    },
+    "Ganzer Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole day"
+          }
+        }
+      }
+    },
+    "Art geändert: %@ werden beim Sichern entfernt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kind changed: %@ will be removed when you save."
+          }
+        }
+      }
+    },
+    "die automatische Herkunft": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "the automatic origin"
+          }
+        }
+      }
+    },
+    "Dienstliches Geschäftsessen zählt immer als Arbeitszeit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A business meal always counts as working time."
+          }
+        }
+      }
+    },
+    "Zählt als Arbeitszeit und für das Zeitkonto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counts as working time and for the time account."
+          }
+        }
+      }
+    },
+    "Reise als Arbeit: zählt nach ArbZG und für das Zeitkonto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel as work: counts for ArbZG and the time account."
+          }
+        }
+      }
+    },
+    "Passive Reise: wird nach den Regeln des Arbeitgebers gutgeschrieben, ist keine Arbeitszeit nach ArbZG.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passive travel: credited by the employer's rules, not working time under ArbZG."
+          }
+        }
+      }
+    },
+    "Bezahlt: senkt das Soll des Tages um die Dauer, keine Minusstunden. Keine Arbeitszeit.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid: lowers the day's target by its length, no minus hours. Not working time."
+          }
+        }
+      }
+    },
+    "Ganzer Tag Urlaub: Soll 0, der Urlaubsanspruch sinkt.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole day of vacation: target 0, the entitlement drops."
+          }
+        }
+      }
+    },
+    "Krank: Soll 0, keine Minusstunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sick: target 0, no minus hours."
+          }
+        }
+      }
+    },
+    "Feiertag: Soll 0.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Public holiday: target 0."
+          }
+        }
+      }
+    },
+    "Sonderurlaub: Soll 0.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Special leave: target 0."
+          }
+        }
+      }
+    },
+    "Überstundenabbau: das Tagessoll wird vom Konto abgezogen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overtime reduction: the day's target is deducted from the account."
+          }
+        }
+      }
+    },
+    "Ersatzruhetag nach Sonntags- oder Feiertagsarbeit, mit Frist.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replacement rest day after Sunday or holiday work, with a deadline."
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        }
+      }
+    },
+    "Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day"
+          }
+        }
+      }
+    },
+    "Ersatz für": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replacement for"
+          }
+        }
+      }
+    },
+    "Mehrere Tage (Zeitraum)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Several days (range)"
+          }
+        }
+      }
+    },
+    "%lld weitere Arbeitstage, Feiertage und belegte Tage ausgelassen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more workdays, holidays and booked days left out"
+          }
+        }
+      }
+    },
+    "Für den ganzen Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the whole day"
+          }
+        }
+      }
+    },
+    "Die Dienstreise gilt für den Tag und fasst ihn mit den Nachbartagen zusammen. Das Ziel steht in der Notiz. Gutschrift, Soll ändern und Begründung findest du im Tag.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The business trip applies to the day and joins it with the neighbouring days. The destination goes in the note. Credit, target change and reason are in the day."
+          }
+        }
+      }
+    },
+    "Auswirkung auf den Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effect on the day"
+          }
+        }
+      }
+    },
+    "Saldo des Tages": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day balance"
+          }
+        }
+      }
+    },
+    "Prüfung ArbZG: ok": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ArbZG check: ok"
+          }
+        }
+      }
+    },
+    "Gerechnet nach den Regeln des Dokumentationsmodus: halbe Tage kürzen das Soll anteilig.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculated by the documentation mode rules: half days reduce the target proportionally."
+          }
+        }
+      }
+    },
+    "Gerechnet ohne Dokumentationsmodus: ein halber Tag setzt das Soll des Tages auf 0.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculated without the documentation mode: a half day sets the day's target to 0."
+          }
+        }
+      }
+    },
+    "Block teilen (z. B. Reise abtrennen)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split block (e.g. separate travel)"
+          }
+        }
+      }
+    },
+    "Eintrag löschen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete entry"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
