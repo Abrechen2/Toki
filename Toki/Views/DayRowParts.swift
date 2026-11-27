@@ -78,8 +78,8 @@ struct EntrySummary: View {
                     .foregroundStyle(Theme.weekend)
                     .accessibilityIdentifier("uncertain")
             }
-            if !entry.note.isEmpty && !(remarkInsteadOfBreak && inlineRemark == entry.note.trimmingCharacters(in: .whitespacesAndNewlines)) {
-                Text(entry.note).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
+            if let remark = entry.remarkText, !(remarkInsteadOfBreak && inlineRemark == remark) {
+                Text(remark).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
             }
         } else {
             let kindName = entry.kind.name(documented: documented)

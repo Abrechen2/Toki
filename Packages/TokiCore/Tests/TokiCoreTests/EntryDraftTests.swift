@@ -90,6 +90,14 @@ final class EntryDraftTests: XCTestCase {
         XCTAssertNil(EntryDraft.changingKind(rest, to: .vacation, defaultTimes: (0, 0)).details)
     }
 
+    func testJobIsLostWithTheDocumentedDetails() {
+        var entry = TimeEntry(kind: .work, startSeconds: h(8), endSeconds: h(16))
+        entry.details = EntryDetails(place: "Zell", job: "INB Markt")
+        XCTAssertEqual(EntryDraft.lostFields(entry, to: .appointment), [.place, .job])
+        XCTAssertNil(EntryDraft.changingKind(entry, to: .appointment, defaultTimes: (0, 0)).details)
+        XCTAssertEqual(EntryDraft.changingKind(entry, to: .passiveTravel, defaultTimes: (0, 0)).details?.job, "INB Markt")
+    }
+
     func testLostFieldsNamesWhatChangingKindRemoves() {
         XCTAssertEqual(EntryDraft.lostFields(documentedWork(), to: .appointment), [.breaks, .place, .category, .origin])
         XCTAssertEqual(EntryDraft.lostFields(documentedWork(), to: .vacation), [.times, .breaks, .place, .category, .origin])

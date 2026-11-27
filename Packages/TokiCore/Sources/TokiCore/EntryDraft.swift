@@ -4,7 +4,7 @@ import Foundation
 /// keeps or drops, and how an entry is normalised before it is saved.
 public enum EntryDraft {
     /// What a change of kind removes from an entry; the sheet names these before they vanish.
-    public enum LostField: Equatable, Sendable { case times, breaks, place, category, origin }
+    public enum LostField: Equatable, Sendable { case times, breaks, place, job, category, origin }
 
     /// Day types that can be booked for half a day.
     public static func allowsHalfDay(_ kind: EntryKind) -> Bool { kind != .overtimeReduction && kind != .replacementRest }
@@ -66,6 +66,7 @@ public enum EntryDraft {
         if hasBreaks && (!kind.hasTimes || kind == .appointment || kind == .passiveTravel) { lost.append(.breaks) }
         let place = entry.details?.place.trimmingCharacters(in: .whitespaces) ?? ""
         if !place.isEmpty && (!kind.hasTimes || kind == .appointment) { lost.append(.place) }
+        if !entry.jobText.isEmpty && (!kind.hasTimes || kind == .appointment) { lost.append(.job) }
         if entry.categoryID != nil { lost.append(.category) }
         if entry.origin != nil { lost.append(.origin) }
         return lost

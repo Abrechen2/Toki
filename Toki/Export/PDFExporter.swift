@@ -78,7 +78,7 @@ enum PDFExporter {
             let event = entry.kind == .work ? (store.category(entry.categoryID)?.name ?? "")
                 : entry.kind == .separateTime ? "\(store.category(entry.categoryID)?.name ?? entry.kind.localizedName) (getrennt)"
                 : entry.kind.name(documented: store.settings.compliance?.documents(day.date) == true)
-            result.append((index == 0 ? [date] + dayValues : ["", "", "", ""]) + [times, event, entry.note])
+            result.append((index == 0 ? [date] + dayValues : ["", "", "", ""]) + [times, event, entry.remarkText ?? ""])
         }
         if let credit = day.credit {
             let creditRow = [String(localized: "Urlaubstag-Gutschrift +1"), credit.note]

@@ -17,7 +17,7 @@ extension ReportDay {
 
             let positioned = work.flatMap { $0.details?.breaks ?? [] }.map { ($0.startSeconds / 60)...($0.endSeconds / 60) }
             let plain = work.filter { ($0.details?.breaks ?? []).isEmpty }.reduce(0) { $0 + $1.breakSeconds / 60 }
-            let notes = record.entries.map(\.note).filter { !$0.isEmpty }
+            let notes = record.entries.flatMap { [$0.jobText, $0.note] }.filter { !$0.isEmpty }
             var day = collapse(
                 day: record.date.day, month: record.date.month, year: record.date.year,
                 work: intervals.isEmpty ? nil : intervals, breaks: positioned, absence: absence,

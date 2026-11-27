@@ -8030,6 +8030,36 @@
           }
         }
       }
+    },
+    "Kunde und Tätigkeit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customer and task"
+          }
+        }
+      }
+    },
+    "Kunde und Tätigkeit, z. B. INB Muster-Markt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customer and task, e.g. INB Muster Market"
+          }
+        }
+      }
+    },
+    "Ort, z. B. Musterstadt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place, e.g. Musterstadt"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

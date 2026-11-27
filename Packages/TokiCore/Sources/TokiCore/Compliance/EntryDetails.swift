@@ -52,11 +52,14 @@ public struct EntryDetails: Codable, Hashable, Sendable {
     public var gaps: [StayGap]?
     /// Stamping: start of a break that is still going on (seconds of the entry's day); nil otherwise.
     public var openBreakStart: Int?
+    /// Customer and what was done, e.g. "INB Muster-Markt"; empty when not stated.
+    public var job: String
 
     public init(startZoneID: String? = nil, endZoneID: String? = nil, breaks: [BreakInterval]? = nil,
                 place: String = "", countsAsLegalWork: Bool? = nil, isBusinessMeal: Bool = false,
                 recordedAt: Date? = nil, restFor: LocalDate? = nil, gaps: [StayGap]? = nil,
-                openBreakStart: Int? = nil) {
+                openBreakStart: Int? = nil, job: String = "") {
+        self.job = job
         self.startZoneID = startZoneID
         self.endZoneID = endZoneID
         self.breaks = breaks
@@ -71,7 +74,7 @@ public struct EntryDetails: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case startZoneID, endZoneID, breaks, place, countsAsLegalWork, isBusinessMeal, recordedAt, restFor, gaps
-        case openBreakStart
+        case openBreakStart, job
     }
 
     /// Fields added later decode with defaults.
@@ -87,6 +90,7 @@ public struct EntryDetails: Codable, Hashable, Sendable {
         restFor = try c.decodeIfPresent(LocalDate.self, forKey: .restFor)
         gaps = try c.decodeIfPresent([StayGap].self, forKey: .gaps)
         openBreakStart = try c.decodeIfPresent(Int.self, forKey: .openBreakStart)
+        job = try c.decodeIfPresent(String.self, forKey: .job) ?? ""
     }
 }
 

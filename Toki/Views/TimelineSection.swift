@@ -195,6 +195,7 @@ struct TimelineSection: View {
         let entry = block.entry
         var parts = [block.activity.localizedName]
         if block.activity == .meal { parts[0] += " · " + String(localized: "zählt als Arbeit") }
+        if !entry.jobText.isEmpty { parts.append(entry.jobText) }
         if let place = entry.details?.place, !place.isEmpty { parts.append(place) }
         if !entry.note.isEmpty { parts.append(entry.note) }
         if let category = store.category(entry.categoryID) { parts.append(category.name) }

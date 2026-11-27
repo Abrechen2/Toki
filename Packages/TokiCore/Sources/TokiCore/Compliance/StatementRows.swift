@@ -116,6 +116,7 @@ struct StatementRowBuilder {
             if entry.kind == .appointment, let start = entry.startSeconds, let end = entry.endSeconds {
                 parts.append("Arzttermin \(HoursFormat.clock(start))–\(HoursFormat.clock(end))")
             }
+            parts.append(entry.jobText)
             parts.append(entry.note)
         }
         parts.append(day.review?.reason ?? "")

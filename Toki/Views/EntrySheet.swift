@@ -228,6 +228,7 @@ struct EntrySheet: View {
             case .times: return String(localized: "Zeiten")
             case .breaks: return String(localized: "Pausen")
             case .place: return String(localized: "Ort")
+            case .job: return String(localized: "Kunde und Tätigkeit")
             case .category: return String(localized: "Kategorie")
             case .origin: return String(localized: "die automatische Herkunft")
             }
@@ -349,10 +350,19 @@ struct EntrySheet: View {
         })
     }
 
+    private var jobBinding: Binding<String> {
+        Binding(get: { entry.details?.job ?? "" }, set: {
+            if entry.details == nil { entry.details = EntryDetails() }
+            entry.details?.job = $0
+        })
+    }
+
     private var detailsSection: some View {
         Section("Details") {
             if documented && entry.kind != .appointment {
-                TextField("Ort, z. B. Büro oder Kunde", text: placeBinding).accessibilityIdentifier("blockPlace")
+                TextField("Kunde und Tätigkeit, z. B. INB Muster-Markt", text: jobBinding, axis: .vertical)
+                    .accessibilityIdentifier("blockJob")
+                TextField("Ort, z. B. Musterstadt", text: placeBinding).accessibilityIdentifier("blockPlace")
             }
             if entry.kind == .passiveTravel {
                 Toggle("Zählt als Arbeitszeit (ArbZG)", isOn: Binding(
