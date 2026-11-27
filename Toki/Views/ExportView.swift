@@ -14,6 +14,8 @@ struct ExportView: View {
     @State private var file: URL?
     @State private var error: String?
     @State private var templates: [ExportTemplate] = []
+    /// Check column of this month PDF; nil = as set in Mehr → PDF-Design.
+    @State private var checkChoice: StatementDesign.CheckColumn?
     @State private var notes: [String] = []
 
     private var range: (start: LocalDate, end: LocalDate) {
@@ -89,6 +91,7 @@ struct ExportView: View {
                 }
                 templateSection
                 Section {
+                    if period == .month && report == nil { CheckColumnPicker(choice: $checkChoice) }
                     Button { export(pdf: true) } label: { Label("PDF erstellen", systemImage: "doc.richtext") }
                         .accessibilityIdentifier("exportPDF")
                     Button { export(pdf: false) } label: { Label("CSV erstellen", systemImage: "tablecells") }
@@ -105,6 +108,7 @@ struct ExportView: View {
             .onChange(of: period) { file = nil }
             .onChange(of: month) { file = nil }
             .onChange(of: categoryID) { file = nil }
+            .onChange(of: checkChoice) { file = nil }
             .onChange(of: customStart) { file = nil }
             .onChange(of: customEnd) { file = nil }
             .alert("Export fehlgeschlagen", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
@@ -168,7 +172,7 @@ struct ExportView: View {
                 let statement = StatementReport.make(month: month, days: store.sortedDays, settings: store.settings,
                                                      homeZone: store.homeZone, previous: store.latestStatement(of: month),
                                                      documentAllDays: true)
-                data = StatementPDFExporter.render(statement, settings: store.settings, corrections: [])
+                data = StatementPDFExporter.render(statement, settings: store.settings.withCheckColumn(checkChoice), corrections: [])
             } else {
                 data = pdf ? PDFExporter.make(title: title, days: days, store: store, periodEnd: range.end)
                            : Data(CSVExport.make(days: days).utf8)

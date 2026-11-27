@@ -17,6 +17,8 @@ struct MonthCloseView: View {
     @State private var error: String?
     /// PDF shown in Quick Look: the latest version or a preview of the draft.
     @State private var previewURL: URL?
+    /// Check column of this export; nil = as set in Mehr → PDF-Design.
+    @State private var checkChoice: StatementDesign.CheckColumn?
 
     private var latest: MonthStatement? { store.latestStatement(of: month) }
     private var shown: MonthStatement? { latest ?? draft }
@@ -44,7 +46,7 @@ struct MonthCloseView: View {
         .quickLookPreview($previewURL)
         .task(id: store.revision) { draft = store.draftStatement(of: month) }
         // Sent and confirmed dates do not change the files.
-        .task(id: latest?.revision) { if let latest { prepareFiles(latest) } }
+        .task(id: FilesKey(revision: latest?.revision, check: checkChoice)) { if let latest { prepareFiles(latest) } }
         .sheet(item: $editing) { step in
             CloseStepSheet(step: step, statement: latest) { date, note in
                 switch step {
@@ -183,6 +185,7 @@ struct MonthCloseView: View {
     /// a button that looks tappable.
     private var actions: some View {
         Section {
+            CheckColumnPicker(choice: $checkChoice)
             if latest != nil && !changed {
                 Text("Keine Änderungen seit der letzten Version.")
                     .foregroundStyle(Theme.secondaryText)
@@ -246,7 +249,7 @@ struct MonthCloseView: View {
     /// The draft as it would be created now, as a PDF in the temporary folder; nothing is stored.
     private func showPreview(of draft: MonthStatement) {
         let corrections = latest.map { StatementReport.corrections(old: $0, new: draft, homeZone: store.homeZone) } ?? []
-        let pdf = StatementPDFExporter.render(draft, settings: store.settings, corrections: corrections)
+        let pdf = StatementPDFExporter.render(draft, settings: store.settings.withCheckColumn(checkChoice), corrections: corrections)
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(String(localized: "Vorschau") + " " + draft.fileName(extension: "pdf"))
         do {
@@ -259,7 +262,7 @@ struct MonthCloseView: View {
 
     /// PDF and CSV of `statement` in the temporary folder for sharing, and the PDF in the archive.
     private func prepareFiles(_ statement: MonthStatement) {
-        let pdf = StatementPDFExporter.render(statement, settings: store.settings,
+        let pdf = StatementPDFExporter.render(statement, settings: store.settings.withCheckColumn(checkChoice),
                                               corrections: store.corrections(of: statement))
         let csv = Data(CSVExport.statement(statement).utf8)
         let folder = FileManager.default.temporaryDirectory
@@ -286,4 +289,10 @@ struct MonthCloseView: View {
 struct StatementFiles: Equatable {
     let pdf: URL
     let csv: URL
+}
+
+/// Re-render the PDF files when the version or the check column choice changes.
+private struct FilesKey: Hashable {
+    let revision: Int?
+    let check: StatementDesign.CheckColumn?
 }

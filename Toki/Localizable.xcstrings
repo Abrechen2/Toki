@@ -7501,32 +7501,12 @@
         }
       }
     },
-    "Nur wenn nötig": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only when needed"
-          }
-        }
-      }
-    },
     "Nie": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Never"
-          }
-        }
-      }
-    },
-    "„Nur wenn nötig“ zeigt die Spalte, sobald ein Tag etwas zu melden hat: eine Überschreitung, einen Hinweis oder einen offenen Ersatzruhetag. Sonst bekommt die Bemerkung den Platz.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“Only when needed” shows the column as soon as a day has something to report: a violation, a note or an open replacement rest day. Otherwise the remark gets the space."
           }
         }
       }
@@ -8007,6 +7987,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete entry"
+          }
+        }
+      }
+    },
+    "Automatisch (nur bei Verstoß)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic (only on a violation)"
+          }
+        }
+      }
+    },
+    "„Automatisch“ zeigt die Spalte nur, wenn ein Tag eine rote Überschreitung hat. Hinweise und offene Ersatzruhetage stehen in der Bemerkung. Beim Export kannst du die Spalte von Fall zu Fall ein- oder ausschalten.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Automatic” shows the column only when a day has a red violation. Hints and open replacement rest days stay in the remark. At export you can switch the column on or off case by case."
           }
         }
       }

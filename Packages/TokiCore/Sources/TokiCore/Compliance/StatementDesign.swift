@@ -4,7 +4,7 @@ import Foundation
 /// a PDF is drawn, not frozen with the statement.
 public struct StatementDesign: Hashable, Codable, Sendable {
     public enum CheckColumn: String, Codable, CaseIterable, Sendable {
-        /// Only when a day has something to report: a violation, a note or an open obligation.
+        /// Only when a day shows a red violation; hints and notes are no reason.
         case automatic
         case always
         case never
@@ -29,11 +29,6 @@ public struct StatementDesign: Hashable, Codable, Sendable {
 }
 
 extension MonthStatement {
-    /// True when some row has a check text beyond "ok" (also "ok (…)" notes count as ok) and "–", or is
-    /// styled as a violation.
-    public var needsCheckColumn: Bool {
-        rows.contains { row in
-            row.style == .violation || !(row.check == "–" || row.check.isEmpty || row.check.hasPrefix("ok"))
-        }
-    }
+    /// True when some row is a violation (the red warning); hints and open obligations do not count.
+    public var needsCheckColumn: Bool { rows.contains { $0.style == .violation } }
 }

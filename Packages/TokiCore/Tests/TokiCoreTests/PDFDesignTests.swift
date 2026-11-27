@@ -16,14 +16,12 @@ final class PDFDesignTests: XCTestCase {
         return s
     }
 
-    func testAllOkRowsNeedNoCheckColumn() {
+    func testOnlyARedViolationNeedsTheCheckColumn() {
+        // Hints, notes and open obligations are not a reason: they stay in the remark column.
         XCTAssertFalse(statement([row("ok"), row("ok (über 9 h: 45 min Pause)"), row("–")]).needsCheckColumn)
-    }
-
-    func testViolationOrObligationNeedsIt() {
+        XCTAssertFalse(statement([row("Hinweis: Eintrag fehlt")]).needsCheckColumn)
+        XCTAssertFalse(statement([row("Sonntagsarbeit – Ersatzruhetag bis 22.05.")]).needsCheckColumn)
         XCTAssertTrue(statement([row("ok"), row("Verstoß: über 10 h", style: .violation)]).needsCheckColumn)
-        XCTAssertTrue(statement([row("Sonntagsarbeit – Ersatzruhetag bis 22.05.")]).needsCheckColumn)
-        XCTAssertTrue(statement([row("Hinweis: Eintrag fehlt")]).needsCheckColumn)
     }
 
     func testNoRowsNeedNoColumn() {

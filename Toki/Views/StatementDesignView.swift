@@ -39,13 +39,13 @@ struct StatementDesignView: View {
             Section {
                 Picker("Spalte „Prüfung ArbZG“", selection: Binding(
                     get: { design.checkColumn }, set: { value in change { $0.checkColumn = value } })) {
-                    Text("Nur wenn nötig").tag(StatementDesign.CheckColumn.automatic)
+                    Text("Automatisch (nur bei Verstoß)").tag(StatementDesign.CheckColumn.automatic)
                     Text("Immer").tag(StatementDesign.CheckColumn.always)
                     Text("Nie").tag(StatementDesign.CheckColumn.never)
                 }
                 .accessibilityIdentifier("checkColumn")
             } footer: {
-                Text("„Nur wenn nötig“ zeigt die Spalte, sobald ein Tag etwas zu melden hat: eine Überschreitung, einen Hinweis oder einen offenen Ersatzruhetag. Sonst bekommt die Bemerkung den Platz.")
+                Text("„Automatisch“ zeigt die Spalte nur, wenn ein Tag eine rote Überschreitung hat. Hinweise und offene Ersatzruhetage stehen in der Bemerkung. Beim Export kannst du die Spalte von Fall zu Fall ein- oder ausschalten.")
             }
         }
         .navigationTitle("PDF-Design")
@@ -61,5 +61,30 @@ struct StatementDesignView: View {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
         return String(format: "%02X%02X%02X", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+    }
+}
+
+/// The check column of one export, chosen where the PDF is made; nil follows Mehr → PDF-Design.
+struct CheckColumnPicker: View {
+    @Environment(AppStore.self) private var store
+    @Binding var choice: StatementDesign.CheckColumn?
+
+    var body: some View {
+        Picker("Spalte „Prüfung ArbZG“", selection: Binding(
+            get: { choice ?? store.settings.statementDesign.checkColumn }, set: { choice = $0 })) {
+            Text("Automatisch (nur bei Verstoß)").tag(StatementDesign.CheckColumn.automatic)
+            Text("Immer").tag(StatementDesign.CheckColumn.always)
+            Text("Nie").tag(StatementDesign.CheckColumn.never)
+        }
+        .accessibilityIdentifier("exportCheckColumn")
+    }
+}
+
+extension Settings {
+    /// These settings with the check column of one export; nil keeps the saved choice.
+    func withCheckColumn(_ column: StatementDesign.CheckColumn?) -> Settings {
+        var copy = self
+        if let column { copy.statementDesign.checkColumn = column }
+        return copy
     }
 }
