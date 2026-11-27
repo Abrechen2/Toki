@@ -130,7 +130,7 @@ extension CheckContext {
         return seconds > 0 ? [Finding(code: .overlap, date: day.record.date, seconds: seconds)] : []
     }
 
-    /// unconfirmed, autoBreakUnconfirmed, gapUnconfirmed, ambiguousTime, foreignWork, lateEntry.
+    /// unconfirmed, autoBreakUnconfirmed, gapUnconfirmed, ambiguousTime, foreignWork, lateEntry, missingPlace.
     private func entryFindings(_ day: WorkDay, rules: ComplianceRules) -> [Finding] {
         let date = day.record.date
         let entries = day.record.entries
@@ -143,12 +143,19 @@ extension CheckContext {
             $0.answer == nil && $0.endSeconds - $0.startSeconds > ComplianceCheck.minimumBreakPart } }) {
             codes.append(.gapUnconfirmed)
         }
+        if date < today, entries.contains(where: { lacksPlace($0) }) { codes.append(.missingPlace) }
         if entries.contains(where: { isAmbiguous($0, on: date) }) { codes.append(.ambiguousTime) }
         if entries.contains(where: { isForeign($0, on: date) }) { codes.append(.foreignWork) }
         if entries.contains(where: { isLate($0, on: date, afterDays: rules.lateEntryAfterDays) }) {
             codes.append(.lateEntry)
         }
         return codes.map { Finding(code: $0, date: date) }
+    }
+
+    /// A timed work or travel block without a place; appointments and day types have none to give.
+    private func lacksPlace(_ entry: TimeEntry) -> Bool {
+        guard entry.kind == .work || entry.kind == .passiveTravel, entry.startSeconds != nil else { return false }
+        return (entry.details?.place ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func zones(of entry: TimeEntry) -> (start: TimeZone, end: TimeZone) {

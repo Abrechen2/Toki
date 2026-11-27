@@ -136,6 +136,9 @@ final class StatementPDFWriter {
         }
         key(" gelb ", [.backgroundColor: Style.weekendTint, .foregroundColor: Style.muted], " = Wochenend-/Feiertagseinsatz · ")
         key(" grau ", [.backgroundColor: Style.absenceTint, .foregroundColor: Style.muted], " = Abwesenheit · ")
+        if statement.rows.contains(where: { $0.block?.kind == .trip }) {
+            key(" blaugrau ", [.backgroundColor: Style.tripTint, .foregroundColor: Style.muted], " = Dienstreise · ")
+        }
         key("rot", [.foregroundColor: Style.violation, .font: Style.font(9, bold: true)], " = Überschreitung")
         y += Style.draw(text, at: CGPoint(x: Style.marginX, y: y), width: Style.contentWidth) + Style.gap
     }

@@ -13,6 +13,8 @@ public enum FindingCode: String, Codable, Sendable {
     case unconfirmed, autoBreakUnconfirmed, gapUnconfirmed, ambiguousTime, lateEntry, travelQuestion, travelFatigue
     case sundayWork, holidayWork, missingLegalBasis, foreignWork, accountUpper, accountLower, average24Weeks
     case freeSundays, restDeadlineSoon, restDeadlinePassed
+    /// A work or travel block of a past documented day has no place; the statement's place column stays empty.
+    case missingPlace
 
     /// The severity a finding of this code has; `average24Weeks` is a hint while the reference
     /// period is incomplete and a warning afterwards.
@@ -21,7 +23,8 @@ public enum FindingCode: String, Codable, Sendable {
         case .maxDaily, .breakTotal, .continuousWork, .restPeriod, .restDeadlinePassed:
             return .violation
         case .breaksUnpositioned, .overlap, .missingRecord, .unconfirmed, .ambiguousTime, .travelQuestion,
-             .missingLegalBasis, .accountUpper, .accountLower, .average24Weeks, .freeSundays, .restDeadlineSoon:
+             .missingLegalBasis, .accountUpper, .accountLower, .average24Weeks, .freeSundays, .restDeadlineSoon,
+             .missingPlace:
             return .warning
         case .longDay, .autoBreakUnconfirmed, .gapUnconfirmed, .lateEntry, .travelFatigue, .sundayWork,
              .holidayWork, .foreignWork:

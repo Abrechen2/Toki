@@ -25,6 +25,8 @@ enum StatementPDFStyle {
     static let rule = UIColor(hex: 0xD0D0D0)
     static let weekendTint = UIColor(hex: 0xFFF1B8)
     static let absenceTint = UIColor(hex: 0xECECEC)
+    /// Rows of a business trip: a darker grey-blue than the absence grey, so a trip stands out.
+    static let tripTint = UIColor(hex: 0xD5DBE8)
     static let violation = UIColor(hex: 0xB3261E)
 
     static func font(_ px: CGFloat, bold: Bool = false) -> UIFont {

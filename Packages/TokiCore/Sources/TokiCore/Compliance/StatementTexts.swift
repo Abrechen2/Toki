@@ -144,6 +144,7 @@ struct StatementCheck {
         switch finding.code {
         case .missingRecord: return "Eintrag fehlt"
         case .missingLegalBasis: return "Grundlage fehlt"
+        case .missingPlace: return "Ort fehlt"
         case .breaksUnpositioned: return "Pausenlage fehlt"
         case .overlap: return "Zeiten überschneiden sich"
         case .unconfirmed: return "Eintrag unbestätigt"

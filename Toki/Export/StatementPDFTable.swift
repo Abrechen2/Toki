@@ -83,7 +83,8 @@ extension StatementPDFWriter {
         switch row.style {
         case .weekendWork: Style.fill(rect, Style.weekendTint)
         case .absence: Style.fill(rect, Style.absenceTint)
-        case .normal, .violation: break
+        case .normal, .violation:
+            if row.block?.kind == .trip { Style.fill(rect, Style.tripTint) }
         }
         if let block = row.block { drawBlockMark(block, top: y, height: height) }
         var x = Style.marginX

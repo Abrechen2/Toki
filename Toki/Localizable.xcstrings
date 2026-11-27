@@ -8010,6 +8010,26 @@
           }
         }
       }
+    },
+    "Ort fehlt bei mindestens einem Block – bitte nachtragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place missing on at least one block – please add it"
+          }
+        }
+      }
+    },
+    "Ort fehlt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place missing"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
