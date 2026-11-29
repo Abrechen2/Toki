@@ -63,9 +63,21 @@ final class CategoryTests: XCTestCase {
         XCTAssertEqual(report.rows.map(\.note), ["Basel, Inbetriebnahme", "Zürich"])
         XCTAssertEqual(report.totalSeconds, 6 * 3600)
         let csv = report.csv.split(separator: "\n").map(String.init)
-        XCTAssertEqual(csv[0], "Datum;Wochentag;Beginn;Ende;Pause;Stunden;Notiz")
-        XCTAssertEqual(csv[1], "07.01.2030;Mo;08:00;12:00;0,00;4,00;Basel, Inbetriebnahme")
-        XCTAssertEqual(csv.last, "Summe;;;;;6,00;")
+        XCTAssertEqual(csv[0], "Datum;Wochentag;Beginn;Ende;Pause;Stunden;Ort;Kunde und Tätigkeit;Notiz")
+        XCTAssertEqual(csv[1], "07.01.2030;Mo;08:00;12:00;0,00;4,00;;;Basel, Inbetriebnahme")
+        XCTAssertEqual(csv.last, "Summe;;;;;6,00;;;")
+    }
+
+    func testReportCarriesPlaceJobAndZones() throws {
+        var work = entry(abroad, 8, 12, note: "Rückruf offen")
+        work.details = EntryDetails(startZoneID: "Europe/Zurich", place: "Basel", job: "INB Muster-Markt")
+        let report = CategoryReport(days: [DayRecord(date: tuesday, targetSeconds: 8 * 3600, entries: [work])], categoryID: abroad.id,
+                                    from: LocalDate(2030, 1, 1), to: LocalDate(2030, 1, 31))
+        let row = try XCTUnwrap(report.rows.first)
+        XCTAssertEqual([row.place, row.job, row.note], ["Basel", "INB Muster-Markt", "Rückruf offen"])
+        XCTAssertEqual(row.startZoneID, "Europe/Zurich")
+        let csv = report.csv.split(separator: "\n").map(String.init)
+        XCTAssertTrue(csv[1].hasSuffix(";Basel;INB Muster-Markt;Rückruf offen"), csv[1])
     }
 
     func testOldEntriesAndSettingsStillDecode() throws {
