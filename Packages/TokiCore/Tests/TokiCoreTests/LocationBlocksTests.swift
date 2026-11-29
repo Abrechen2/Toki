@@ -200,4 +200,15 @@ final class LocationBlocksTests: XCTestCase {
         XCTAssertEqual(LocationDay.carryOver(untouched, into: computed).details?.place, "Büro",
                        "an automatic block written before the place existed gets the office")
     }
+
+    func testAnEarlierAutomaticPlaceIsReplacedButATypedOneKept() {
+        var computed = TimeEntry(kind: .work, startSeconds: 28800, endSeconds: 57600)
+        computed.details = EntryDetails(place: "Büro")
+        var earlier = TimeEntry(kind: .work, startSeconds: 28800, endSeconds: 57600)
+        earlier.details = EntryDetails(place: "Muster GmbH")
+        XCTAssertEqual(LocationDay.carryOver(earlier, into: computed, replacingPlaces: ["Muster GmbH"]).details?.place, "Büro",
+                       "the company name was an earlier automatic value")
+        earlier.details?.place = "Zell"
+        XCTAssertEqual(LocationDay.carryOver(earlier, into: computed, replacingPlaces: ["Muster GmbH"]).details?.place, "Zell")
+    }
 }

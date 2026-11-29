@@ -446,14 +446,24 @@ public struct OfficeLocation: Codable, Hashable, Sendable {
     public var notify: Bool
     /// When this place was set; nil for offices saved before this existed.
     public var since: Date?
+    /// The text automatic entries (and the office-day preset) write as their place; nil = "Büro", an
+    /// empty text = no place. The name above is the company or address and is not used for it.
+    public var entryPlace: String?
 
-    public init(latitude: Double, longitude: Double, radius: Double, name: String, notify: Bool, since: Date? = nil) {
+    public init(latitude: Double, longitude: Double, radius: Double, name: String, notify: Bool, since: Date? = nil,
+                entryPlace: String? = nil) {
+        self.entryPlace = entryPlace
         self.latitude = latitude
         self.longitude = longitude
         self.radius = radius
         self.name = name
         self.notify = notify
         self.since = since
+    }
+
+    /// The place of an automatic entry: the chosen text, "Büro" by default, nothing when it is emptied.
+    public var entryPlaceText: String {
+        (entryPlace ?? "Büro").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// An open stay that began before this place was set belongs to an earlier place.

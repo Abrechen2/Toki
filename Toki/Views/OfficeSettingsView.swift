@@ -90,7 +90,7 @@ struct OfficeSettingsView: View {
     }
 
     private func officeSection(_ office: OfficeLocation) -> some View {
-        Section("Büro") {
+        Section {
             Map(initialPosition: .region(MKCoordinateRegion(center: office.coordinate, latitudinalMeters: office.radius * 5,
                                                             longitudinalMeters: office.radius * 5))) {
                 MapCircle(center: office.coordinate, radius: office.radius)
@@ -103,6 +103,9 @@ struct OfficeSettingsView: View {
             .listRowInsets(EdgeInsets())
             .accessibilityIdentifier("officeMap")
             TextField("Name", text: Binding(get: { draft?.name ?? "" }, set: { draft?.name = $0 }))
+            TextField("Ort im Eintrag", text: Binding(get: { draft?.entryPlace ?? String(localized: "Büro") },
+                                                        set: { draft?.entryPlace = $0 }))
+                .accessibilityIdentifier("officeEntryPlace")
             VStack(alignment: .leading) {
                 Text("Radius: \(Int(office.radius)) m")
                 Slider(value: Binding(get: { draft?.radius ?? 150 }, set: { draft?.radius = $0.rounded() }),
@@ -112,6 +115,10 @@ struct OfficeSettingsView: View {
                 draft?.notify = on
                 if on { location.requestNotificationPermission() }
             }))
+        } header: {
+            Text("Büro")
+        } footer: {
+            Text("Der Ort im Eintrag ist der Text, den automatische Einträge als Ort bekommen, zum Beispiel „Büro“. Der Name oben dient der Karte und der Anzeige.")
         }
     }
 
@@ -137,7 +144,8 @@ struct OfficeSettingsView: View {
     private var enabledBinding: Binding<Bool> {
         Binding(get: { draft != nil }, set: { on in
             if on {
-                draft = OfficeLocation(latitude: 0, longitude: 0, radius: 150, name: String(localized: "Büro"), notify: true)
+                draft = OfficeLocation(latitude: 0, longitude: 0, radius: 150, name: String(localized: "Büro"), notify: true,
+                                       entryPlace: String(localized: "Büro"))
                 location.requestCurrentLocation()
                 location.requestNotificationPermission()
             } else {
@@ -182,6 +190,7 @@ struct OfficeSettingsView: View {
             draft?.since = Date()
             store.discardOpenVisit()
         }
+        if draft?.entryPlace == nil { draft?.entryPlace = String(localized: "Büro") }
         var settings = store.settings
         settings.office = draft
         store.saveSettings(settings) // monitoring follows via TokiApp's onChange of the office

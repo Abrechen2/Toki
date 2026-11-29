@@ -418,10 +418,10 @@ final class AppStore {
 
     /// Documented days: exact blocks from the stays. Hand-made and confirmed entries still win; the
     /// user's gap answers, notes and confirmed automatic breaks survive a recomputation.
-    /// The place of an automatic block: the office's name, "Büro" when it has none.
-    private var officePlace: String {
-        let name = settings.office?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        return name.isEmpty ? String(localized: "Büro") : name
+    /// Texts the app used as an automatic place before the setting existed: the office's name.
+    private var earlierAutomaticPlaces: Set<String> {
+        guard let name = settings.office?.name.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return [] }
+        return [name]
     }
 
     private func applyLocationBlocks(on date: LocalDate, visits: [Visit], policy: CompliancePolicy) {
@@ -433,9 +433,10 @@ final class AppStore {
         }
         let previous = record.entries.filter(\.isUnconfirmedAutomatic)
         let computed = LocationDay.blocks(for: date, visits: visits, now: Date(), calendar: .current, policy: policy,
-                                          place: officePlace)
+                                          place: settings.office?.entryPlaceText ?? "")
             .enumerated().map { index, entry in
-                index < previous.count ? LocationDay.carryOver(previous[index], into: entry) : entry
+                index < previous.count
+                    ? LocationDay.carryOver(previous[index], into: entry, replacingPlaces: earlierAutomaticPlaces) : entry
             }
         guard previous != computed else {
             persist()

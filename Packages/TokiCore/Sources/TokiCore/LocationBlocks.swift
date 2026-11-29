@@ -151,12 +151,13 @@ extension LocationDay {
 extension LocationDay {
     /// Keeps what the user added to an automatic block when it is recomputed: id, note, job, a place
     /// typed over the office, gap answers and confirmed breaks that still lie at the same times.
-    public static func carryOver(_ previous: TimeEntry, into computed: TimeEntry) -> TimeEntry {
+    public static func carryOver(_ previous: TimeEntry, into computed: TimeEntry, replacingPlaces: Set<String> = []) -> TimeEntry {
         var result = computed
         result.id = previous.id
         result.note = previous.note
         let typedPlace = previous.details?.place.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if !typedPlace.isEmpty { result.details?.place = typedPlace }
+        // A place the app wrote itself earlier (e.g. the company name) is not the user's own text.
+        if !typedPlace.isEmpty && !replacingPlaces.contains(typedPlace) { result.details?.place = typedPlace }
         if let job = previous.details?.job, !job.isEmpty { result.details?.job = job }
         if let gaps = result.details?.gaps {
             result.details?.gaps = gaps.map { gap in
