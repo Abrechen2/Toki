@@ -167,4 +167,37 @@ final class LocationBlocksTests: XCTestCase {
         rules.visitRetentionDays = 8
         XCTAssertTrue(Limits.isValid(rules))
     }
+
+    // MARK: Place of the office
+
+    func testEveryAutomaticBlockCarriesTheOfficeAsPlace() throws {
+        for span in [LocationSpan.firstToLast, .eachStay] {
+            let result = LocationDay.blocks(for: monday, visits: twoStays, now: at(9, 0, on: monday.adding(days: 1)),
+                                            calendar: calendar, policy: policy(span: span), place: "Büro")
+            XCTAssertFalse(result.isEmpty)
+            XCTAssertTrue(result.allSatisfy { $0.details?.place == "Büro" }, "\(span)")
+        }
+    }
+
+    func testWithoutAPlaceNothingIsInvented() throws {
+        let result = blocks(twoStays, policy: policy())
+        XCTAssertTrue(result.allSatisfy { ($0.details?.place ?? "").isEmpty })
+    }
+
+    func testRecomputingKeepsWhatTheUserTypedAndFillsTheOfficeInOtherwise() {
+        var computed = TimeEntry(kind: .work, startSeconds: 28800, endSeconds: 57600)
+        computed.details = EntryDetails(place: "Büro")
+        var edited = TimeEntry(kind: .work, startSeconds: 28800, endSeconds: 57600, note: "Rückruf")
+        edited.details = EntryDetails(place: "Musterstadt", job: "INB Markt")
+        let kept = LocationDay.carryOver(edited, into: computed)
+        XCTAssertEqual(kept.details?.place, "Musterstadt")
+        XCTAssertEqual(kept.details?.job, "INB Markt")
+        XCTAssertEqual(kept.note, "Rückruf")
+        XCTAssertEqual(kept.id, edited.id)
+
+        var untouched = TimeEntry(kind: .work, startSeconds: 28800, endSeconds: 57600)
+        untouched.details = EntryDetails(place: "")
+        XCTAssertEqual(LocationDay.carryOver(untouched, into: computed).details?.place, "Büro",
+                       "an automatic block written before the place existed gets the office")
+    }
 }

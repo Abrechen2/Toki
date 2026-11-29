@@ -418,6 +418,12 @@ final class AppStore {
 
     /// Documented days: exact blocks from the stays. Hand-made and confirmed entries still win; the
     /// user's gap answers, notes and confirmed automatic breaks survive a recomputation.
+    /// The place of an automatic block: the office's name, "Büro" when it has none.
+    private var officePlace: String {
+        let name = settings.office?.name.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return name.isEmpty ? String(localized: "Büro") : name
+    }
+
     private func applyLocationBlocks(on date: LocalDate, visits: [Visit], policy: CompliancePolicy) {
         var record = day(date)
         // A template proposal (swipe "Arbeit") is the user's own choice: location does not replace it.
@@ -426,9 +432,10 @@ final class AppStore {
             return
         }
         let previous = record.entries.filter(\.isUnconfirmedAutomatic)
-        let computed = LocationDay.blocks(for: date, visits: visits, now: Date(), calendar: .current, policy: policy)
+        let computed = LocationDay.blocks(for: date, visits: visits, now: Date(), calendar: .current, policy: policy,
+                                          place: officePlace)
             .enumerated().map { index, entry in
-                index < previous.count ? Self.carryOver(previous[index], into: entry) : entry
+                index < previous.count ? LocationDay.carryOver(previous[index], into: entry) : entry
             }
         guard previous != computed else {
             persist()
@@ -437,28 +444,6 @@ final class AppStore {
         record.entries.removeAll { $0.isUnconfirmedAutomatic }
         record.entries.append(contentsOf: computed)
         save(record)
-    }
-
-    /// Keeps what the user added to an automatic block: id, note, gap answers and confirmed breaks
-    /// that still lie at the same times.
-    private static func carryOver(_ previous: TimeEntry, into computed: TimeEntry) -> TimeEntry {
-        var result = computed
-        result.id = previous.id
-        result.note = previous.note
-        if let gaps = result.details?.gaps {
-            result.details?.gaps = gaps.map { gap in
-                var kept = gap
-                kept.answer = previous.details?.gaps?.first {
-                    $0.startSeconds == gap.startSeconds && $0.endSeconds == gap.endSeconds
-                }?.answer
-                return kept
-            }
-        }
-        if let breaks = result.details?.breaks, let old = previous.details?.breaks,
-           old.map({ [$0.startSeconds, $0.endSeconds] }) == breaks.map({ [$0.startSeconds, $0.endSeconds] }) {
-            result.setBreaks(old)
-        }
-        return result
     }
 
     /// Documentation mode: finished stays are kept for `visitRetentionDays` whole days (at least 8, so the

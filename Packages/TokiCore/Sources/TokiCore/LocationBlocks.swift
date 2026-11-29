@@ -18,10 +18,10 @@ extension LocationDay {
     /// - `.firstToLast`: one work entry from the first arrival to the last departure; every absence
     ///   longer than 15 min becomes an unanswered `StayGap` (it counts as work until answered).
     /// - `.eachStay`: one work entry per stay; stays under `minimumVisit` are flagged `.shortVisit`.
-    /// An open last stay gives an entry without end. With an automatic break in the rules, the day's
+    /// `place` (the office) is entered as the place of every block. An open last stay gives an entry without end. With an automatic break in the rules, the day's
     /// entry (or its longest stay) gets one when it needs a break and no absence is long enough.
     public static func blocks(for date: LocalDate, visits: [Visit], now: Date, calendar: Calendar,
-                              policy: CompliancePolicy) -> [TimeEntry] {
+                              policy: CompliancePolicy, place: String = "") -> [TimeEntry] {
         let stays = visits.filter { LocalDate(date: $0.arrival, calendar: calendar) == date }
             .sorted { $0.arrival < $1.arrival }
             .map { Stay(start: seconds(of: $0.arrival, from: date, calendar: calendar),
@@ -40,13 +40,13 @@ extension LocationDay {
             let open = stays.contains { $0.end == nil }
             let end = open ? nil : stays.compactMap(\.end).max()
             var entry = makeEntry(start: stays[0].start, end: end, arrival: stays[0].arrival,
-                                  zone: calendar.timeZone, stale: stale)
+                                  zone: calendar.timeZone, stale: stale, place: place)
             if !absences.isEmpty { entry.details?.gaps = absences }
             return [withAutoBreak(entry, preferred: rules.autoBreakStartSeconds, longestAbsence: longestAbsence,
                                   gaps: absences)]
         case .eachStay:
             let entries = stays.map {
-                makeEntry(start: $0.start, end: $0.end, arrival: $0.arrival, zone: calendar.timeZone, stale: stale)
+                makeEntry(start: $0.start, end: $0.end, arrival: $0.arrival, zone: calendar.timeZone, stale: stale, place: place)
             }
             return withDayAutoBreak(entries, preferred: rules.autoBreakStartSeconds)
         }
@@ -83,7 +83,7 @@ extension LocationDay {
         var arrival: Date
     }
 
-    private static func makeEntry(start: Int, end: Int?, arrival: Date, zone: TimeZone, stale: Bool) -> TimeEntry {
+    private static func makeEntry(start: Int, end: Int?, arrival: Date, zone: TimeZone, stale: Bool, place: String) -> TimeEntry {
         var reasons: [UncertainReason] = []
         if end == nil && stale { reasons.append(.missingEnd) }
         if let end {
@@ -94,7 +94,7 @@ extension LocationDay {
         if start < earliestStart || (end ?? 0) > latestEnd { reasons.append(.unusualTime) }
         var entry = TimeEntry(kind: .work, startSeconds: start, endSeconds: end,
                               origin: EntryOrigin(source: .location, uncertain: reasons))
-        entry.details = EntryDetails(startZoneID: zone.identifier, recordedAt: arrival)
+        entry.details = EntryDetails(startZoneID: zone.identifier, place: place, recordedAt: arrival)
         return entry
     }
 
@@ -145,5 +145,32 @@ extension LocationDay {
 
     private static func duration(_ entry: TimeEntry) -> Int {
         (entry.endSeconds ?? 0) - (entry.startSeconds ?? 0)
+    }
+}
+
+extension LocationDay {
+    /// Keeps what the user added to an automatic block when it is recomputed: id, note, job, a place
+    /// typed over the office, gap answers and confirmed breaks that still lie at the same times.
+    public static func carryOver(_ previous: TimeEntry, into computed: TimeEntry) -> TimeEntry {
+        var result = computed
+        result.id = previous.id
+        result.note = previous.note
+        let typedPlace = previous.details?.place.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !typedPlace.isEmpty { result.details?.place = typedPlace }
+        if let job = previous.details?.job, !job.isEmpty { result.details?.job = job }
+        if let gaps = result.details?.gaps {
+            result.details?.gaps = gaps.map { gap in
+                var kept = gap
+                kept.answer = previous.details?.gaps?.first {
+                    $0.startSeconds == gap.startSeconds && $0.endSeconds == gap.endSeconds
+                }?.answer
+                return kept
+            }
+        }
+        if let breaks = result.details?.breaks, let old = previous.details?.breaks,
+           old.map({ [$0.startSeconds, $0.endSeconds] }) == breaks.map({ [$0.startSeconds, $0.endSeconds] }) {
+            result.setBreaks(old)
+        }
+        return result
     }
 }
