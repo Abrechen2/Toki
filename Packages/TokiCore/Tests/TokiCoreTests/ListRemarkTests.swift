@@ -27,6 +27,21 @@ final class ListRemarkTests: XCTestCase {
         XCTAssertEqual(entry.remarkText, "Wartung Markt Nord; Rückruf offen")
     }
 
+    func testSecondLineNeverRepeatsWhatTheFirstLineShows() {
+        var entry = TimeEntry(kind: .work, startSeconds: 28800, endSeconds: 57600)
+        entry.details = EntryDetails(place: "Musterstadt", job: "INB Muster-Markt")
+        XCTAssertEqual(entry.listRemark, "INB Muster-Markt; Musterstadt")
+        XCTAssertNil(entry.secondLineText(remarkInsteadOfBreak: true), "job and place are in the first line")
+        XCTAssertEqual(entry.secondLineText(remarkInsteadOfBreak: false), "INB Muster-Markt")
+
+        entry.note = "Rückruf offen"
+        XCTAssertEqual(entry.secondLineText(remarkInsteadOfBreak: true), "Rückruf offen", "the note comes after the job")
+        XCTAssertEqual(entry.secondLineText(remarkInsteadOfBreak: false), "INB Muster-Markt; Rückruf offen")
+
+        entry.details?.job = ""
+        XCTAssertNil(entry.secondLineText(remarkInsteadOfBreak: true), "the note already stands in for the job in the first line")
+    }
+
     func testOldDetailsWithoutJobDecodeEmpty() throws {
         let json = #"{"place":"Büro","isBusinessMeal":false}"#.data(using: .utf8)!
         XCTAssertEqual(try JSONDecoder().decode(EntryDetails.self, from: json).job, "")

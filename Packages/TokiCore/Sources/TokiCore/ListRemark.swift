@@ -19,4 +19,13 @@ extension TimeEntry {
         let parts = [first, placeText].filter { !$0.isEmpty }
         return parts.isEmpty ? nil : parts.joined(separator: "; ")
     }
+
+    /// The text for the second line of a month row. Without the "remark instead of break" option: job and
+    /// note. With it the first line already shows the job (or the note) and the place, so only a note that
+    /// comes after a job is left; nil when the first line says it all.
+    public func secondLineText(remarkInsteadOfBreak: Bool) -> String? {
+        guard remarkInsteadOfBreak else { return remarkText }
+        let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        return jobText.isEmpty || note.isEmpty ? nil : note
+    }
 }

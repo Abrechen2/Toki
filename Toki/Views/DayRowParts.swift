@@ -78,7 +78,7 @@ struct EntrySummary: View {
                     .foregroundStyle(Theme.weekend)
                     .accessibilityIdentifier("uncertain")
             }
-            if let remark = entry.remarkText, !(remarkInsteadOfBreak && inlineRemark == remark) {
+            if let remark = entry.secondLineText(remarkInsteadOfBreak: remarkInsteadOfBreak) {
                 Text(remark).font(.caption).foregroundStyle(Theme.secondaryText).lineLimit(1)
             }
         } else {
