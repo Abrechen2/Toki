@@ -14,6 +14,8 @@ final class ExportLandscapeUITests: XCTestCase {
 
         app.tabBars.buttons["Export"].tap()
         app.buttons["exportPDF"].tap()
+        let done = app.buttons["QLOverlayDoneButtonAccessibilityIdentifier"]
+        if done.waitForExistence(timeout: 10) { done.tap(); _ = done.waitForNonExistence(timeout: 5) }
         XCTAssertTrue(app.buttons["shareExport"].waitForExistence(timeout: 10))
 
         let file = try XCTUnwrap(try FileManager.default.contentsOfDirectory(at: export, includingPropertiesForKeys: nil)

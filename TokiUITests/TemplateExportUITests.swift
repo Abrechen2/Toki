@@ -20,6 +20,8 @@ final class TemplateExportUITests: XCTestCase {
         }
         XCTAssertTrue(fill.waitForExistence(timeout: 5), "template listed")
         fill.tap()
+        let done = app.buttons["QLOverlayDoneButtonAccessibilityIdentifier"]
+        if done.waitForExistence(timeout: 10) { done.tap(); _ = done.waitForNonExistence(timeout: 5) }
         let share = app.buttons["shareExport"]
         _ = share.waitForExistence(timeout: 3)
         if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] {

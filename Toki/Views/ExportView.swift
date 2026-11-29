@@ -1,3 +1,4 @@
+import QuickLook
 import SwiftUI
 import TokiCore
 
@@ -12,6 +13,8 @@ struct ExportView: View {
     /// nil = all entries; otherwise only this category.
     @State private var categoryID: UUID?
     @State private var file: URL?
+    /// The file in Quick Look: a PDF or a filled template opens at once, so it can be checked before it is sent.
+    @State private var previewURL: URL?
     @State private var error: String?
     @State private var templates: [ExportTemplate] = []
     /// Check column of this month PDF; nil = as set in Mehr → PDF-Design.
@@ -96,6 +99,8 @@ struct ExportView: View {
                         .accessibilityIdentifier("exportPDF")
                     Button { export(pdf: false) } label: { Label("CSV erstellen", systemImage: "tablecells") }
                     if let file {
+                        Button { previewURL = file } label: { Label("\(file.lastPathComponent) ansehen", systemImage: "eye") }
+                            .accessibilityIdentifier("previewExport")
                         ShareLink(item: file) { Label("\(file.lastPathComponent) teilen", systemImage: "square.and.arrow.up") }
                             .accessibilityIdentifier("shareExport")
                     }
@@ -105,6 +110,7 @@ struct ExportView: View {
             }
             .navigationTitle("Export")
             .onAppear { templates = store.exportTemplates() }
+            .quickLookPreview($previewURL)
             .onChange(of: period) { file = nil }
             .onChange(of: month) { file = nil }
             .onChange(of: categoryID) { file = nil }
@@ -145,6 +151,7 @@ struct ExportView: View {
             let url = FileManager.default.temporaryDirectory.appendingPathComponent(report.fileName)
             try report.data.write(to: url, options: .atomic)
             file = url
+            previewURL = url
             notes = MonthlyReportService.summary(report.warnings) + report.mappingIssues.map(\.userText)
         } catch {
             self.error = error.localizedDescription
@@ -181,6 +188,7 @@ struct ExportView: View {
         do {
             try data.write(to: url, options: .atomic)
             file = url
+            if pdf { previewURL = url }
             #if DEBUG
             if let dir = ProcessInfo.processInfo.environment["TOKI_EXPORT_DIR"] {
                 try? data.write(to: URL(fileURLWithPath: dir).appendingPathComponent(url.lastPathComponent))

@@ -47,6 +47,8 @@ final class CategoryUITests: XCTestCase {
         let total = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", hours)).firstMatch
         XCTAssertTrue(total.waitForExistence(timeout: 5))
         app.buttons["exportPDF"].tap()
+        let done = app.buttons["QLOverlayDoneButtonAccessibilityIdentifier"]
+        if done.waitForExistence(timeout: 10) { done.tap(); _ = done.waitForNonExistence(timeout: 5) }
         XCTAssertTrue(app.descendants(matching: .any)["shareExport"].waitForExistence(timeout: 5))
     }
 }
