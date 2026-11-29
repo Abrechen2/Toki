@@ -16,7 +16,7 @@ public enum Presets {
         let end = template.endSeconds < template.startSeconds ? template.endSeconds + 86400 : template.endSeconds
         return WorkPreset(name: "", blocks: [
             PresetBlock(startSeconds: template.startSeconds, endSeconds: end, breakSeconds: template.breakSeconds,
-                        place: settings.office?.name ?? ""),
+                        place: settings.office?.entryPlaceText ?? ""),
         ])
     }
 

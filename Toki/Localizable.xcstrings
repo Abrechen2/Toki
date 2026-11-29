@@ -8070,6 +8070,26 @@
           }
         }
       }
+    },
+    "Ort im Eintrag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place in the entry"
+          }
+        }
+      }
+    },
+    "Der Ort im Eintrag ist der Text, den automatische Einträge als Ort bekommen, zum Beispiel „Büro“. Der Name oben dient der Karte und der Anzeige.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The place in the entry is the text automatic entries get as their place, for example “Office”. The name above is for the map and the display."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
