@@ -7,7 +7,7 @@ final class AppointmentUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
 
         // The first Monday of the month has the schedule's 8 h target (08:30–16:30 default).
         let calendar = Calendar(identifier: .gregorian)

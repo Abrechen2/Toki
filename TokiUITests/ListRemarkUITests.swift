@@ -16,7 +16,7 @@ final class ListRemarkUITests: XCTestCase {
         app.launchEnvironment["TOKI_DEMO"] = "1"
         app.launch()
 
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         let row = app.buttons["day-\(iso)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Messe-Aufbau"), row.label)
@@ -30,14 +30,14 @@ final class ListRemarkUITests: XCTestCase {
         let plainRow = app.buttons["day-\(mondayISO)"]
         let plainHadBreak = plainRow.exists && plainRow.label.contains("Pause")
 
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         app.buttons["blocks"].tap()
         let toggle = app.switches["remarkInsteadOfBreak"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         XCTAssertEqual(toggle.value as? String, "1")
 
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         let after = app.buttons["day-\(iso)"]
         var tries = 0
         while !after.exists && tries < 8 { app.swipeDown(); tries += 1 }

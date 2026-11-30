@@ -10,7 +10,7 @@ final class CategoryUITests: XCTestCase {
         app.launch()
 
         // 1. Category "Schweiz", separate from normal work time (the default).
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         app.buttons["categories"].tap()
         app.buttons["addCategory"].tap()
         let name = app.textFields["categoryName"]
@@ -22,7 +22,7 @@ final class CategoryUITests: XCTestCase {
 
         // 2. Today: quick workday with the default times (Friday 5 h, other days 8 h) in "Schweiz".
         let hours = Calendar.current.component(.weekday, from: Date()) == 6 ? "5h 00m" : "8h 00m"
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         app.buttons["day-\(formatter.string(from: Date()))"].tap()
@@ -42,7 +42,7 @@ final class CategoryUITests: XCTestCase {
         }
 
         // 4. Export of the category with its total.
-        app.tabBars.buttons["Export"].tap()
+        app.tab("Export").tap()
         app.buttons["exportCategory"].tap()
         app.buttons["Schweiz"].tap()
         let total = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", hours)).firstMatch

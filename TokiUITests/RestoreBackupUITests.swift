@@ -9,7 +9,7 @@ final class RestoreBackupUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
 
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         let restore = app.buttons["restoreBackup"]
         for _ in 0..<4 where !restore.isHittable { app.swipeUp() }
         restore.tap()
@@ -28,7 +28,7 @@ final class RestoreBackupUITests: XCTestCase {
         XCTAssertTrue(replace.waitForExistence(timeout: 5), "nothing happened after choosing the file")
         replace.tap()
 
-        app.tabBars.buttons["Urlaub"].tap()
+        app.tab("Urlaub").tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Testurlaub'")).firstMatch
             .waitForExistence(timeout: 5), "restored data not shown")
     }

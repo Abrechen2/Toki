@@ -7,7 +7,7 @@ final class ComplianceSettingsUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
 
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         app.buttons["editJob"].tap()
         let toggle = app.switches["complianceToggle"]
         reveal(toggle, in: app)
@@ -79,7 +79,7 @@ final class ComplianceSettingsUITests: XCTestCase {
         app.launchEnvironment = ["TOKI_COMPLIANCE": "1"] // from today
         app.launch()
 
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         app.buttons["editJob"].tap()
         pick(missing, in: "documentationFrom", app: app)
         pick(missing, in: "accountRulesFrom", app: app)
@@ -88,7 +88,7 @@ final class ComplianceSettingsUITests: XCTestCase {
         XCTAssertTrue(warning.label.contains("ohne Eintrag seit"), warning.label)
         app.navigationBars.buttons.element(boundBy: 0).tap() // Mehr, the edit is saved
 
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         let row = app.buttons["day-\(Self.iso(missing))"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Kein Eintrag"), row.label)

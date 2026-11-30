@@ -7,7 +7,7 @@ final class QuickVacationUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
 
-        app.tabBars.buttons["Urlaub"].tap()
+        app.tab("Urlaub").tap()
         app.buttons["quickVacation"].tap()
         app.buttons["Anzahl Tage"].tap()
 
@@ -23,7 +23,7 @@ final class QuickVacationUITests: XCTestCase {
         snapshot(app, "vacation-account")
 
         // The month list shows the booked days.
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         XCTAssertTrue(app.staticTexts["Urlaub"].firstMatch.waitForExistence(timeout: 5))
         snapshot(app, "month")
     }

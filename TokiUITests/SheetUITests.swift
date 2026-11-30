@@ -7,7 +7,7 @@ final class SheetUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
 
         // The first Monday of the month.
         let calendar = Calendar(identifier: .gregorian)

@@ -12,7 +12,7 @@ final class ExportLandscapeUITests: XCTestCase {
         app.launchEnvironment["TOKI_EXPORT_DIR"] = export.path
         app.launch()
 
-        app.tabBars.buttons["Export"].tap()
+        app.tab("Export").tap()
         app.buttons["exportPDF"].tap()
         let done = app.buttons["QLOverlayDoneButtonAccessibilityIdentifier"]
         if done.waitForExistence(timeout: 10) { done.tap(); _ = done.waitForNonExistence(timeout: 5) }

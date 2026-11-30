@@ -26,7 +26,7 @@ final class PresetsUITests: XCTestCase {
 
         // On an empty weekday it is offered after the office day; booking counts one use.
         let day = QuickWorkdayUITests.weekday
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         let dayRow = app.buttons["day-\(QuickWorkdayUITests.iso(day))"]
         XCTAssertTrue(dayRow.waitForExistence(timeout: 5))
         dayRow.tap()
@@ -42,7 +42,7 @@ final class PresetsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["ownPreset-Kurzer Tag"].label.contains("1×"), app.buttons["ownPreset-Kurzer Tag"].label)
 
         // The booked day becomes a second preset.
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         let toast = app.descendants(matching: .any)["toast"]
         if toast.exists { _ = toast.waitForNonExistence(timeout: 6) }
         dayRow.tap()
@@ -61,7 +61,7 @@ final class PresetsUITests: XCTestCase {
     }
 
     private func openPresets(_ app: XCUIApplication) {
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         let link = app.buttons["presets"]
         if !link.waitForExistence(timeout: 2) {
             // Already on the page (the tab keeps its navigation).

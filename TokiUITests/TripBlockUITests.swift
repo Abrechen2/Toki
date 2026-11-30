@@ -6,7 +6,7 @@ final class TripBlockUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
 
         let first = isoDay(1), second = isoDay(2)
         for iso in [first, second] {

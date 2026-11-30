@@ -9,7 +9,7 @@ final class CategoryEntryUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launchEnvironment["TOKI_SNAPSHOT"] = path
         app.launch()
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
 
         // A day of the current month that has an entry (its row names a time range).
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'day-' AND label CONTAINS ':'"))

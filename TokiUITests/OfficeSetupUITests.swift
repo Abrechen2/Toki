@@ -8,7 +8,7 @@ final class OfficeSetupUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         if let visits { app.launchEnvironment = ["TOKI_FAKE_VISITS": visits] }
         app.launch()
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         app.buttons["officeSettings"].tap()
         return app
     }
@@ -97,7 +97,7 @@ final class OfficeSetupUITests: XCTestCase {
         let status = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'An · '")).firstMatch
         XCTAssertTrue(status.waitForExistence(timeout: 5), "page did not close or status missing")
 
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         let running = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'läuft seit 08:30'")).firstMatch
         XCTAssertFalse(running.waitForExistence(timeout: 3), "open stay at the old place is still listed")
     }

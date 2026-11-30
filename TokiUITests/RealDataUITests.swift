@@ -47,7 +47,7 @@ final class RealDataUITests: XCTestCase {
 
         // Every tab renders with the real data.
         for tab in ["Urlaub", "Übersicht", "Export", "Mehr"] {
-            app.tabBars.buttons[tab].tap()
+            app.tab(tab).tap()
             sleep(1)
             shot(app, "5-tab-\(tab)")
         }
@@ -62,7 +62,7 @@ final class RealDataUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.terminate()
         app = launch(restoring: false)
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         app.buttons["editJob"].tap()
         app.buttons["defaultValues"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["weeklyTarget"].waitForExistence(timeout: 5))
@@ -77,13 +77,13 @@ final class RealDataUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         if restoring { app.launchEnvironment = ["TOKI_SNAPSHOT": snapshotPath] }
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Monat"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.tab("Monat").waitForExistence(timeout: 10))
         return app
     }
 
     /// Scrolls the month list to the day and opens it.
     private func open(_ date: Date, in app: XCUIApplication) {
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         let row = app.buttons["day-\(iso(date))"]
         for _ in 0..<12 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.isHittable, "row \(iso(date)) not reachable")

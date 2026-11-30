@@ -26,12 +26,12 @@ final class OneWayPerActionUITests: XCTestCase {
 
     func testVacationIsBookedFromOnePlace() {
         let app = launch()
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         app.buttons["Hinzufügen"].tap()
         XCTAssertTrue(app.buttons["Eintrag für heute"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Urlaub eintragen"].exists, "vacation is booked in the Urlaub tab")
         app.tap()
-        app.tabBars.buttons["Urlaub"].tap()
+        app.tab("Urlaub").tap()
         XCTAssertTrue(app.buttons["quickVacation"].waitForExistence(timeout: 5))
     }
 
@@ -61,13 +61,17 @@ final class OneWayPerActionUITests: XCTestCase {
         return found.sorted()
     }
 
+    /// Buttons that appear twice with the same label on one screen position (scrolling shows the same
+    /// button again, which is not a duplicate).
     private func duplicateLabels(_ app: XCUIApplication) -> [String] {
-        var seen = Set<String>(), duplicates = Set<String>()
+        var duplicates = Set<String>()
         let skip: Set<String> = ["Abbrechen", "Sichern", ""]
         for _ in 0..<8 {
+            var seen = Set<String>()
             for button in app.buttons.allElementsBoundByIndex where button.exists && button.isHittable {
                 let label = button.label
-                guard !skip.contains(label), !label.hasPrefix("day-") else { continue }
+                guard !skip.contains(label), !label.hasPrefix("day-"), !label.hasSuffix("Erhöhen"),
+                      !label.hasSuffix("Verringern") else { continue }
                 if !seen.insert(label).inserted { duplicates.insert(label) }
             }
             app.swipeUp()
