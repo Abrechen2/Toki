@@ -16,7 +16,7 @@ final class CategoryEntryUITests: XCTestCase {
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10), "a day with times")
         rows.firstMatch.tap()
 
-        let add = app.buttons["addBlock"]
+        let add = app.newEntryButton
         var tries = 0
         while !(add.exists && add.isHittable) && tries < 10 { app.swipeUp(); tries += 1 }
         XCTAssertTrue(add.isHittable, "documented timeline with the Eintrag button")

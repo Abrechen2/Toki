@@ -3,6 +3,12 @@ import XCTest
 /// Steps of the quick entry on an empty day, shared by several tests. Times and other kinds go
 /// through the one entry sheet ("quickEnterTimes").
 extension XCUIApplication {
+    /// The one button that starts a new entry: the quick button on an empty day, "+ Eintrag" after that.
+    var newEntryButton: XCUIElement {
+        for id in ["addBlock", "addEntry"] where buttons[id].exists { return buttons[id] }
+        return buttons["quickEnterTimes"].exists ? buttons["quickEnterTimes"] : buttons["addBlock"]
+    }
+
     /// Opens the entry sheet from the empty day's quick section; false when the button is missing.
     @discardableResult
     func openEntrySheetFromQuickEntry() -> Bool {

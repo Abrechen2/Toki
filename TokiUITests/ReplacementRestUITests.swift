@@ -16,7 +16,7 @@ final class ReplacementRestUITests: XCTestCase {
 
         // Sunday: 1:15 of work.
         open(day: sunday, in: app)
-        let add = app.buttons["addBlock"]
+        let add = app.newEntryButton
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         reveal(add, in: app)
         add.tap()

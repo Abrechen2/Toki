@@ -66,7 +66,6 @@ struct DayEditorView: View {
                     }
                     // Documented days show only summary, findings, timeline and checks; the legacy
                     // sections stay for days that already use them.
-                    tripSection
                     if !documented || opened?.credit != nil { creditSection }
                     if !documented || opened?.vacationCorrection != nil { correctionSection }
                     if !documented || opened?.adjustmentSeconds ?? 0 != 0 { targetSection }
@@ -177,21 +176,15 @@ struct DayEditorView: View {
                 }
             }
             .onDelete { offsets in self.record?.entries.remove(atOffsets: offsets) }
-            Button {
-                editing = EntryEditing(entry: documented ? newBlock(record) : newEntry(.work), isNew: true)
-            } label: {
-                Label("Eintrag hinzufügen", systemImage: "plus")
+            // The empty day has its quick entry button; this one appears with the first entry.
+            if !record.entries.isEmpty {
+                Button {
+                    editing = EntryEditing(entry: documented ? newBlock(record) : newEntry(.work), isNew: true)
+                } label: {
+                    Label("Eintrag hinzufügen", systemImage: "plus")
+                }
+                .accessibilityIdentifier("addEntry")
             }
-            .accessibilityIdentifier("addEntry")
-        }
-    }
-
-    private var tripSection: some View {
-        Section {
-            Toggle("Dienstreise", isOn: Binding(get: { record?.isTrip ?? false }, set: { record?.isTrip = $0 }))
-                .accessibilityIdentifier("tripToggle")
-        } footer: {
-            Text("Das Ziel steht in der Bemerkung des Eintrags. Aufeinanderfolgende Tage mit Dienstreise werden in Liste und PDF zu einer Reise zusammengefasst.")
         }
     }
 

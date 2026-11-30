@@ -435,7 +435,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
 
     private func addBlock(_ app: XCUIApplication, kind: String?, start: (Int, Int), startZone: String?,
                           end: (Int, Int), endZone: String?) {
-        let add = app.buttons["addBlock"]
+        let add = app.newEntryButton
         reveal(add, in: app)
         guard tap(add) else { return }
         guard app.buttons["blockSave"].waitForExistence(timeout: 5) else { return }

@@ -20,7 +20,7 @@ final class AppointmentUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
 
-        let add = app.buttons["addEntry"]
+        let add = app.newEntryButton
         var tries = 0
         while !(add.exists && add.isHittable) && tries < 8 { app.swipeUp(); tries += 1 }
         add.tap()

@@ -18,7 +18,7 @@ final class SheetUITests: XCTestCase {
         app.buttons["day-\(iso)"].tap()
 
         // Create: the sheet shows the kinds, no delete button.
-        let add = app.buttons["addEntry"]
+        let add = app.newEntryButton
         var tries = 0
         while !(add.exists && add.isHittable) && tries < 8 { app.swipeUp(); tries += 1 }
         add.tap()

@@ -57,7 +57,7 @@ final class QuickWorkdayUITests: XCTestCase {
             XCTAssertTrue(waitFor { banner.label.contains("Verstoß") }, "no green tick for a violating preset: \(banner.label)")
             XCTAssertFalse(app.buttons["markTravel"].exists, "a plain office day asks no travel question")
         }
-        let block = app.buttons["addBlock"]
+        let block = app.newEntryButton
         reveal(block, in: app)
         XCTAssertFalse(app.buttons["confirmEntry"].exists, "a tapped preset is no proposal")
         app.buttons["Sichern"].tap()
@@ -128,7 +128,7 @@ final class QuickWorkdayUITests: XCTestCase {
         alert.buttons["Weiter bearbeiten"].tap()
         XCTAssertTrue(app.staticTexts["presetBanner"].exists, "still editing")
 
-        let add = app.buttons["addBlock"]
+        let add = app.newEntryButton
         reveal(add, in: app)
         add.tap()
         let save = app.buttons["blockSave"]
@@ -179,7 +179,7 @@ final class QuickWorkdayUITests: XCTestCase {
         XCTAssertTrue(today.waitForExistence(timeout: 5))
         today.tap()
         XCTAssertTrue(app.staticTexts["dayLegalWork"].waitForExistence(timeout: 5))
-        let block = app.buttons["addBlock"]
+        let block = app.newEntryButton
         reveal(block, in: app)
         XCTAssertFalse(app.buttons["confirmEntry"].exists, "confirmed on save")
     }

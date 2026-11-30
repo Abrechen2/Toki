@@ -82,8 +82,13 @@ struct TimelineSection: View {
     var restAfter: RestAfter? = nil
 
     var body: some View {
+        // The empty day shows the quick entry instead; the timeline starts with the first entry.
+        if !record.entries.isEmpty { timeline }
+    }
+
+    private var timeline: some View {
         let rows = TimelineRow.rows(for: record, home: store.homeZone)
-        Section {
+        return Section {
             ForEach(rows) { row in
                 switch row {
                 case .block(let block): blockRow(block)
