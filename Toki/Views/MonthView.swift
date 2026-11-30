@@ -20,11 +20,16 @@ struct MonthView: View {
 
     private var findings: [LocalDate: [Finding]] { findingsCache[month]?.findings ?? [:] }
 
-    /// Blocks of consecutive trip, vacation and sick days; bridged days are weekends and holidays.
+    /// Blocks of consecutive trip, vacation and sick days; bridged days are weekends and holidays. The
+    /// neighbouring months are part of the search, so a trip over a month change is one block.
     private func blocks(for days: [DayRecord]) -> [DayBlock] {
         let settings = store.settings
-        let holidays = Holidays.dates(year: month.year, region: settings.holidayRegion, options: settings.holidayOptions)
-        return DayBlock.blocks(in: days, settings: settings.blocks, isHoliday: { holidays[$0] != nil })
+        let span = store.days(in: month.addingMonths(-1)) + days + store.days(in: month.addingMonths(1))
+        var holidays: [LocalDate: String] = [:]
+        for year in Set(span.map(\.date.year)) {
+            holidays.merge(Holidays.dates(year: year, region: settings.holidayRegion, options: settings.holidayOptions)) { a, _ in a }
+        }
+        return DayBlock.blocks(in: span, settings: settings.blocks, isHoliday: { holidays[$0] != nil })
     }
 
     var body: some View {
@@ -309,6 +314,11 @@ struct DayRow: View {
         }
     }
 
+    /// The first row of a month for a block that began in the month before: the caption stands there.
+    private func continuesFromLastMonth(_ block: DayBlock) -> Bool {
+        day.date == day.date.firstOfMonth && (block.dates?.lowerBound ?? day.date) < day.date
+    }
+
     private var content: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
@@ -320,8 +330,8 @@ struct DayRow: View {
             .frame(width: 52, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 2) {
-                if let block, store.settings.blocks.showsCaption,
-                   let position = block.position(of: day.date), position == .start || position == .single {
+                if let block, store.settings.blocks.showsCaption, let position = block.position(of: day.date),
+                   position == .start || position == .single || continuesFromLastMonth(block) {
                     Text(block.caption)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(block.kind.captionColor)

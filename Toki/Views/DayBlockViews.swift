@@ -36,6 +36,9 @@ extension DayBlock {
     var caption: String {
         var parts = [kind.localizedName]
         if let note, !note.isEmpty { parts.append(note) }
+        if crossesMonths, let dates {
+            parts.append("\(DateText.dayMonth(dates.lowerBound))–\(DateText.dayMonth(dates.upperBound))")
+        }
         parts.append(calendarDays == 1 ? String(localized: "1 Tag") : String(localized: "\(calendarDays) Tage"))
         if kind == .trip {
             switch nights {

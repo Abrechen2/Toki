@@ -89,23 +89,37 @@ public enum StatementReport {
     }
 
     /// Marks the rows of every block of consecutive days. Rows are the days the statement has: a
-    /// weekend without a row stays inside the block, and the caption goes on its first row.
+    /// weekend without a row stays inside the block, and the caption goes on its first row. Blocks are
+    /// found over the neighbouring months too, so a trip over a month change is one block: each month
+    /// shows its part with an open bracket end and says where the trip began or continues.
     static func markBlocks(_ rows: [StatementRow], month: LocalDate, days: [LocalDate: DayRecord],
                            settings: Settings, holidays: [LocalDate: String]) -> [StatementRow] {
-        let monthDays = (0..<month.daysInMonth).map { offset -> DayRecord in
-            let date = month.adding(days: offset)
+        let first = month.adding(days: -45), last = month.lastOfMonth.adding(days: 45)
+        var allHolidays = holidays
+        for year in Set([first.year, last.year]) where year != month.year {
+            allHolidays.merge(Holidays.dates(year: year, region: settings.holidayRegion, options: settings.holidayOptions)) { a, _ in a }
+        }
+        let span = (0...first.days(until: last)).map { offset -> DayRecord in
+            let date = first.adding(days: offset)
             return days[date] ?? DayRecord(date: date, targetSeconds: 0, entries: [])
         }
-        let blocks = DayBlock.blocks(in: monthDays, settings: settings.blocks, isHoliday: { holidays[$0] != nil })
+        let blocks = DayBlock.blocks(in: span, settings: settings.blocks, isHoliday: { allHolidays[$0] != nil })
         guard !blocks.isEmpty else { return rows }
         var result = rows
         for block in blocks {
-            let indices = rows.indices.filter { block.position(of: rows[$0].date) != nil }
+            guard let dates = block.dates else { continue }
+            let before = dates.lowerBound < month.firstOfMonth, after = dates.upperBound > month.lastOfMonth
+            let indices = rows.indices.filter { dates.contains(rows[$0].date) }
             for (order, index) in indices.enumerated() {
-                let position: DayBlock.Position = indices.count == 1 ? .single
-                    : order == 0 ? .start : order == indices.count - 1 ? .end : .middle
-                result[index].block = RowBlock(kind: block.kind, position: position,
-                                               caption: order == 0 ? block.germanCaption : nil)
+                let startsHere = order == 0 && !before, endsHere = order == indices.count - 1 && !after
+                let position: DayBlock.Position = startsHere && endsHere ? .single : startsHere ? .start : endsHere ? .end : .middle
+                var caption: String?
+                if order == 0 {
+                    caption = block.germanCaption
+                    if before { caption! += " · Beginn im \(monthName(dates.lowerBound))" }
+                    if after { caption! += " · weiter im \(monthName(dates.upperBound))" }
+                }
+                result[index].block = RowBlock(kind: block.kind, position: position, caption: caption)
             }
         }
         return result
