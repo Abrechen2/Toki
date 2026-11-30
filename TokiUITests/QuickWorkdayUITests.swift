@@ -10,28 +10,15 @@ final class QuickWorkdayUITests: XCTestCase {
         XCTAssertTrue(today.waitForExistence(timeout: 5))
         today.tap()
 
-        let quick = app.buttons["quickWorkday"]
+        let quick = app.buttons["quickEnterTimes"]
         XCTAssertTrue(quick.waitForExistence(timeout: 5))
-        quick.tap()
+        XCTAssertTrue(app.enterDefaultWorkday())
         XCTAssertFalse(quick.waitForExistence(timeout: 1), "the day is no longer empty")
         app.buttons["Sichern"].tap()
 
         XCTAssertTrue(app.staticTexts[todaysDefault.times].waitForExistence(timeout: 5))
     }
 
-    func testAdjustBreakBeforeBooking() {
-        let app = launch()
-        app.buttons["day-\(Self.iso(Date()))"].tap()
-
-        app.buttons["quickBreak"].tap()
-        app.buttons["0h 30m"].tap()
-        snapshot(app, "quick-workday")
-        app.buttons["quickWorkday"].tap()
-        XCTAssertTrue(app.staticTexts["Pause 0h 30m"].waitForExistence(timeout: 5))
-        app.buttons["Sichern"].tap()
-
-        XCTAssertTrue(app.staticTexts["Pause 0h 30m"].waitForExistence(timeout: 5))
-    }
 
     /// Mode off: the office day of the weekday's schedule is the first, highlighted button.
     func testOfficePresetWithoutTheMode() {
@@ -42,7 +29,6 @@ final class QuickWorkdayUITests: XCTestCase {
         XCTAssertTrue(office.waitForExistence(timeout: 5))
         XCTAssertTrue(office.label.contains("Bürotag"), office.label)
         XCTAssertTrue(office.label.contains(Self.times(day)), office.label)
-        XCTAssertFalse(app.staticTexts["quickCheck"].exists, "the ArbZG line only in the mode")
         XCTAssertFalse(office.label.contains("Verstoß"), "no ArbZG check without the mode")
         let hours = Self.isFriday(day) ? "5h 00m" : "8h 00m"
         XCTAssertTrue(app.staticTexts["Wochenplan \(hours)"].exists, "the empty day previews the target")
@@ -58,18 +44,6 @@ final class QuickWorkdayUITests: XCTestCase {
         let day = Self.weekday
         let app = launch(compliance: day)
         open(day, in: app)
-        let check = app.staticTexts["quickCheck"]
-        XCTAssertTrue(check.waitForExistence(timeout: 5))
-        // The standard schedule has no break: 8 h need 30 min (Friday 5 h need none).
-        if Self.isFriday(day) {
-            XCTAssertEqual(check.label, "✓ 5:00 h")
-        } else {
-            XCTAssertEqual(check.label, "Pause zu kurz – mindestens 30 min (§ 4)")
-            app.buttons["quickBreak"].tap()
-            app.buttons["0:30"].tap()
-            XCTAssertEqual(check.label, "✓ 7:30 h · Pause reicht")
-        }
-
         // The standard schedule has no break: 8 h break § 4, and the button says so before booking.
         let office = app.buttons["preset-office"]
         XCTAssertEqual(office.label.contains("Verstoß"), !Self.isFriday(day), office.label)
@@ -171,13 +145,11 @@ final class QuickWorkdayUITests: XCTestCase {
         XCTAssertFalse(app.buttons["day-\(Self.iso(day))"].label.contains(Self.times(day)), "nothing stored")
     }
 
-    /// "Andere Tagesart" books a whole-day type and closes the editor, as the old buttons did.
+    /// A whole-day type through the entry sheet is saved with the day and closes the editor.
     func testOtherDayTypeBooksVacation() {
         let day = Self.weekday
         let app = launch(compliance: day)
         open(day, in: app)
-        XCTAssertTrue(app.buttons["otherDayType"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["otherDayType"].label.contains("Ausgleichstag"), app.buttons["otherDayType"].label)
         XCTAssertTrue(app.chooseDayType("vacation"))
         XCTAssertFalse(app.buttons["Sichern"].waitForExistence(timeout: 2), "booking closes the editor")
         XCTAssertTrue(app.buttons["day-\(Self.iso(day))"].label.contains("Urlaub"))

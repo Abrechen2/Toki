@@ -14,7 +14,7 @@ final class TimelineUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         reveal(row, in: app)
         row.tap()
-        XCTAssertTrue(app.buttons["quickWorkday"].waitForExistence(timeout: 5), "the same quick entry as without the mode")
+        XCTAssertTrue(app.buttons["quickEnterTimes"].waitForExistence(timeout: 5), "the same quick entry as without the mode")
         reveal(app.buttons["addBlock"], in: app)
         XCTAssertTrue(app.buttons["addBlock"].exists, "several blocks still go through the timeline")
 
@@ -95,7 +95,7 @@ final class TimelineUITests: XCTestCase {
         let row = app.buttons["day-\(Self.iso(Date()))"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
-        XCTAssertTrue(app.buttons["quickWorkday"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["quickEnterTimes"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["addBlock"].exists)
     }
 

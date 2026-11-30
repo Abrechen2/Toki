@@ -8,7 +8,7 @@ struct DayEditorView: View {
     let date: LocalDate
 
     @State var record: DayRecord?
-    @State private var editing: EntryEditing?
+    @State var editing: EntryEditing?
     /// Further days of a multi-day entry, written together with this day on Sichern.
     @State private var pendingDays: [PendingDay] = []
     @State private var creditOn = false
@@ -313,7 +313,7 @@ struct DayEditorView: View {
 
     /// A new block starts where the last one ended, or at the schedule's start; it is written down now,
     /// in the iPhone's zone.
-    private func newBlock(_ record: DayRecord) -> TimeEntry {
+    func newBlock(_ record: DayRecord) -> TimeEntry {
         let template = store.settings.schedule(on: date).workEntry(for: date)
         let lastEnd = TimelineRow.rows(for: record, home: store.homeZone).compactMap { row -> Date? in
             if case .block(let block) = row { return block.end }
@@ -326,7 +326,7 @@ struct DayEditorView: View {
         return entry
     }
 
-    private func newEntry(_ kind: EntryKind) -> TimeEntry {
+    func newEntry(_ kind: EntryKind) -> TimeEntry {
         switch kind {
         case .work: return store.settings.schedule(on: date).workEntry(for: date)
         case .appointment: return TimeEntry(kind: .appointment, startSeconds: 10 * 3600, endSeconds: 11 * 3600)

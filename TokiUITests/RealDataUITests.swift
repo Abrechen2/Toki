@@ -17,9 +17,8 @@ final class RealDataUITests: XCTestCase {
         var app = launch(restoring: true)
         open(workday, in: app)
         shot(app, "1-quick-section")
-        let quick = app.buttons["quickWorkday"]
-        XCTAssertTrue(quick.waitForExistence(timeout: 5), "no quick section on an empty workday")
-        quick.tap()
+        XCTAssertTrue(app.buttons["quickEnterTimes"].waitForExistence(timeout: 5), "no quick section on an empty workday")
+        XCTAssertTrue(app.enterDefaultWorkday())
         app.buttons["Sichern"].tap()
         XCTAssertTrue(app.buttons["day-\(iso(workday))"].waitForExistence(timeout: 5))
         shot(app, "2-month-after-quick")
@@ -28,7 +27,7 @@ final class RealDataUITests: XCTestCase {
         app.buttons["day-\(iso(workday))"].tap()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5))
         shot(app, "3-day-after-quick")
-        XCTAssertFalse(app.buttons["quickWorkday"].exists, "quick entry was not stored")
+        XCTAssertFalse(app.buttons["quickEnterTimes"].exists, "quick entry was not stored")
         app.buttons["Abbrechen"].tap()
 
         // Quick vacation day on the following weekday.
@@ -41,7 +40,7 @@ final class RealDataUITests: XCTestCase {
         app.terminate()
         app = launch(restoring: false)
         open(workday, in: app)
-        XCTAssertFalse(app.buttons["quickWorkday"].waitForExistence(timeout: 3), "quick entry lost after relaunch")
+        XCTAssertFalse(app.buttons["quickEnterTimes"].waitForExistence(timeout: 3), "quick entry lost after relaunch")
         shot(app, "4-day-after-relaunch")
         app.buttons["Abbrechen"].tap()
         XCTAssertTrue(app.buttons["day-\(iso(vacationDay))"].label.contains("Urlaub"), "vacation day lost after relaunch")
