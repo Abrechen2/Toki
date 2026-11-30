@@ -15,8 +15,7 @@ final class TimelineUITests: XCTestCase {
         reveal(row, in: app)
         row.tap()
         XCTAssertTrue(app.buttons["quickEnterTimes"].waitForExistence(timeout: 5), "the same quick entry as without the mode")
-        reveal(app.buttons["addBlock"], in: app)
-        XCTAssertTrue(app.buttons["addBlock"].exists, "several blocks still go through the timeline")
+        XCTAssertFalse(app.buttons["addBlock"].exists, "the empty day has one add button, the quick one")
 
         addBlock(app, kind: nil, start: (8, 0), startZone: "Asia/Dubai", end: (12, 0), endZone: nil)
         addBlock(app, kind: "travel", start: (12, 0), startZone: "Asia/Dubai", end: (19, 30),
@@ -76,7 +75,7 @@ final class TimelineUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         reveal(row, in: app)
         row.tap()
-        let add = app.buttons["addBlock"]
+        let add = app.newEntryButton
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         reveal(add, in: app)
         add.tap()
@@ -103,7 +102,7 @@ final class TimelineUITests: XCTestCase {
 
     private func addBlock(_ app: XCUIApplication, kind: String?, start: (Int, Int), startZone: String?,
                           end: (Int, Int), endZone: String?) {
-        let add = app.buttons["addBlock"]
+        let add = app.newEntryButton
         reveal(add, in: app)
         add.tap()
         XCTAssertTrue(app.buttons["kind-work"].waitForExistence(timeout: 5))

@@ -86,7 +86,7 @@ final class DesignShotsUITests: XCTestCase {
         app.buttons["selectAllEmpty"].tap()
         shot("8c-quick-month")
         app.buttons["endSelection"].tap()
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         let presets = app.buttons["presets"]
         XCTAssertTrue(presets.waitForExistence(timeout: 5))
         presets.tap()
@@ -94,7 +94,7 @@ final class DesignShotsUITests: XCTestCase {
     }
 
     func testMonthClose() {
-        app.tabBars.buttons["Export"].tap()
+        app.tab("Export").tap()
         let row = app.buttons["close-\(Self.monthKey(Self.lastMonthStart))"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
@@ -111,7 +111,7 @@ final class DesignShotsUITests: XCTestCase {
     }
 
     func testSettings() {
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         let job = app.buttons["Testjob"].firstMatch
         XCTAssertTrue(job.waitForExistence(timeout: 5))
         job.tap()

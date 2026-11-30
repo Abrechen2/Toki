@@ -19,7 +19,7 @@ final class StaleStayUITests: XCTestCase {
         while running.exists && Date() < deadline { sleep(1) }
         XCTAssertFalse(running.exists, "stale open stay still listed")
 
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         app.buttons["officeSettings"].tap()
         let atOffice = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Gerade im Büro'")).firstMatch
         // Swipe above the map; swiping on it would pan the map instead of the page.

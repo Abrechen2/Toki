@@ -9,14 +9,14 @@ final class CategoryEntryUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launchEnvironment["TOKI_SNAPSHOT"] = path
         app.launch()
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
 
         // A day of the current month that has an entry (its row names a time range).
         let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'day-' AND label CONTAINS ':'"))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10), "a day with times")
         rows.firstMatch.tap()
 
-        let add = app.buttons["addBlock"]
+        let add = app.newEntryButton
         var tries = 0
         while !(add.exists && add.isHittable) && tries < 10 { app.swipeUp(); tries += 1 }
         XCTAssertTrue(add.isHittable, "documented timeline with the Eintrag button")

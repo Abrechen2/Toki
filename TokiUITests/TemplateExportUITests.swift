@@ -11,7 +11,7 @@ final class TemplateExportUITests: XCTestCase {
         app.launchEnvironment["TOKI_TEMPLATE"] = path
         app.launch()
 
-        app.tabBars.buttons["Export"].tap()
+        app.tab("Export").tap()
         let name = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
         let fill = app.buttons["fill-\(name)"]
         _ = fill.waitForExistence(timeout: 3)

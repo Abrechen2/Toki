@@ -16,7 +16,7 @@ final class MonthCloseUITests: XCTestCase {
         let export = try folder("export"), backup = try folder("backup")
         let app = launch(["TOKI_EXPORT_DIR": export.path, "TOKI_BACKUP_FOLDER": backup.path])
         // Due on the 5th (neutral reminder day): after that, last month is overdue (owner decision D2).
-        app.tabBars.buttons["Export"].tap()
+        app.tab("Export").tap()
         let listRow = app.buttons["close-\(Self.lastMonthKey)"]
         XCTAssertTrue(listRow.waitForExistence(timeout: 5))
         let pastDue = Calendar(identifier: .gregorian).component(.day, from: Date()) > 5
@@ -52,7 +52,7 @@ final class MonthCloseUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["closeOverdue"].exists, "sent: no longer overdue")
 
         // Change a day of the closed month afterwards: a weekday in its middle gets a vacation day.
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         let previous = app.buttons["Vorheriger Monat"]
         XCTAssertTrue(previous.waitForExistence(timeout: 5))
         previous.tap()
@@ -64,7 +64,7 @@ final class MonthCloseUITests: XCTestCase {
         XCTAssertTrue(app.chooseDayType("vacation"), "vacation under „Andere Tagesart“")
         XCTAssertFalse(app.buttons["Sichern"].waitForExistence(timeout: 2), "quick booking closes the editor")
 
-        app.tabBars.buttons["Export"].tap()
+        app.tab("Export").tap()
         let changed = app.staticTexts["changedSince"]
         XCTAssertTrue(reveal(changed, in: app), "close screen notices the edit")
         let create = app.buttons["createStatement"]
@@ -131,8 +131,8 @@ final class MonthCloseUITests: XCTestCase {
     /// month; the PDF can be looked at before and after creating it.
     func testConfirmAutomaticEntriesAndViewThePDF() throws {
         let app = launch(["TOKI_AUTOMATIC_DEMO": "1"])
-        XCTAssertTrue(app.tabBars.buttons["Monat"].waitForExistence(timeout: 5))
-        app.tabBars.buttons["Monat"].tap()
+        XCTAssertTrue(app.tab("Monat").waitForExistence(timeout: 5))
+        app.tab("Monat").tap()
         let previous = app.buttons["Vorheriger Monat"]
         XCTAssertTrue(previous.waitForExistence(timeout: 5))
         previous.tap()
@@ -140,7 +140,7 @@ final class MonthCloseUITests: XCTestCase {
         XCTAssertTrue(app.buttons["day-\(Self.firstDemoDay)"].waitForExistence(timeout: 5))
         XCTAssertFalse(badge.exists, "no warning on the day itself")
 
-        app.tabBars.buttons["Export"].tap()
+        app.tab("Export").tap()
         let row = app.buttons["close-\(Self.lastMonthKey)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
@@ -193,7 +193,7 @@ final class MonthCloseUITests: XCTestCase {
     }
 
     private func openClose(_ app: XCUIApplication) {
-        app.tabBars.buttons["Export"].tap()
+        app.tab("Export").tap()
         let row = app.buttons["close-\(Self.lastMonthKey)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Monatsabschluss entry of last month")
         row.tap()

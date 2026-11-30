@@ -96,7 +96,7 @@ final class FindingsUITests: XCTestCase {
     // MARK: Steps
 
     private func addLongBlock(_ app: XCUIApplication) {
-        let add = app.buttons["addBlock"]
+        let add = app.newEntryButton
         XCTAssertTrue(add.waitForExistence(timeout: 5))
         reveal(add, in: app)
         add.tap()

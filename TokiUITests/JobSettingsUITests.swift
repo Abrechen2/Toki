@@ -7,7 +7,7 @@ final class JobSettingsUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
 
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         app.buttons["editJob"].tap()
         app.buttons["defaultValues"].tap()
 

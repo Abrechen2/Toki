@@ -7,7 +7,7 @@ final class AppointmentUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
 
         // The first Monday of the month has the schedule's 8 h target (08:30–16:30 default).
         let calendar = Calendar(identifier: .gregorian)
@@ -20,7 +20,7 @@ final class AppointmentUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
 
-        let add = app.buttons["addEntry"]
+        let add = app.newEntryButton
         var tries = 0
         while !(add.exists && add.isHittable) && tries < 8 { app.swipeUp(); tries += 1 }
         add.tap()

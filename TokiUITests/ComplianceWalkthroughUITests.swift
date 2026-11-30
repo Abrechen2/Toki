@@ -55,7 +55,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
 
     func test02Settings() {
         let app = launch(mode: true)
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         shot(app, "02-more")
         guard tap(app.buttons["editJob"]) else { return }
         let toggle = app.switches["complianceToggle"]
@@ -260,7 +260,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
     }
 
     private func monthCloseScenario(_ app: XCUIApplication) {
-        app.tabBars.buttons["Export"].tap()
+        app.tab("Export").tap()
         shot(app, "08-export")
         guard tap(app.buttons["close-\(closedMonth)"], timeout: 5) else { return }
         shot(app, "08-close-before")
@@ -284,14 +284,14 @@ final class ComplianceWalkthroughUITests: XCTestCase {
         }
 
         // Change a day of the closed month afterwards.
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         showMonth(app, back: 1)
         open(day: changedDay, in: app)
         shot(app, "08-changed-day-editor")
         if app.chooseDayType("vacation") { sleep(1) } else { tap(app.buttons["Abbrechen"]) }
         shot(app, "08-changed-day-month")
 
-        app.tabBars.buttons["Export"].tap()
+        app.tab("Export").tap()
         sleep(1)
         shot(app, "08-close-after-change")
         let changed = app.staticTexts["changedSince"]
@@ -314,7 +314,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
     func test09Tabs() {
         let app = launch(mode: true)
         for (index, tab) in ["Übersicht", "Urlaub", "Export", "Mehr"].enumerated() {
-            app.tabBars.buttons[tab].tap()
+            app.tab(tab).tap()
             sleep(2)
             shot(app, "09-tab-\(index)-top")
             app.swipeUp()
@@ -336,7 +336,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
         showMonth(app, back: 0)
         note("before off account=\(tile(app, "Zeitkonto")) average=\(label(app.descendants(matching: .any)["average24Weeks"]))")
 
-        app.tabBars.buttons["Mehr"].tap()
+        app.tab("Mehr").tap()
         guard tap(app.buttons["editJob"]) else { return }
         let toggle = app.switches["complianceToggle"]
         reveal(toggle, in: app)
@@ -349,7 +349,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
         if !tap(app.buttons["saveSettings"], timeout: 2) { back(app) }
         sleep(1)
 
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         showMonth(app, back: 0)
         sleep(2)
         shot(app, "10-off-october")
@@ -379,14 +379,14 @@ final class ComplianceWalkthroughUITests: XCTestCase {
         if let dir = env["TOKI_EXPORT_DIR"] { environment["TOKI_EXPORT_DIR"] = dir }
         app.launchEnvironment = environment
         app.launch()
-        XCTAssertTrue(app.tabBars.buttons["Monat"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.tab("Monat").waitForExistence(timeout: 20))
         sleep(2)
         return app
     }
 
     /// Current month, then `back` months earlier.
     private func showMonth(_ app: XCUIApplication, back: Int) {
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
         tap(app.buttons["Heute"], timeout: 3)
         for _ in 0..<back { tap(app.buttons["Vorheriger Monat"], timeout: 3) }
         sleep(2)
@@ -435,7 +435,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
 
     private func addBlock(_ app: XCUIApplication, kind: String?, start: (Int, Int), startZone: String?,
                           end: (Int, Int), endZone: String?) {
-        let add = app.buttons["addBlock"]
+        let add = app.newEntryButton
         reveal(add, in: app)
         guard tap(add) else { return }
         guard app.buttons["blockSave"].waitForExistence(timeout: 5) else { return }

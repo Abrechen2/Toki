@@ -6,20 +6,24 @@ final class TripBlockUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
-        app.tabBars.buttons["Monat"].tap()
+        app.tab("Monat").tap()
 
         let first = isoDay(1), second = isoDay(2)
         for iso in [first, second] {
             let row = app.buttons["day-\(iso)"]
             XCTAssertTrue(row.waitForExistence(timeout: 5), iso)
             row.tap()
-            let toggle = app.switches["tripToggle"]
+            // The trip switch lives only in the entry sheet.
+            let add = app.newEntryButton
             var tries = 0
-            while !(toggle.exists && toggle.isHittable && toggle.frame.maxY < app.frame.height * 0.85) && tries < 10 { app.swipeUp(); tries += 1 }
-            XCTAssertTrue(toggle.isHittable)
+            while !(add.exists && add.isHittable) && tries < 10 { app.swipeUp(); tries += 1 }
+            add.tap()
+            let toggle = app.switches["tripToggle"]
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5))
             // The row is wide: the switch sits at its right end.
             toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
             XCTAssertEqual(toggle.value as? String, "1", "the switch did not flip on \(iso)")
+            app.buttons["blockSave"].tap()
             app.buttons["Sichern"].tap()
         }
 

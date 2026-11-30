@@ -10,7 +10,6 @@ struct MonthView: View {
     @Environment(AppStore.self) private var store
     @State private var month = LocalDate.today().firstOfMonth
     @State private var selection: DaySelection?
-    @State private var showQuickVacation = false
     /// Selection mode: empty days are ticked and booked together (artboard 8c).
     @State private var selecting = false
     @State private var selected: Set<LocalDate> = []
@@ -145,7 +144,6 @@ struct MonthView: View {
                 }
             }
             .sheet(item: $selection) { DayEditorView(date: $0.date) }
-            .sheet(isPresented: $showQuickVacation) { QuickVacationView(start: month == LocalDate.today().firstOfMonth ? .today() : month) }
         }
     }
 
@@ -161,9 +159,6 @@ struct MonthView: View {
             Menu {
                 Button { selection = DaySelection(date: .today()) } label: {
                     Label("Eintrag für heute", systemImage: "clock")
-                }
-                Button { showQuickVacation = true } label: {
-                    Label("Urlaub eintragen", systemImage: "beach.umbrella")
                 }
                 Button { selecting = true } label: {
                     Label("Auswählen", systemImage: "checklist")
