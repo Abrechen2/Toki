@@ -8110,6 +8110,16 @@
           }
         }
       }
+    },
+    "%lld Minuten Pause": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld minutes break"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

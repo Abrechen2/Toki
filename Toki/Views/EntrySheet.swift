@@ -322,7 +322,10 @@ struct EntrySheet: View {
             Section("Pause") {
                 HStack(spacing: 8) {
                     ForEach([0, 900, 1800, 2700, 3600], id: \.self) { seconds in
-                        Button(seconds == 0 ? String(localized: "keine") : "\(seconds / 60)") { setPause(seconds) }
+                        Button { setPause(seconds) } label: {
+                            Text(seconds == 0 ? "0" : "\(seconds / 60)").lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        .accessibilityLabel(seconds == 0 ? String(localized: "keine Pause") : String(localized: "\(seconds / 60) Minuten Pause"))
                             .buttonStyle(.bordered)
                             .tint(entry.breakSeconds == seconds ? Theme.accent : .gray)
                             .frame(maxWidth: .infinity)
