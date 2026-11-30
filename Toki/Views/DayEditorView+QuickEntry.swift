@@ -4,15 +4,10 @@ import TokiCore
 /// Quick entry inside the day editor: the section of an empty day, the applied preset with its
 /// banner and end chips, and the guard against losing an unsaved quick entry.
 extension DayEditorView {
-    /// Presets, typed times and the other day types of an empty day. A preset fills the open day
-    /// (Sichern stores it); a day type is booked at once and closes the sheet, as before.
+    /// Presets of an empty day and the button to the entry sheet. A preset fills the open day (Sichern stores it).
     var quickEntry: some View {
         QuickEntrySection(date: date, documented: documented, apply: applyPreset,
-                          bookDayType: { kind in
-                              store.addDayType(kind, on: date)
-                              dismiss()
-                          },
-                          chooseRest: { choosingRest = true })
+                          openEntry: { editing = EntryEditing(entry: documented ? newBlock(record ?? store.day(date)) : newEntry(.work), isNew: true) })
     }
 
     func applyPreset(_ preset: WorkPreset, source: PresetSource?, title: String) {

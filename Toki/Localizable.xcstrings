@@ -8100,6 +8100,26 @@
           }
         }
       }
+    },
+    "Zeiten eintragen oder andere Art wählen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter times or choose another kind"
+          }
+        }
+      }
+    },
+    "%lld Minuten Pause": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld minutes break"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

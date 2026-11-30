@@ -32,7 +32,7 @@ final class AppStoreScreenshots: XCTestCase {
         let tomorrow = app.buttons["day-\(formatter.string(from: Date().addingTimeInterval(86400)))"]
         if tomorrow.waitForExistence(timeout: 3) {
             tomorrow.tap()
-            XCTAssertTrue(app.buttons["quickWorkday"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["quickEnterTimes"].waitForExistence(timeout: 5))
             shot(app, "2-quick-entry")
             cancel.tap()
         }

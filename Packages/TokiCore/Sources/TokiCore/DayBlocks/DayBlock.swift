@@ -149,10 +149,23 @@ extension DayBlock {
 }
 
 extension DayBlock {
-    /// "Dienstreise · Hamburg · 2 Tage · 1 Übernachtung"; only trips name their nights.
+    /// True when the block runs over a month change; its caption then names the dates.
+    public var crossesMonths: Bool {
+        guard let dates else { return false }
+        return dates.lowerBound.month != dates.upperBound.month || dates.lowerBound.year != dates.upperBound.year
+    }
+
+    /// "29.06.–02.07." for a block with dates.
+    public var germanDateRange: String? {
+        dates.map { "\(StatementFormat.dayMonth($0.lowerBound))–\(StatementFormat.dayMonth($0.upperBound))" }
+    }
+
+    /// "Dienstreise · Hamburg · 2 Tage · 1 Übernachtung"; only trips name their nights. A block over a
+    /// month change also names its dates.
     public var germanCaption: String {
         var parts = [kind.germanName]
         if let note, !note.isEmpty { parts.append(note) }
+        if crossesMonths, let range = germanDateRange { parts.append(range) }
         parts.append(calendarDays == 1 ? "1 Tag" : "\(calendarDays) Tage")
         if kind == .trip {
             parts.append(nights == 0 ? "ohne Übernachtung" : nights == 1 ? "1 Übernachtung" : "\(nights) Übernachtungen")

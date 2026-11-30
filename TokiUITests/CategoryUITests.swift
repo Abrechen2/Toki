@@ -26,9 +26,10 @@ final class CategoryUITests: XCTestCase {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         app.buttons["day-\(formatter.string(from: Date()))"].tap()
+        XCTAssertTrue(app.openEntrySheetFromQuickEntry())
         app.buttons["entryCategory"].tap()
         app.buttons["Schweiz"].tap()
-        app.buttons["quickWorkday"].tap()
+        app.buttons["blockSave"].tap()
         app.buttons["Sichern"].tap()
 
         // 3. Labelled, counted apart, overtime account untouched.
