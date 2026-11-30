@@ -405,7 +405,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
     private func open(day: String, in app: XCUIApplication) {
         let toast = app.descendants(matching: .any)["toast"]
         if toast.exists { _ = toast.waitForNonExistence(timeout: 6) }
-        let row = app.buttons["day-\(day)"]
+        let row = app.dayRow("\(day)")
         var tries = 0
         func placed() -> Bool { row.exists && row.isHittable && (280...600).contains(row.frame.midY) }
         // Short drags: a fast swipe overshoots the window between the stamp card and the month card.

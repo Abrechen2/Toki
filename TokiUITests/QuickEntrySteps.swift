@@ -3,6 +3,49 @@ import XCTest
 /// Steps of the quick entry on an empty day, shared by several tests. Times and other kinds go
 /// through the one entry sheet ("quickEnterTimes").
 extension XCUIApplication {
+    /// Scrolls the open sheet until the element is on screen.
+    @discardableResult
+    func scrollTo(_ element: XCUIElement, maxSwipes: Int = 10) -> Bool {
+        var tries = 0
+        while !(element.exists && element.isHittable) && tries < maxSwipes { swipeUp(); tries += 1 }
+        return element.exists && element.isHittable
+    }
+
+    /// Taps a toolbar button of the topmost screen; scrolls to find it, as the bar drops its buttons from the
+    /// accessibility tree while a long form is scrolled down.
+    func tapToolbar(_ name: String) {
+        func hittable() -> [XCUIElement] {
+            buttons.matching(identifier: name).allElementsBoundByIndex.filter { $0.exists && $0.isHittable }
+        }
+        var tries = 0
+        while hittable().isEmpty && tries < 14 { if tries < 5 { swipeDown() } else { swipeUp() }; tries += 1 }
+        (hittable().last ?? buttons[name]).tap()
+    }
+
+    /// Taps the topmost "Abbrechen": a sheet over the day editor leaves two of them in the tree.
+    func tapTopCancel() {
+        let all = buttons.matching(identifier: "Abbrechen").allElementsBoundByIndex.filter { $0.exists && $0.isHittable }
+        (all.last ?? buttons["Abbrechen"]).tap()
+    }
+
+    /// A day row of the month list, scrolled into view (the list renders rows lazily).
+    func dayRow(_ iso: String) -> XCUIElement {
+        let row = buttons["day-\(iso)"]
+        var tries = 0
+        while !(row.exists && row.isHittable) && tries < 14 {
+            if tries == 0, row.waitForExistence(timeout: 2), row.isHittable { break }
+            if tries < 7 { swipeDown() } else { swipeUp() }
+            tries += 1
+        }
+        // A row under the navigation bar is "hittable" but the tap misses it: bring it to the middle.
+        if row.exists, row.frame.minY < 120 {
+            coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+                .press(forDuration: 0.05, thenDragTo: coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)))
+        }
+        Thread.sleep(forTimeInterval: 0.6)
+        return row
+    }
+
     /// A tab by name; the iOS 27 tab bar is not always reported as a tab bar.
     func tab(_ name: String) -> XCUIElement {
         let inBar = tabBars.buttons[name]

@@ -10,7 +10,7 @@ final class TimelineUITests: XCTestCase {
         app.launchEnvironment = ["TOKI_COMPLIANCE": "1", "TOKI_COMPLIANCE_FROM": Self.iso(day)]
         app.launch()
 
-        let row = app.buttons["day-\(Self.iso(day))"]
+        let row = app.dayRow("\(Self.iso(day))")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         reveal(row, in: app)
         row.tap()
@@ -50,7 +50,7 @@ final class TimelineUITests: XCTestCase {
         inline.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         XCTAssertTrue(app.staticTexts["dayTravel"].waitForExistence(timeout: 5))
         snapshot(app, "timeline-travel-day")
-        app.buttons["Sichern"].tap()
+        app.tapToolbar("Sichern")
 
         reveal(row, in: app)
         row.tap()
@@ -71,7 +71,7 @@ final class TimelineUITests: XCTestCase {
         app.launchEnvironment = ["TOKI_COMPLIANCE": "1", "TOKI_COMPLIANCE_FROM": Self.iso(day)]
         app.launch()
 
-        let row = app.buttons["day-\(Self.iso(day))"]
+        let row = app.dayRow("\(Self.iso(day))")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         reveal(row, in: app)
         row.tap()
@@ -82,6 +82,7 @@ final class TimelineUITests: XCTestCase {
         let addBreak = app.buttons["blockAddBreak"]
         reveal(addBreak, in: app)
         addBreak.tap()
+        XCTAssertTrue(app.scrollTo(app.buttons["blockSave"]))
         XCTAssertTrue(app.buttons["blockSave"].isEnabled)
         setTime(app, "blockEnd", (8, 30))
         XCTAssertFalse(app.buttons["blockSave"].isEnabled, "break outside the shortened block")
@@ -91,7 +92,7 @@ final class TimelineUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
-        let row = app.buttons["day-\(Self.iso(Date()))"]
+        let row = app.dayRow("\(Self.iso(Date()))")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
         XCTAssertTrue(app.buttons["quickEnterTimes"].waitForExistence(timeout: 5))
@@ -111,7 +112,7 @@ final class TimelineUITests: XCTestCase {
         setTime(app, "blockStart", start)
         if let endZone { chooseZone(app, "blockEndZone", endZone) }
         setTime(app, "blockEnd", end)
-        app.buttons["blockSave"].tap()
+        app.tapToolbar("blockSave")
         XCTAssertTrue(app.buttons["addBlock"].waitForExistence(timeout: 5))
     }
 

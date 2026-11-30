@@ -12,7 +12,7 @@ final class FindingsUITests: XCTestCase {
         app.launchEnvironment = ["TOKI_COMPLIANCE": "1", "TOKI_COMPLIANCE_FROM": iso]
         app.launch()
 
-        let row = app.buttons["day-\(iso)"]
+        let row = app.dayRow("\(iso)")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(app.descendants(matching: .any)["arbzgBadge"].exists, "the header shows the mode is on")
         let title = app.staticTexts["monthTitle"]
@@ -47,7 +47,7 @@ final class FindingsUITests: XCTestCase {
         via.tap()
         via.typeText("E-Mail\n")
         XCTAssertTrue(card.exists, "a reason never removes the violations")
-        app.buttons["Sichern"].tap()
+        app.tapToolbar("Sichern")
 
         let badge = app.descendants(matching: .any)["dayBadge-\(iso)"]
         XCTAssertTrue(badge.waitForExistence(timeout: 5))
@@ -70,7 +70,7 @@ final class FindingsUITests: XCTestCase {
         app.launchEnvironment = ["TOKI_COMPLIANCE": "1", "TOKI_COMPLIANCE_FROM": iso]
         app.launch()
 
-        let row = app.buttons["day-\(iso)"]
+        let row = app.dayRow("\(iso)")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         reveal(row, in: app)
         row.tap()
@@ -87,7 +87,7 @@ final class FindingsUITests: XCTestCase {
         XCTAssertFalse(app.buttons["markTravel"].exists, "a travel entry ends the question")
 
         // The row shows the credit (4 h work + 10 h travel 1:1) with the ArbZG time below (W4).
-        app.buttons["Sichern"].tap()
+        app.tapToolbar("Sichern")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("14:00"), row.label)
         XCTAssertTrue(row.label.contains("ArbZG 4:00"), row.label)
@@ -102,7 +102,7 @@ final class FindingsUITests: XCTestCase {
         add.tap()
         setTime(app, "blockStart", (8, 0))
         setTime(app, "blockEnd", (22, 0))
-        app.buttons["blockSave"].tap()
+        app.tapToolbar("blockSave")
     }
 
     /// Compact time picker: the tap opens hour and minute wheels in a popover.

@@ -17,7 +17,7 @@ final class ListRemarkUITests: XCTestCase {
         app.launch()
 
         app.tab("Monat").tap()
-        let row = app.buttons["day-\(iso)"]
+        let row = app.dayRow("\(iso)")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Messe-Aufbau"), row.label)
         XCTAssertTrue(row.label.contains("Pause"), "default: the break is shown: \(row.label)")
@@ -27,7 +27,7 @@ final class ListRemarkUITests: XCTestCase {
         while calendar.component(.weekday, from: monday) != 2 { monday = calendar.date(byAdding: .day, value: 1, to: monday)! }
         let mondayISO = String(format: "%04d-%02d-%02d", calendar.component(.year, from: monday),
                                calendar.component(.month, from: monday), calendar.component(.day, from: monday))
-        let plainRow = app.buttons["day-\(mondayISO)"]
+        let plainRow = app.dayRow("\(mondayISO)")
         let plainHadBreak = plainRow.exists && plainRow.label.contains("Pause")
 
         app.tab("Mehr").tap()
@@ -38,14 +38,14 @@ final class ListRemarkUITests: XCTestCase {
         XCTAssertEqual(toggle.value as? String, "1")
 
         app.tab("Monat").tap()
-        let after = app.buttons["day-\(iso)"]
+        let after = app.dayRow("\(iso)")
         var tries = 0
         while !after.exists && tries < 8 { app.swipeDown(); tries += 1 }
         XCTAssertTrue(after.waitForExistence(timeout: 5))
         XCTAssertTrue(after.label.contains("Messe-Aufbau"), after.label)
         XCTAssertFalse(after.label.contains("Pause"), "the remark replaces the break: \(after.label)")
         if plainHadBreak {
-            let plainAfter = app.buttons["day-\(mondayISO)"]
+            let plainAfter = app.dayRow("\(mondayISO)")
             var swipes = 0
             while !plainAfter.exists && swipes < 8 { app.swipeDown(); swipes += 1 }
             XCTAssertTrue(plainAfter.exists)

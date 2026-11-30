@@ -27,7 +27,7 @@ final class PresetsUITests: XCTestCase {
         // On an empty weekday it is offered after the office day; booking counts one use.
         let day = QuickWorkdayUITests.weekday
         app.tab("Monat").tap()
-        let dayRow = app.buttons["day-\(QuickWorkdayUITests.iso(day))"]
+        let dayRow = app.dayRow("\(QuickWorkdayUITests.iso(day))")
         XCTAssertTrue(dayRow.waitForExistence(timeout: 5))
         dayRow.tap()
         let own = app.buttons["preset-Kurzer Tag"]
@@ -36,7 +36,7 @@ final class PresetsUITests: XCTestCase {
         own.tap()
         XCTAssertTrue(app.staticTexts["presetBanner"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["presetBanner"].label, "Kurzer Tag eingetragen")
-        app.buttons["Sichern"].tap()
+        app.tapToolbar("Sichern")
 
         openPresets(app)
         XCTAssertTrue(app.buttons["ownPreset-Kurzer Tag"].label.contains("1×"), app.buttons["ownPreset-Kurzer Tag"].label)
@@ -55,7 +55,7 @@ final class PresetsUITests: XCTestCase {
         field.typeText("Vom Tag")
         app.alerts.buttons["Sichern"].tap()
         XCTAssertTrue(app.staticTexts["toast"].waitForExistence(timeout: 5))
-        app.buttons["Abbrechen"].tap()
+        app.tapToolbar("Abbrechen")
         openPresets(app)
         XCTAssertTrue(app.buttons["ownPreset-Vom Tag"].waitForExistence(timeout: 5))
     }

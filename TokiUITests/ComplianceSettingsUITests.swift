@@ -89,7 +89,7 @@ final class ComplianceSettingsUITests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap() // Mehr, the edit is saved
 
         app.tab("Monat").tap()
-        let row = app.buttons["day-\(Self.iso(missing))"]
+        let row = app.dayRow("\(Self.iso(missing))")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains("Kein Eintrag"), row.label)
         XCTAssertNotNil(row.label.range(of: "−[0-9]+:[0-9]{2}", options: .regularExpression), row.label)

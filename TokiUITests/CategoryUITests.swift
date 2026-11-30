@@ -25,8 +25,9 @@ final class CategoryUITests: XCTestCase {
         app.tab("Monat").tap()
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
-        app.buttons["day-\(formatter.string(from: Date()))"].tap()
+        app.dayRow("\(formatter.string(from: Date()))").tap()
         XCTAssertTrue(app.openEntrySheetFromQuickEntry())
+        XCTAssertTrue(app.scrollTo(app.buttons["entryCategory"]))
         app.buttons["entryCategory"].tap()
         app.buttons["Schweiz"].tap()
         app.buttons["blockSave"].tap()
