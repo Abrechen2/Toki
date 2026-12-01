@@ -137,7 +137,7 @@ final class MonthCloseUITests: XCTestCase {
         XCTAssertTrue(previous.waitForExistence(timeout: 5))
         previous.tap()
         let badge = app.descendants(matching: .any)["dayBadge-\(Self.firstDemoDay)"]
-        XCTAssertTrue(app.buttons["day-\(Self.firstDemoDay)"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.dayRow("\(Self.firstDemoDay)").waitForExistence(timeout: 5))
         XCTAssertFalse(badge.exists, "no warning on the day itself")
 
         app.tab("Export").tap()
@@ -203,7 +203,7 @@ final class MonthCloseUITests: XCTestCase {
     private func open(day: Date, in app: XCUIApplication) {
         let toast = app.descendants(matching: .any)["toast"]
         if toast.exists { _ = toast.waitForNonExistence(timeout: 6) }
-        let row = app.buttons["day-\(Self.iso(day))"]
+        let row = app.dayRow("\(Self.iso(day))")
         var tries = 0
         func placed() -> Bool { row.exists && row.isHittable && (280...620).contains(row.frame.midY) }
         // Short drags near the row: a swipe overshoots the window between the stamping card and the

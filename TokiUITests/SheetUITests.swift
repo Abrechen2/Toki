@@ -15,7 +15,7 @@ final class SheetUITests: XCTestCase {
         while calendar.component(.weekday, from: day) != 2 { day = calendar.date(byAdding: .day, value: 1, to: day)! }
         let parts = calendar.dateComponents([.year, .month, .day], from: day)
         let iso = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
-        app.buttons["day-\(iso)"].tap()
+        app.dayRow("\(iso)").tap()
 
         // Create: the sheet shows the kinds, no delete button.
         let add = app.newEntryButton
@@ -37,6 +37,6 @@ final class SheetUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Art geändert'")).firstMatch.waitForExistence(timeout: 5),
                       "a change of kind names what it removes")
         XCTAssertTrue(app.buttons["kind-vacation"].exists)
-        app.buttons["Abbrechen"].tap()
+        app.tapToolbar("Abbrechen")
     }
 }

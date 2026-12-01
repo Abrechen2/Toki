@@ -38,7 +38,7 @@ final class LocationEntryUITests: XCTestCase {
             try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("uncertain.png"))
         }
 
-        app.buttons["day-\(today)"].tap()
+        app.dayRow("\(today)").tap()
         app.buttons["confirmEntry"].tap()
         app.buttons["Sichern"].tap()
         XCTAssertTrue(app.staticTexts["04:10–18:00"].waitForExistence(timeout: 5))
@@ -50,7 +50,7 @@ final class LocationEntryUITests: XCTestCase {
         let app = launch(visits: "\(today) 07:43>\(today) 11:58|\(today) 12:31>\(today) 16:29", documented: true)
         XCTAssertTrue(app.staticTexts["07:43–16:29"].waitForExistence(timeout: 5))
 
-        app.buttons["day-\(today)"].tap()
+        app.dayRow("\(today)").tap()
         XCTAssertTrue(app.buttons["Sichern"].waitForExistence(timeout: 5))
         let pause = app.buttons["gapPause"]
         var swipes = 0

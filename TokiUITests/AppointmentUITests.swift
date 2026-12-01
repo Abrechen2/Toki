@@ -16,7 +16,7 @@ final class AppointmentUITests: XCTestCase {
         let parts = calendar.dateComponents([.year, .month, .day], from: day)
         let iso = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
 
-        let row = app.buttons["day-\(iso)"]
+        let row = app.dayRow("\(iso)")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
 
@@ -30,7 +30,7 @@ final class AppointmentUITests: XCTestCase {
         app.buttons["blockSave"].tap()
         app.buttons["Sichern"].tap()
 
-        let after = app.buttons["day-\(iso)"]
+        let after = app.dayRow("\(iso)")
         XCTAssertTrue(after.waitForExistence(timeout: 5))
         XCTAssertTrue(after.label.contains("Arzttermin"), after.label)
         if let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] {

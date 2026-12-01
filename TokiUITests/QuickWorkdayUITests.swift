@@ -6,7 +6,7 @@ final class QuickWorkdayUITests: XCTestCase {
     /// Typed times start from today's schedule; "Eintragen" fills the day, "Sichern" stores it.
     func testOneTapWorkday() {
         let app = launch()
-        let today = app.buttons["day-\(Self.iso(Date()))"]
+        let today = app.dayRow("\(Self.iso(Date()))")
         XCTAssertTrue(today.waitForExistence(timeout: 5))
         today.tap()
 
@@ -14,7 +14,7 @@ final class QuickWorkdayUITests: XCTestCase {
         XCTAssertTrue(quick.waitForExistence(timeout: 5))
         XCTAssertTrue(app.enterDefaultWorkday())
         XCTAssertFalse(quick.waitForExistence(timeout: 1), "the day is no longer empty")
-        app.buttons["Sichern"].tap()
+        app.tapToolbar("Sichern")
 
         XCTAssertTrue(app.staticTexts[todaysDefault.times].waitForExistence(timeout: 5))
     }
@@ -33,8 +33,8 @@ final class QuickWorkdayUITests: XCTestCase {
         let hours = Self.isFriday(day) ? "5h 00m" : "8h 00m"
         XCTAssertTrue(app.staticTexts["Wochenplan \(hours)"].exists, "the empty day previews the target")
         office.tap()
-        app.buttons["Sichern"].tap()
-        let row = app.buttons["day-\(Self.iso(day))"]
+        app.tapToolbar("Sichern")
+        let row = app.dayRow("\(Self.iso(day))")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.label.contains(Self.times(day)), row.label)
     }
@@ -60,7 +60,7 @@ final class QuickWorkdayUITests: XCTestCase {
         let block = app.newEntryButton
         reveal(block, in: app)
         XCTAssertFalse(app.buttons["confirmEntry"].exists, "a tapped preset is no proposal")
-        app.buttons["Sichern"].tap()
+        app.tapToolbar("Sichern")
 
         open(day, in: app)
         XCTAssertTrue(app.staticTexts["dayLegalWork"].waitForExistence(timeout: 5))
@@ -122,7 +122,7 @@ final class QuickWorkdayUITests: XCTestCase {
         open(day, in: app)
         app.buttons["preset-office"].tap()
         XCTAssertTrue(app.staticTexts["presetBanner"].waitForExistence(timeout: 5))
-        app.buttons["Abbrechen"].tap()
+        app.tapToolbar("Abbrechen")
         let alert = app.alerts["Eintrag verwerfen?"]
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
         alert.buttons["Weiter bearbeiten"].tap()
@@ -138,11 +138,11 @@ final class QuickWorkdayUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["presetBanner"].exists, "a second block ends the quick entry")
         XCTAssertFalse(app.buttons["endPlus15"].exists)
 
-        app.buttons["Abbrechen"].tap()
+        app.tapToolbar("Abbrechen")
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "the day was empty and still is unsaved")
         alert.buttons["Verwerfen"].tap()
-        XCTAssertTrue(app.buttons["day-\(Self.iso(day))"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["day-\(Self.iso(day))"].label.contains(Self.times(day)), "nothing stored")
+        XCTAssertTrue(app.dayRow("\(Self.iso(day))").waitForExistence(timeout: 5))
+        XCTAssertFalse(app.dayRow("\(Self.iso(day))").label.contains(Self.times(day)), "nothing stored")
     }
 
     /// A whole-day type through the entry sheet is saved with the day and closes the editor.
@@ -152,13 +152,13 @@ final class QuickWorkdayUITests: XCTestCase {
         open(day, in: app)
         XCTAssertTrue(app.chooseDayType("vacation"))
         XCTAssertFalse(app.buttons["Sichern"].waitForExistence(timeout: 2), "booking closes the editor")
-        XCTAssertTrue(app.buttons["day-\(Self.iso(day))"].label.contains("Urlaub"))
+        XCTAssertTrue(app.dayRow("\(Self.iso(day))").label.contains("Urlaub"))
     }
 
     /// Documentation mode: the swipe books the schedule's times as a proposal that waits for "Passt so".
     func testSwipeOnDocumentedDayIsUnconfirmedProposal() {
         let app = launch(compliance: Date())
-        let today = app.buttons["day-\(Self.iso(Date()))"]
+        let today = app.dayRow("\(Self.iso(Date()))")
         XCTAssertTrue(today.waitForExistence(timeout: 5))
         today.swipeRight()
         let swipeButton = app.buttons["Arbeit"]
@@ -174,7 +174,7 @@ final class QuickWorkdayUITests: XCTestCase {
         XCTAssertTrue(confirm.exists, "the proposal is not confirmed yet")
         confirm.tap()
         XCTAssertFalse(confirm.waitForExistence(timeout: 1))
-        app.buttons["Sichern"].tap()
+        app.tapToolbar("Sichern")
 
         XCTAssertTrue(today.waitForExistence(timeout: 5))
         today.tap()
@@ -220,7 +220,7 @@ final class QuickWorkdayUITests: XCTestCase {
     private func open(_ day: Date, in app: XCUIApplication) {
         let toast = app.descendants(matching: .any)["toast"]
         if toast.exists { _ = toast.waitForNonExistence(timeout: 6) }
-        let row = app.buttons["day-\(Self.iso(day))"]
+        let row = app.dayRow("\(Self.iso(day))")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         var tries = 0
         func placed() -> Bool { row.exists && row.isHittable && (280...620).contains(row.frame.midY) }

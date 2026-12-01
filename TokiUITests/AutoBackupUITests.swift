@@ -19,7 +19,7 @@ final class AutoBackupUITests: XCTestCase {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         let today = formatter.string(from: Date())
-        app.buttons["day-\(today)"].tap()
+        app.dayRow("\(today)").tap()
         XCTAssertTrue(app.enterDefaultWorkday())
         app.buttons["Sichern"].tap()
 

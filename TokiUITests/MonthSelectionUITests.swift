@@ -56,10 +56,10 @@ final class MonthSelectionUITests: XCTestCase {
         if Calendar.current.component(.month, from: day) != Calendar.current.component(.month, from: Date()) {
             app.buttons["Vorheriger Monat"].tap()
         }
-        let row = app.buttons["day-\(QuickWorkdayUITests.iso(day))"]
+        let row = app.dayRow("\(QuickWorkdayUITests.iso(day))")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         startSelection(app)
-        let today = app.buttons["day-\(QuickWorkdayUITests.iso(Date()))"]
+        let today = app.dayRow("\(QuickWorkdayUITests.iso(Date()))")
         if today.exists { XCTAssertFalse(today.isEnabled, "work cannot be confirmed in advance") }
         row.tap()
         XCTAssertTrue(row.isSelected)

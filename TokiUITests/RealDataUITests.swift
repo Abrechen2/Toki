@@ -20,11 +20,11 @@ final class RealDataUITests: XCTestCase {
         XCTAssertTrue(app.buttons["quickEnterTimes"].waitForExistence(timeout: 5), "no quick section on an empty workday")
         XCTAssertTrue(app.enterDefaultWorkday())
         app.buttons["Sichern"].tap()
-        XCTAssertTrue(app.buttons["day-\(iso(workday))"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.dayRow("\(iso(workday))").waitForExistence(timeout: 5))
         shot(app, "2-month-after-quick")
 
         // The day shows the schedule target, not a target left over from the backup.
-        app.buttons["day-\(iso(workday))"].tap()
+        app.dayRow("\(iso(workday))").tap()
         XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 5))
         shot(app, "3-day-after-quick")
         XCTAssertFalse(app.buttons["quickEnterTimes"].exists, "quick entry was not stored")
@@ -34,8 +34,8 @@ final class RealDataUITests: XCTestCase {
         let vacationDay = nextWeekday(after: workday)
         open(vacationDay, in: app)
         app.chooseDayType("vacation")
-        XCTAssertTrue(app.buttons["day-\(iso(vacationDay))"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["day-\(iso(vacationDay))"].label.contains("Urlaub"), "vacation day not booked")
+        XCTAssertTrue(app.dayRow("\(iso(vacationDay))").waitForExistence(timeout: 5))
+        XCTAssertTrue(app.dayRow("\(iso(vacationDay))").label.contains("Urlaub"), "vacation day not booked")
 
         app.terminate()
         app = launch(restoring: false)
@@ -43,7 +43,7 @@ final class RealDataUITests: XCTestCase {
         XCTAssertFalse(app.buttons["quickEnterTimes"].waitForExistence(timeout: 3), "quick entry lost after relaunch")
         shot(app, "4-day-after-relaunch")
         app.buttons["Abbrechen"].tap()
-        XCTAssertTrue(app.buttons["day-\(iso(vacationDay))"].label.contains("Urlaub"), "vacation day lost after relaunch")
+        XCTAssertTrue(app.dayRow("\(iso(vacationDay))").label.contains("Urlaub"), "vacation day lost after relaunch")
 
         // Every tab renders with the real data.
         for tab in ["Urlaub", "Übersicht", "Export", "Mehr"] {
@@ -84,7 +84,7 @@ final class RealDataUITests: XCTestCase {
     /// Scrolls the month list to the day and opens it.
     private func open(_ date: Date, in app: XCUIApplication) {
         app.tab("Monat").tap()
-        let row = app.buttons["day-\(iso(date))"]
+        let row = app.dayRow("\(iso(date))")
         for _ in 0..<12 where !row.isHittable { app.swipeUp() }
         XCTAssertTrue(row.isHittable, "row \(iso(date)) not reachable")
         row.tap()

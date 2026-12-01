@@ -60,7 +60,7 @@ final class ReplacementRestUITests: XCTestCase {
         // The confirmation toast of a previous save must be gone before a row is tapped.
         let toast = app.descendants(matching: .any)["toast"]
         if toast.exists { _ = toast.waitForNonExistence(timeout: 6) }
-        let row = app.buttons["day-\(Self.iso(day))"]
+        let row = app.dayRow("\(Self.iso(day))")
         // The list opens on today; scroll until the row sits clear of the bars at top and bottom.
         var tries = 0
         func placed() -> Bool { row.exists && row.isHittable && (280...620).contains(row.frame.midY) }
