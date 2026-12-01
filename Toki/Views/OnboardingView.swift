@@ -24,7 +24,7 @@ struct OnboardingView: View {
         NavigationStack {
             Form {
                 Section {
-                    Text("Ein paar Angaben, dann rechnet Toki Überstunden und Resturlaub für dich. Alles lässt sich später unter Mehr → Job bearbeiten ändern.")
+                    Text("Ein paar Angaben, dann rechnet Toki Überstunden und Resturlaub für dich. Alles lässt sich später unter Mehr → Wochenplan und Konten ändern.")
                         .foregroundStyle(Theme.secondaryText)
                 }
 

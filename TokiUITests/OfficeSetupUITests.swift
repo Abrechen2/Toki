@@ -9,7 +9,7 @@ final class OfficeSetupUITests: XCTestCase {
         if let visits { app.launchEnvironment = ["TOKI_FAKE_VISITS": visits] }
         app.launch()
         app.tab("Mehr").tap()
-        app.buttons["officeSettings"].tap()
+        app.openOfficeSettings()
         return app
     }
 

@@ -1571,16 +1571,6 @@
         }
       }
     },
-    "Ein paar Angaben, dann rechnet Toki Überstunden und Resturlaub für dich. Alles lässt sich später unter Mehr → Job bearbeiten ändern.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A few details, then Toki calculates your overtime and vacation balance. You can change everything later under More → Edit job."
-          }
-        }
-      }
-    },
     "Einstellungen öffnen": {
       "localizations": {
         "en": {
@@ -6481,16 +6471,6 @@
         }
       }
     },
-    "kein Sicherungsordner gewählt (Mehr → Automatische Sicherung)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "no backup folder chosen (More → Automatic backup)"
-          }
-        }
-      }
-    },
     "noch nicht geschrieben": {
       "localizations": {
         "en": {
@@ -8117,6 +8097,536 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld minutes break"
+          }
+        }
+      }
+    },
+    "Toki trägt Beginn und Ende aus deinen Aufenthalten ein. Tage, die du von Hand einträgst, bleiben unangetastet.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toki enters start and end from your stays. Days you enter by hand stay untouched."
+          }
+        }
+      }
+    },
+    "Pause und Stempeln": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break and stamping"
+          }
+        }
+      }
+    },
+    "Gilt ab heute, frühere Tage behalten ihre Regeln.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applies from today; earlier days keep their rules."
+          }
+        }
+      }
+    },
+    "Automatik": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automation"
+          }
+        }
+      }
+    },
+    "Datei": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File"
+          }
+        }
+      }
+    },
+    "Aus myTime übernehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import from myTime"
+          }
+        }
+      }
+    },
+    "Daten und Sicherung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data and backup"
+          }
+        }
+      }
+    },
+    "Excel-Vorlagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excel templates"
+          }
+        }
+      }
+    },
+    "Ausfüllen kannst du eine Vorlage im Tab Export.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You fill in a template in the Export tab."
+          }
+        }
+      }
+    },
+    "Export und Design": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export and design"
+          }
+        }
+      }
+    },
+    "CSV ansehen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View CSV"
+          }
+        }
+      }
+    },
+    "Noch kein weiterer Job": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No further job yet"
+          }
+        }
+      }
+    },
+    "Job hinzufügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add job"
+          }
+        }
+      }
+    },
+    "Die Zeiten eines weiteren Jobs zählen nicht für Soll und Überstunden des Hauptjobs. Beim Eintragen wählst du den Job im Eintrag unter „Kategorie“, der Ort kommt von allein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time of a further job does not count for the main job's target and overtime. When you enter time, pick the job under \"Category\"; the place is filled in for you."
+          }
+        }
+      }
+    },
+    "Weitere Jobs": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Further jobs"
+          }
+        }
+      }
+    },
+    "Job löschen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete job?"
+          }
+        }
+      }
+    },
+    "Die %lld Einträge behalten ihre Zeiten und bleiben, wie sie gerechnet werden; nur der Job fällt weg.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The %lld entries keep their times and stay counted as they are; only the job goes away."
+          }
+        }
+      }
+    },
+    "Name, z. B. Kurierdienst": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name, e.g. courier service"
+          }
+        }
+      }
+    },
+    "Ort, z. B. Lager Nord": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place, e.g. north warehouse"
+          }
+        }
+      }
+    },
+    "Wird in neue Einträge dieses Jobs eingetragen, wenn dort noch kein Ort steht.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entered into new entries of this job when they have no place yet."
+          }
+        }
+      }
+    },
+    "Neuer Job": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New job"
+          }
+        }
+      }
+    },
+    "Version %lld festhalten?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep version %lld?"
+          }
+        }
+      }
+    },
+    "Festhalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep"
+          }
+        }
+      }
+    },
+    "Sie wird gespeichert. Zurücknehmen kannst du sie, solange du sie nicht gesendet hast.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is saved. You can take it back as long as you have not sent it."
+          }
+        }
+      }
+    },
+    "Version %lld zurücknehmen?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take back version %lld?"
+          }
+        }
+      }
+    },
+    "Version %lld zurücknehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take back version %lld"
+          }
+        }
+      }
+    },
+    "Zurücknehmen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take back"
+          }
+        }
+      }
+    },
+    "Der Monat gilt danach wieder als offen. Die Tage bleiben unverändert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The month is open again afterwards. The days stay unchanged."
+          }
+        }
+      }
+    },
+    "Festgehalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept"
+          }
+        }
+      }
+    },
+    "Jede festgehaltene Version liegt dauerhaft im Sicherungsordner unter „Nachweise“.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every kept version stays in the backup folder under \"Nachweise\"."
+          }
+        }
+      }
+    },
+    "Jede festgehaltene Version bleibt in Toki gespeichert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every kept version stays saved in Toki."
+          }
+        }
+      }
+    },
+    "Seit Version %lld geändert: %lld Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed since version %lld: %lld days"
+          }
+        }
+      }
+    },
+    "Festhalten geht ab dem Monatsende. Bis dahin kannst du die Vorschau ansehen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can keep it from the end of the month. Until then you can look at the preview."
+          }
+        }
+      }
+    },
+    "Als Version %lld festhalten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep as version %lld"
+          }
+        }
+      }
+    },
+    "Erst ansehen, dann festhalten. Bis dahin ist nichts gespeichert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look first, then keep. Nothing is saved until then."
+          }
+        }
+      }
+    },
+    "gesendet %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sent %@"
+          }
+        }
+      }
+    },
+    "läuft · Vorschau": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "running · preview"
+          }
+        }
+      }
+    },
+    "Wochenplan und Konten": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schedule and accounts"
+          }
+        }
+      }
+    },
+    "%@ h pro Woche · Überstunden, Urlaub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ h per week · overtime, vacation"
+          }
+        }
+      }
+    },
+    "Ort an · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place on · %@"
+          }
+        }
+      }
+    },
+    "Ort aus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place off"
+          }
+        }
+      }
+    },
+    "PDF-Design, Excel-Vorlagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF design, Excel templates"
+          }
+        }
+      }
+    },
+    "Für die ganze App": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For the whole app"
+          }
+        }
+      }
+    },
+    "Automatische Sicherung aus": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic backup off"
+          }
+        }
+      }
+    },
+    "Zuletzt gesichert %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last backed up %@"
+          }
+        }
+      }
+    },
+    "Noch nicht gesichert": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not backed up yet"
+          }
+        }
+      }
+    },
+    "z. B. ein Nebenjob mit eigenem Export": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. a side job with its own export"
+          }
+        }
+      }
+    },
+    "Kategorie oder Job": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category or job"
+          }
+        }
+      }
+    },
+    "Job: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Job: %@"
+          }
+        }
+      }
+    },
+    "%lld hinterlegt": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld stored"
+          }
+        }
+      }
+    },
+    "Seit Version %lld geändert: 1 Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changed since version %lld: 1 day"
+          }
+        }
+      }
+    },
+    "kein Sicherungsordner gewählt (Mehr → Daten und Sicherung)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no backup folder chosen (More → Data and backup)"
+          }
+        }
+      }
+    },
+    "Ein paar Angaben, dann rechnet Toki Überstunden und Resturlaub für dich. Alles lässt sich später unter Mehr → Wochenplan und Konten ändern.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A few details, then Toki calculates your overtime and vacation balance. You can change everything later under More → Schedule and accounts."
           }
         }
       }

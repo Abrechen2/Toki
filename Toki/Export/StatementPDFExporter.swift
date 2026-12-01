@@ -27,7 +27,8 @@ enum StatementPDFExporter {
     private static func document(_ statement: MonthStatement, settings: Settings, corrections: [Correction],
                                  total: Int, pages: (Int) -> Void) -> Data {
         UIGraphicsPDFRenderer(bounds: StatementPDFStyle.page, format: format(statement)).pdfData { context in
-            let writer = StatementPDFWriter(statement: statement, settings: settings, corrections: corrections,
+            // The PDF shows the current state only: corrections against earlier versions stay in the app.
+            let writer = StatementPDFWriter(statement: statement, settings: settings, corrections: [],
                                             total: total, context: context)
             writer.write()
             pages(writer.pageNumber)
@@ -37,7 +38,7 @@ enum StatementPDFExporter {
     private static func format(_ statement: MonthStatement) -> UIGraphicsPDFRendererFormat {
         let format = UIGraphicsPDFRendererFormat()
         format.documentInfo = [
-            kCGPDFContextTitle as String: "Arbeitszeitnachweis \(statement.monthTitle) – Version \(statement.revision)",
+            kCGPDFContextTitle as String: "Arbeitszeitnachweis \(statement.monthTitle)",
             kCGPDFContextCreator as String: "Toki",
         ]
         return format
@@ -95,7 +96,7 @@ final class StatementPDFWriter {
         // Ruling R26: the job as frozen in the statement, so an archived PDF equals the statement as created.
         let job = statement.headerPersons
         let right = pageNumber == 1
-            ? "Erstellt mit Toki am \(created) · Version \(statement.revision)\n\(pageLabel)"
+            ? "Stand \(created) · Erstellt mit Toki\n\(pageLabel)"
             : [job.isEmpty ? nil : job, pageLabel].compactMap { $0 }.joined(separator: "\n")
         let rightAttributes = Style.attributes(Style.font(9.5), color: Style.muted, lineHeight: 1.2, alignment: .right)
         let rightHeight = Style.height(right, rightAttributes, width: rightWidth)

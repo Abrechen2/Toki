@@ -95,14 +95,6 @@ struct ComplianceRulesView: View {
                 Text("nie").tag(TravelPrompt.never)
             }
             .accessibilityIdentifier("askForTravel")
-            OptionalSecondsRow(title: "Pause automatisch eintragen", detail: String(localized: "gesetzliche Mindestpause, Beginn änderbar"),
-                               value: field(\.autoBreakStartSeconds), initial: 12 * 3600, range: 0...(24 * 3600),
-                               toggleID: "autoBreak", valueID: "autoBreakValue", asTime: true)
-            Picker("Stempeln per Standort", selection: field(\.locationSpan)) {
-                Text("erster bis letzter Aufenthalt").tag(LocationSpan.firstToLast)
-                Text("jeder Aufenthalt ein Block").tag(LocationSpan.eachStay)
-            }
-            .accessibilityIdentifier("locationSpan")
             Picker(selection: field(\.lateEntryAfterDays)) {
                 Text("ab Folgetag").tag(1)
                 Text("ab 2 Tagen").tag(2)
@@ -238,7 +230,7 @@ struct ComplianceRulesView: View {
 }
 
 /// A rule that can be off (`nil`) or hold a duration: toggle plus stepper (or time picker).
-private struct OptionalSecondsRow: View {
+struct OptionalSecondsRow: View {
     let title: LocalizedStringKey
     let detail: String
     @Binding var value: Int?

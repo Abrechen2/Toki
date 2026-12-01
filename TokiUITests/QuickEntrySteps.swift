@@ -3,6 +3,23 @@ import XCTest
 /// Steps of the quick entry on an empty day, shared by several tests. Times and other kinds go
 /// through the one entry sheet ("quickEnterTimes").
 extension XCUIApplication {
+    /// Mehr > Automatik > Automatisch per Ort (the Mehr tab must be open).
+    func openOfficeSettings() {
+        buttons["automatic"].tap()
+        buttons["officeSettings"].tap()
+    }
+
+    /// Taps "festhalten" for a month statement and confirms the dialog.
+    func keepStatement() {
+        buttons["createStatement"].tap()
+        confirmKeepDialog()
+    }
+
+    func confirmKeepDialog() {
+        let confirm = buttons.matching(identifier: "confirmKeep").firstMatch
+        if confirm.waitForExistence(timeout: 5) { confirm.tap() }
+    }
+
     /// Scrolls the open sheet until the element is on screen.
     @discardableResult
     func scrollTo(_ element: XCUIElement, maxSwipes: Int = 10) -> Bool {

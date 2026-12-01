@@ -53,7 +53,7 @@ final class AppStoreScreenshots: XCTestCase {
         shot(app, "5-overview")
 
         tabs.element(boundBy: 4).tap()
-        app.buttons["officeSettings"].tap()
+        app.openOfficeSettings()
         XCTAssertTrue(app.descendants(matching: .any)["officeMap"].waitForExistence(timeout: 10))
         sleep(3) // map tiles
         shot(app, "6-location")

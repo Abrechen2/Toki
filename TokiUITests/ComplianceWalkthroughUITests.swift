@@ -267,6 +267,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
         reveal(app.buttons["createStatement"], in: app)
         shot(app, "08-close-before-2")
         guard tap(app.buttons["createStatement"]) else { return }
+        app.confirmKeepDialog()
         if let dir = env["TOKI_EXPORT_DIR"] {
             let pdf = URL(fileURLWithPath: dir).appendingPathComponent("Toki-Nachweis-\(closedMonth)-v1.pdf")
             XCTAssertTrue(waitFor { FileManager.default.fileExists(atPath: pdf.path) }, "PDF v1 exported")
@@ -298,6 +299,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
         note("changedSince=\(changed.waitForExistence(timeout: 3) ? changed.label : "missing") invalidated=\(label(app.descendants(matching: .any)["invalidated"]))")
         reveal(app.buttons["createStatement"], in: app)
         guard tap(app.buttons["createStatement"]) else { return }
+        app.confirmKeepDialog()
         sleep(2)
         shot(app, "08-close-v2")
         note("statement=\(label(app.staticTexts["statementVersion"]))")

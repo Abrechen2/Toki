@@ -25,8 +25,7 @@ final class ComplianceSettingsUITests: XCTestCase {
         XCTAssertTrue(stepper.waitForExistence(timeout: 5))
         stepper.buttons.element(boundBy: 1).tap() // +15 min
         XCTAssertTrue(shows(app, "8:15"))
-        reveal(app.buttons["locationSpan"], in: app)
-        XCTAssertTrue(shows(app, "erster bis letzter"))
+        reveal(app.buttons["lateEntryAfterDays"], in: app)
         XCTAssertTrue(shows(app, "ab Folgetag"), "late-entry setting with its neutral default")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 

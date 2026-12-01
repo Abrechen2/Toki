@@ -126,6 +126,13 @@ public struct TimeEntry: Codable, Hashable, Identifiable, Sendable {
     public mutating func assign(_ category: EntryCategory) {
         categoryID = category.id
         if kind.hasTimes { kind = category.countsAsWorkTime ? .work : .separateTime }
+        // A side job brings its usual place; a place typed before stays.
+        if category.isJob, let place = category.defaultPlace?.trimmingCharacters(in: .whitespacesAndNewlines), !place.isEmpty,
+           (details?.place ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            var next = details ?? EntryDetails()
+            next.place = place
+            details = next
+        }
     }
 }
 
@@ -292,12 +299,23 @@ public struct EntryCategory: Codable, Hashable, Sendable, Identifiable {
     /// Index into the app's colour palette.
     public var colorIndex: Int
     public var countsAsWorkTime: Bool
+    /// A side job: listed under "Weitere Jobs", with its usual place. Stored as an optional so older
+    /// data decodes unchanged.
+    private var jobFlag: Bool?
+    public var defaultPlace: String?
+    public var isJob: Bool {
+        get { jobFlag ?? false }
+        set { jobFlag = newValue ? true : nil }
+    }
 
-    public init(id: UUID = UUID(), name: String, colorIndex: Int, countsAsWorkTime: Bool) {
+    public init(id: UUID = UUID(), name: String, colorIndex: Int, countsAsWorkTime: Bool,
+                isJob: Bool = false, defaultPlace: String? = nil) {
         self.id = id
         self.name = name
         self.colorIndex = colorIndex
         self.countsAsWorkTime = countsAsWorkTime
+        self.jobFlag = isJob ? true : nil
+        self.defaultPlace = defaultPlace
     }
 
     /// Re-applies the category's rule to every entry that carries it (after the rule changed).
