@@ -278,6 +278,7 @@ final class AppStore {
         }
         let baseline = edit?.baseline ?? oldSettings
         settings = new
+        defer { if oldSettings.office?.entryPlaceText != new.office?.entryPlaceText { fillAutomaticPlaces() } }
         transaction {
             try writeSettings(new)
             guard oldSettings.compliance != new.compliance || !ChangeLog.scheduleNote(old: oldSettings, new: new).isEmpty
@@ -370,8 +371,18 @@ final class AppStore {
     /// Recomputes recent days, e.g. a day left open yesterday becomes "Ende fehlt". Days without
     /// stored stays are left alone: their automatic entries may come from a restored backup.
     func refreshLocationDays(lookBack: Int = 7) {
+        fillAutomaticPlaces()
         let today = LocalDate.today()
         for offset in 0...lookBack { applyLocation(on: today.adding(days: -offset), onlyWithStays: true) }
+    }
+
+    /// The office place goes into every automatic entry that has none, on any day: entries from before the
+    /// setting, confirmed ones and days with a hand-made entry are not recomputed, so they would stay
+    /// "Ort fehlt" for good.
+    func fillAutomaticPlaces() {
+        guard let place = settings.office?.entryPlaceText else { return }
+        let filled = days.values.compactMap { LocationDay.fillingPlaces(in: $0, with: place) }
+        if !filled.isEmpty { save(filled) }
     }
 
     /// Accepts an automatic entry as it is and it is no longer touched. On documented days the origin stays
