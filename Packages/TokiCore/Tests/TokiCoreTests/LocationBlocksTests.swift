@@ -212,3 +212,48 @@ final class LocationBlocksTests: XCTestCase {
         XCTAssertEqual(LocationDay.carryOver(earlier, into: computed, replacingPlaces: ["Muster GmbH"]).details?.place, "Zell")
     }
 }
+
+/// Automatic entries from before the "Ort im Eintrag" setting, confirmed ones and those on days with a
+/// hand-made entry get the office place; a place the user typed stays.
+final class AutomaticPlaceFillTests: XCTestCase {
+    private let day = LocalDate(2031, 3, 3)
+
+    private func automatic(place: String?, confirmed: Bool = false, source: EntryOrigin.Source = .location) -> TimeEntry {
+        var entry = TimeEntry(kind: .work, startSeconds: 8 * 3600, endSeconds: 12 * 3600)
+        entry.origin = EntryOrigin(source: source, uncertain: [], confirmedAt: confirmed ? Date() : nil)
+        entry.details = EntryDetails(startZoneID: "Europe/Berlin", place: place ?? "")
+        return entry
+    }
+
+    private func record(_ entries: [TimeEntry]) -> DayRecord {
+        DayRecord(date: day, targetSeconds: 8 * 3600, entries: entries)
+    }
+
+    func testEmptyPlaceOfAutomaticEntryGetsTheOffice() throws {
+        let filled = try XCTUnwrap(LocationDay.fillingPlaces(in: record([automatic(place: nil)]), with: "Büro"))
+        XCTAssertEqual(filled.entries[0].details?.place, "Büro")
+    }
+
+    func testConfirmedEntryAndDayWithAppointmentAreFilledToo() throws {
+        let appointment = TimeEntry(kind: .appointment, startSeconds: 13 * 3600, endSeconds: 14 * 3600)
+        let filled = try XCTUnwrap(LocationDay.fillingPlaces(
+            in: record([automatic(place: nil, confirmed: true), appointment]), with: "Büro"))
+        XCTAssertEqual(filled.entries[0].details?.place, "Büro")
+        XCTAssertNil(filled.entries[1].details?.place.nonEmpty, "the appointment is not touched")
+    }
+
+    func testTypedPlaceAndHandMadeEntriesStay() {
+        XCTAssertNil(LocationDay.fillingPlaces(in: record([automatic(place: "Kunde Nord")]), with: "Büro"))
+        let manual = TimeEntry(kind: .work, startSeconds: 8 * 3600, endSeconds: 12 * 3600)
+        XCTAssertNil(LocationDay.fillingPlaces(in: record([manual]), with: "Büro"), "only location entries")
+        XCTAssertNil(LocationDay.fillingPlaces(in: record([automatic(place: nil, source: .template)]), with: "Büro"))
+    }
+
+    func testNothingToFillWithoutAnOfficePlace() {
+        XCTAssertNil(LocationDay.fillingPlaces(in: record([automatic(place: nil)]), with: " "))
+    }
+}
+
+private extension String {
+    var nonEmpty: String? { isEmpty ? nil : self }
+}

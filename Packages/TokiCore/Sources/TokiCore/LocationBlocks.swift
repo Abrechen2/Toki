@@ -149,6 +149,27 @@ extension LocationDay {
 }
 
 extension LocationDay {
+    /// Writes the office place into automatic location entries that have none: those tracked before the
+    /// setting existed, confirmed ones and those on a day with a hand-made entry. A typed place stays.
+    /// Nil when nothing changes.
+    public static func fillingPlaces(in record: DayRecord, with place: String) -> DayRecord? {
+        let place = place.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !place.isEmpty else { return nil }
+        var result = record
+        var changed = false
+        for index in result.entries.indices {
+            let entry = result.entries[index]
+            guard entry.origin?.source == .location, entry.kind == .work || entry.kind == .passiveTravel,
+                  entry.startSeconds != nil,
+                  (entry.details?.place ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+            var details = entry.details ?? EntryDetails()
+            details.place = place
+            result.entries[index].details = details
+            changed = true
+        }
+        return changed ? result : nil
+    }
+
     /// Keeps what the user added to an automatic block when it is recomputed: id, note, job, a place
     /// typed over the office, gap answers and confirmed breaks that still lie at the same times.
     public static func carryOver(_ previous: TimeEntry, into computed: TimeEntry, replacingPlaces: Set<String> = []) -> TimeEntry {
