@@ -47,13 +47,14 @@ final class TimelineUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["dayLegalTravel"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["dayTravel"].exists, "no passive travel next to it")
         XCTAssertEqual(app.staticTexts["dayLegalWork"].label, Self.format(5 * 3600 + 15 * 60 + travel))
+        reveal(inline, in: app) // the block moved when the summary changed
         inline.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        for _ in 0..<6 where !app.staticTexts["dayTravel"].exists { app.swipeDown() } // the summary is lazy too
         XCTAssertTrue(app.staticTexts["dayTravel"].waitForExistence(timeout: 5))
         snapshot(app, "timeline-travel-day")
         app.tapToolbar("Sichern")
 
-        reveal(row, in: app)
-        row.tap()
+        app.dayRow(Self.iso(day)).tap()
         XCTAssertTrue(app.staticTexts["dayLegalWork"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["dayLegalWork"].label, "5:15")
         XCTAssertEqual(app.staticTexts["dayCredit"].label, credit)
@@ -82,7 +83,7 @@ final class TimelineUITests: XCTestCase {
         let addBreak = app.buttons["blockAddBreak"]
         reveal(addBreak, in: app)
         addBreak.tap()
-        XCTAssertTrue(app.scrollTo(app.buttons["blockSave"]))
+        XCTAssertTrue(app.scrollTo(app.buttons["blockSave"]), "save button of the sheet")
         XCTAssertTrue(app.buttons["blockSave"].isEnabled)
         setTime(app, "blockEnd", (8, 30))
         XCTAssertFalse(app.buttons["blockSave"].isEnabled, "break outside the shortened block")
@@ -134,20 +135,23 @@ final class TimelineUITests: XCTestCase {
     private func setTime(_ app: XCUIApplication, _ id: String, _ time: (Int, Int)) {
         let picker = app.datePickers[id]
         reveal(picker, in: app)
+        // Under the sheet's navigation bar the picker counts as hittable, but the tap misses it.
+        var tries = 0
+        while picker.frame.minY < 140 && tries < 4 { app.swipeDown(); tries += 1 }
         picker.tap()
         let hour = app.pickerWheels.element(boundBy: 0)
         XCTAssertTrue(hour.waitForExistence(timeout: 5))
         hour.adjust(toPickerWheelValue: String(format: "%02d", time.0))
         app.pickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: String(format: "%02d", time.1))
-        app.buttons["PopoverDismissRegion"].tap()
+        app.dismissPopover()
         XCTAssertTrue(app.buttons["blockSave"].waitForExistence(timeout: 5))
     }
 
     /// The Form is lazy: scroll until the element is on screen.
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         var tries = 0
-        while !(element.exists && element.isHittable) && tries < 8 {
-            app.swipeUp()
+        while !(element.exists && element.isHittable) && tries < 12 {
+            if tries < 6 { app.swipeUp() } else { app.swipeDown() }
             tries += 1
         }
     }

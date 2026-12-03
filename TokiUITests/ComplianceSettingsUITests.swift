@@ -106,7 +106,7 @@ final class ComplianceSettingsUITests: XCTestCase {
             .firstMatch
         XCTAssertTrue(day.waitForExistence(timeout: 5), "day \(formatter.string(from: date)) in the calendar")
         day.tap()
-        app.buttons["PopoverDismissRegion"].tap()
+        app.dismissPopover()
     }
 
     /// Statutory holidays in Bavaria (fixed dates and those that follow Easter).
