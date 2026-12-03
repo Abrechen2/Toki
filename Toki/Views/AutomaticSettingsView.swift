@@ -5,7 +5,6 @@ import TokiCore
 /// automatic break and the stamping by location. One screen instead of three places.
 struct AutomaticSettingsView: View {
     @Environment(AppStore.self) private var store
-    @State private var draft: Settings?
 
     var body: some View {
         Form {
@@ -41,21 +40,23 @@ struct AutomaticSettingsView: View {
         }
         .navigationTitle("Automatik")
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { if draft == nil { draft = store.settings } }
-        .onChange(of: draft) { _, new in
-            if let new, new != store.settings { store.saveSettings(new) }
-        }
     }
 
-    private var isDocumented: Bool { (draft ?? store.settings).compliance?.isOn == true }
+    private var isDocumented: Bool { store.settings.compliance?.isOn == true }
 
     private var officeSummary: String {
         store.settings.office.map { String(localized: "An · \($0.name)") } ?? String(localized: "Aus")
     }
 
+    /// Reads and writes the store's settings directly: the office screen below saves on its own, so a copy
+    /// taken here would overwrite its change later.
     private var rules: Binding<ComplianceRules> {
-        Binding(get: { (draft ?? store.settings).compliance?.currentRules ?? ComplianceRules() },
-                set: { draft?.compliance?.updateRules($0, today: LocalDate.today()) })
+        Binding(get: { store.settings.compliance?.currentRules ?? ComplianceRules() },
+                set: { rules in
+                    var next = store.settings
+                    next.compliance?.updateRules(rules, today: LocalDate.today())
+                    if next != store.settings { store.saveSettings(next) }
+                })
     }
 
     private func field<Value>(_ path: WritableKeyPath<ComplianceRules, Value>) -> Binding<Value> {
