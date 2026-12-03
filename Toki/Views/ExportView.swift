@@ -54,7 +54,8 @@ struct ExportView: View {
                         Picker("Inhalt", selection: $categoryID) {
                             Text("Alle Einträge").tag(UUID?.none)
                             ForEach(store.settings.categories) { category in
-                                Text(category.name).tag(UUID?.some(category.id))
+                                Text(category.isJob ? String(localized: "Job: \(category.name)") : category.name)
+                                    .tag(UUID?.some(category.id))
                             }
                         }
                         .accessibilityIdentifier("exportCategory")
@@ -92,12 +93,12 @@ struct ExportView: View {
                         LabeledContent("Tage mit Einträgen", value: "\(days.count)")
                     }
                 }
-                templateSection
+                if !templates.isEmpty { templateSection }
                 Section {
                     if period == .month && report == nil { CheckColumnPicker(choice: $checkChoice) }
-                    Button { export(pdf: true) } label: { Label("PDF erstellen", systemImage: "doc.richtext") }
+                    Button { export(pdf: true) } label: { Label("PDF ansehen", systemImage: "doc.richtext") }
                         .accessibilityIdentifier("exportPDF")
-                    Button { export(pdf: false) } label: { Label("CSV erstellen", systemImage: "tablecells") }
+                    Button { export(pdf: false) } label: { Label("CSV ansehen", systemImage: "tablecells") }
                     if let file {
                         Button { previewURL = file } label: { Label("\(file.lastPathComponent) ansehen", systemImage: "eye") }
                             .accessibilityIdentifier("previewExport")
@@ -131,8 +132,6 @@ struct ExportView: View {
                 }
                 .accessibilityIdentifier("fill-\(template.name)")
             }
-            NavigationLink { TemplateListView() } label: { Label("Firmenvorlagen verwalten", systemImage: "doc.badge.gearshape") }
-                .accessibilityIdentifier("templates")
             ForEach(notes, id: \.self) { Text($0).font(.footnote).foregroundStyle(Theme.warningText) }
         } header: {
             Text("Firmenvorlagen")
@@ -205,7 +204,7 @@ private struct MonthCloseList: View {
     @Environment(AppStore.self) private var store
 
     var body: some View {
-        let months = store.closableMonths
+        let months = store.listedMonths
         if !months.isEmpty {
             Section {
                 ForEach(months, id: \.self) { month in
@@ -213,9 +212,10 @@ private struct MonthCloseList: View {
                         MonthCloseView(month: month)
                     } label: {
                         let status = store.closeStatus(of: month)
+                        let running = store.isRunning(month)
                         LabeledContent {
-                            Text(Self.text(status))
-                                .foregroundStyle(status.isOverdue ? Theme.negativeText : Theme.secondaryText)
+                            Text(running && store.latestStatement(of: month) == nil ? String(localized: "läuft · Vorschau") : Self.text(status))
+                                .foregroundStyle(!running && status.isOverdue ? Theme.negativeText : Theme.secondaryText)
                         } label: {
                             Text(DateText.monthYear(month))
                         }

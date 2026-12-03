@@ -38,15 +38,9 @@ struct ComplianceSettingsSections: View {
                 NavigationLink {
                     ComplianceRulesView(settings: $settings)
                 } label: {
-                    TitleWithSubtitle(title: "Regeln fürs Zeitkonto", subtitle: RulesText.account(currentRules))
+                    TitleWithSubtitle(title: "Regeln", subtitle: "\(RulesText.account(currentRules)) · \(RulesText.check(currentRules))")
                 }
                 .accessibilityIdentifier("complianceRules")
-                NavigationLink {
-                    ComplianceRulesView(settings: $settings)
-                } label: {
-                    TitleWithSubtitle(title: "Prüfung und Monatsabschluss", subtitle: RulesText.check(currentRules))
-                }
-                .accessibilityIdentifier("complianceCheckRules")
             } header: {
                 Text("Vereinbarung mit dem Arbeitgeber")
             } footer: {

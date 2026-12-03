@@ -101,7 +101,7 @@ final class DesignShotsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["createStatement"].waitForExistence(timeout: 5))
         shot("6-close-before")
         let create = app.buttons["createStatement"]
-        if reveal(create) { create.tap() }
+        if reveal(create) { create.tap(); app.confirmKeepDialog() }
         sleep(2)
         app.swipeDown()
         app.swipeDown()

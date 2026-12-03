@@ -36,8 +36,6 @@ extension StatementPDFWriter {
             ("Offene Ersatzruhetage",
              open.isEmpty ? "keine" : "\(open.count): \(StatementReport.obligationsText(open))", false),
             ("Überschreitungen ArbZG", StatementReport.violationsText(statement), false),
-            (statement.revision > 1 ? "Korrekturen gegenüber Version \(statement.revision - 1)" : "Korrekturen nach Erstellung",
-             corrections.isEmpty ? "keine" : "\(corrections.count), siehe unten", false),
         ]
     }
 

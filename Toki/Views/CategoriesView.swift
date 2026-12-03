@@ -7,13 +7,16 @@ struct CategoriesView: View {
     @State private var editing: EntryCategory?
     @State private var deleting: EntryCategory?
 
+    /// Side jobs are listed under "Weitere Jobs".
+    private var categories: [EntryCategory] { store.settings.categories.filter { !$0.isJob } }
+
     var body: some View {
         List {
             Section {
-                if store.settings.categories.isEmpty {
+                if categories.isEmpty {
                     Text("Noch keine Kategorien").foregroundStyle(Theme.secondaryText)
                 }
-                ForEach(store.settings.categories) { category in
+                ForEach(categories) { category in
                     Button { editing = category } label: {
                         HStack {
                             CategoryBadge(category: category)

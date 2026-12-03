@@ -19,6 +19,8 @@ struct MonthCloseView: View {
     @State private var previewURL: URL?
     /// Check column of this export; nil = as set in Mehr → PDF-Design.
     @State private var checkChoice: StatementDesign.CheckColumn?
+    @State private var confirmKeep = false
+    @State private var confirmWithdraw = false
 
     private var latest: MonthStatement? { store.latestStatement(of: month) }
     private var shown: MonthStatement? { latest ?? draft }
@@ -35,15 +37,31 @@ struct MonthCloseView: View {
                 MonthCloseCheck(statement: shown)
             }
             automaticReview
-            steps
+            if latest != nil { steps }
             shareButtons
-            if let latest, changed, let draft { pendingChanges(latest, draft) }
-            if let latest, latest.revision > 1 { correctionsSection(latest) }
-            changeLog
-            actions
+            keepSection
+            withdrawSection
+            history
         }
         .navigationTitle("Monatsabschluss")
         .quickLookPreview($previewURL)
+        .confirmationDialog(String(localized: "Version \((latest?.revision ?? 0) + 1) festhalten?"), isPresented: $confirmKeep,
+                            titleVisibility: .visible) {
+            Button("Festhalten") { store.createStatement(of: month) }
+                .accessibilityIdentifier("confirmKeep")
+        } message: {
+            Text("Sie wird gespeichert. Zurücknehmen kannst du sie, solange du sie nicht gesendet hast.")
+        }
+        .confirmationDialog(String(localized: "Version \(latest?.revision ?? 0) zurücknehmen?"), isPresented: $confirmWithdraw,
+                            titleVisibility: .visible) {
+            Button("Zurücknehmen", role: .destructive) {
+                if let removed = store.withdrawLatest(of: month) { autoBackup.forget(removed) }
+                files = nil
+            }
+            .accessibilityIdentifier("confirmWithdraw")
+        } message: {
+            Text("Der Monat gilt danach wieder als offen. Die Tage bleiben unverändert.")
+        }
         .task(id: store.revision) { draft = store.draftStatement(of: month) }
         // Sent and confirmed dates do not change the files.
         .task(id: FilesKey(revision: latest?.revision, check: checkChoice)) { if let latest { prepareFiles(latest) } }
@@ -110,7 +128,7 @@ struct MonthCloseView: View {
                 Text("Version \(latest.revision)")
                     .font(.headline)
                     .accessibilityIdentifier("statementVersion")
-                StepRow(title: String(localized: "PDF + CSV erstellt"), date: latest.createdAt, id: "createdDate")
+                StepRow(title: String(localized: "Festgehalten"), date: latest.createdAt, id: "createdDate")
                 if let sent = latest.sentAt {
                     StepRow(title: String(localized: "An Arbeitgeber gesendet"), date: sent, id: "sentDate") { editing = .sent }
                 } else {
@@ -132,9 +150,9 @@ struct MonthCloseView: View {
         } footer: {
             // Names the backup folder only when statements really go there.
             if archives {
-                Text("Jede Version wird dauerhaft im Sicherungsordner unter „Nachweise“ abgelegt. Spätere Änderungen erscheinen als Korrektur (alt → neu) in der nächsten Version.")
+                Text("Jede festgehaltene Version liegt dauerhaft im Sicherungsordner unter „Nachweise“.")
             } else {
-                Text("Jede Version bleibt in Toki gespeichert. Spätere Änderungen erscheinen als Korrektur (alt → neu) in der nächsten Version.")
+                Text("Jede festgehaltene Version bleibt in Toki gespeichert.")
             }
         }
     }
@@ -144,68 +162,88 @@ struct MonthCloseView: View {
         autoBackup.isEnabled && (shown?.rules.archiveStatements ?? store.settings.compliance?.currentRules.archiveStatements ?? true)
     }
 
-    private func pendingChanges(_ latest: MonthStatement, _ draft: MonthStatement) -> some View {
-        Section {
-            Text("Geändert seit Version \(latest.revision)")
-                .foregroundStyle(Severity.warning.textColor)
-                .accessibilityIdentifier("changedSince")
-            ForEach(StatementReport.corrections(old: latest, new: draft, homeZone: store.homeZone), id: \.0) { correction in
-                CorrectionRow(correction: correction, id: "pending-\(correction.0.iso)")
-            }
-        } footer: {
-            Text("Erstelle eine neue Version und sende sie erneut.")
-        }
-    }
+    private static func day(_ date: Date) -> String { DateText.dayMonth(LocalDate(date: date, calendar: .current)) }
 
-    private func correctionsSection(_ latest: MonthStatement) -> some View {
-        let corrections = store.corrections(of: latest)
-        return Section("Korrekturen gegenüber Version \(latest.revision - 1)") {
-            if corrections.isEmpty { Text("keine Änderungen an Tagen").foregroundStyle(Theme.secondaryText) }
-            ForEach(corrections, id: \.0) { correction in
-                CorrectionRow(correction: correction, id: "correction-\(correction.0.iso)")
-            }
-        }
-    }
-
-    /// Days of this month changed after they had ended, as the change log recorded them.
-    @ViewBuilder private var changeLog: some View {
-        let logged = store.loggedChanges(in: month)
-        if !logged.isEmpty {
-            Section("Nachträgliche Änderungen") {
-                ForEach(Array(logged.prefix(10).enumerated()), id: \.offset) { _, record in
-                    LabeledContent(ChangeText.kind(record) + " · " + DateText.dayMonth(record.date),
-                                   value: record.at.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year().hour().minute()))
+    /// Preview first, then keep: nothing is stored until "festhalten" is confirmed.
+    @ViewBuilder private var keepSection: some View {
+        if let draft, latest == nil || changed {
+            Section {
+                if let latest {
+                    let days = StatementReport.corrections(old: latest, new: draft, homeZone: store.homeZone).count
+                    Text(days == 1 ? String(localized: "Seit Version \(latest.revision) geändert: 1 Tag")
+                         : String(localized: "Seit Version \(latest.revision) geändert: \(days) Tage"))
+                        .foregroundStyle(Severity.warning.textColor)
+                        .accessibilityIdentifier("changedSince")
                 }
+                CheckColumnPicker(choice: $checkChoice)
+                Button {
+                    showPreview(of: draft)
+                } label: {
+                    Label("Vorschau ansehen", systemImage: "eye")
+                }
+                .accessibilityIdentifier("previewStatement")
+                if store.isRunning(month) {
+                    Text("Festhalten geht ab dem Monatsende. Bis dahin kannst du die Vorschau ansehen.")
+                        .foregroundStyle(Theme.secondaryText)
+                        .accessibilityIdentifier("runningMonth")
+                } else {
+                    Button {
+                        confirmKeep = true
+                    } label: {
+                        Label(String(localized: "Als Version \((latest?.revision ?? 0) + 1) festhalten"), systemImage: "checkmark.seal")
+                    }
+                    .accessibilityIdentifier("createStatement")
+                }
+            } footer: {
+                Text("Erst ansehen, dann festhalten. Bis dahin ist nichts gespeichert.")
             }
-            .accessibilityIdentifier("changeLog")
-        }
-    }
-
-    /// "Version n erstellen" only when there is something new; otherwise a grey note instead of
-    /// a button that looks tappable.
-    private var actions: some View {
-        Section {
-            CheckColumnPicker(choice: $checkChoice)
-            if latest != nil && !changed {
+        } else if latest != nil {
+            Section {
+                CheckColumnPicker(choice: $checkChoice)
                 Text("Keine Änderungen seit der letzten Version.")
                     .foregroundStyle(Theme.secondaryText)
                     .accessibilityIdentifier("noChanges")
-            } else {
-                Button {
-                    store.createStatement(of: month)
-                } label: {
-                    Label(latest == nil ? String(localized: "Nachweis erstellen")
-                          : String(localized: "Version \((latest?.revision ?? 0) + 1) erstellen"), systemImage: "doc.badge.plus")
+            }
+        }
+    }
+
+    /// Only while the version was not sent: after sending, the month is edited on and kept as the next version.
+    @ViewBuilder private var withdrawSection: some View {
+        if let latest, latest.sentAt == nil {
+            Section {
+                Button(role: .destructive) { confirmWithdraw = true } label: {
+                    Label(String(localized: "Version \(latest.revision) zurücknehmen"), systemImage: "arrow.uturn.backward")
                 }
-                .accessibilityIdentifier("createStatement")
-                if let draft {
-                    Button {
-                        showPreview(of: draft)
-                    } label: {
-                        Label("Vorschau ansehen", systemImage: "eye")
+                .accessibilityIdentifier("withdrawStatement")
+            }
+        }
+    }
+
+    /// Versions and what changed between them, folded away: the PDF shows none of it. The change log of
+    /// days only matters once a version was sent.
+    @ViewBuilder private var history: some View {
+        let versions = store.statements(of: month)
+        let logged = latest?.sentAt == nil ? [] : store.loggedChanges(in: month)
+        if versions.count > 1 || !logged.isEmpty {
+            Section {
+                DisclosureGroup("Verlauf") {
+                    ForEach(versions.reversed(), id: \.revision) { version in
+                        LabeledContent(String(localized: "Version \(version.revision)"),
+                                       value: version.sentAt.map { String(localized: "gesendet \(Self.day($0))") } ?? Self.day(version.createdAt))
+                            .font(.footnote)
                     }
-                    .accessibilityIdentifier("previewStatement")
+                    if let latest, latest.revision > 1 {
+                        ForEach(store.corrections(of: latest), id: \.0) { correction in
+                            CorrectionRow(correction: correction, id: "correction-\(correction.0.iso)")
+                        }
+                    }
+                    ForEach(Array(logged.prefix(10).enumerated()), id: \.offset) { _, record in
+                        LabeledContent(ChangeText.kind(record) + " · " + DateText.dayMonth(record.date),
+                                       value: record.at.formatted(.dateTime.day(.twoDigits).month(.twoDigits).hour().minute()))
+                            .font(.footnote)
+                    }
                 }
+                .accessibilityIdentifier("changeLog")
             }
         }
     }
@@ -248,8 +286,7 @@ struct MonthCloseView: View {
 
     /// The draft as it would be created now, as a PDF in the temporary folder; nothing is stored.
     private func showPreview(of draft: MonthStatement) {
-        let corrections = latest.map { StatementReport.corrections(old: $0, new: draft, homeZone: store.homeZone) } ?? []
-        let pdf = StatementPDFExporter.render(draft, settings: store.settings.withCheckColumn(checkChoice), corrections: corrections)
+        let pdf = StatementPDFExporter.render(draft, settings: store.settings.withCheckColumn(checkChoice), corrections: [])
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent(String(localized: "Vorschau") + " " + draft.fileName(extension: "pdf"))
         do {

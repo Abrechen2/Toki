@@ -10,6 +10,16 @@ extension AppStore {
         return StatementReport.documentedMonths(settings.compliance, through: lastEnded)
     }
 
+    /// The running month first (when the mode documents it), then the ended months: for the list in Export.
+    var listedMonths: [LocalDate] {
+        let current = LocalDate.today().firstOfMonth
+        let running = settings.compliance?.documents(current) == true ? [current] : []
+        return running + closableMonths
+    }
+
+    /// True while `month` has not ended: its statement can be previewed but not kept yet.
+    func isRunning(_ month: LocalDate) -> Bool { month.lastOfMonth >= LocalDate.today() }
+
     /// All revisions of `month`, oldest first.
     func statements(of month: LocalDate) -> [MonthStatement] {
         settings.statements.filter { $0.month == month.firstOfMonth }.sorted { $0.revision < $1.revision }
@@ -64,6 +74,19 @@ extension AppStore {
         new.statements.append(statement)
         saveSettings(new)
         return statement
+    }
+
+    /// Takes the latest version back while it was not sent to the employer. A sent version stays; the month
+    /// is then edited on and kept as the next version.
+    @discardableResult
+    func withdrawLatest(of month: LocalDate) -> MonthStatement? {
+        guard let latest = latestStatement(of: month), latest.sentAt == nil,
+              let index = settings.statements.firstIndex(where: { $0.month == latest.month && $0.revision == latest.revision })
+        else { return nil }
+        var new = settings
+        new.statements.remove(at: index)
+        saveSettings(new)
+        return latest
     }
 
     func markSent(_ month: LocalDate, at date: Date?) {

@@ -7,7 +7,7 @@ struct CategoryPicker: View {
     @Binding var entry: TimeEntry
 
     var body: some View {
-        Picker("Kategorie", selection: Binding(get: { entry.categoryID }, set: { id in
+        Picker(store.settings.categories.contains(where: \.isJob) ? String(localized: "Kategorie oder Job") : String(localized: "Kategorie"), selection: Binding(get: { entry.categoryID }, set: { id in
             if let category = store.category(id) {
                 entry.assign(category)
             } else {
@@ -17,7 +17,7 @@ struct CategoryPicker: View {
         })) {
             Text("Keine").tag(UUID?.none)
             ForEach(store.settings.categories) { category in
-                Text(category.name).tag(UUID?.some(category.id))
+                Text(category.isJob ? String(localized: "Job: \(category.name)") : category.name).tag(UUID?.some(category.id))
             }
         }
         .accessibilityIdentifier("entryCategory")

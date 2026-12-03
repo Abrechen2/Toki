@@ -30,7 +30,7 @@ final class CategoryUITests: XCTestCase {
         XCTAssertTrue(app.scrollTo(app.buttons["entryCategory"]))
         app.buttons["entryCategory"].tap()
         app.buttons["Schweiz"].tap()
-        app.buttons["blockSave"].tap()
+        app.tapToolbar("blockSave")
         app.buttons["Sichern"].tap()
 
         // 3. Labelled, counted apart, overtime account untouched.

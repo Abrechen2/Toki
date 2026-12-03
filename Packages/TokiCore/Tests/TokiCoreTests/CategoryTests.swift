@@ -88,3 +88,37 @@ final class CategoryTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(Settings.self, from: JSONSerialization.data(withJSONObject: json)).categories, [])
     }
 }
+
+/// A side job is a separate category with a default place.
+final class SideJobCategoryTests: XCTestCase {
+    private func job(place: String? = "Lager Nord") -> EntryCategory {
+        EntryCategory(name: "Nebenjob", colorIndex: 2, countsAsWorkTime: false, isJob: true, defaultPlace: place)
+    }
+
+    func testAssigningAJobFillsTheEmptyPlaceAndKeepsATypedOne() {
+        var empty = TimeEntry(kind: .work, startSeconds: 8 * 3600, endSeconds: 12 * 3600)
+        empty.assign(job())
+        XCTAssertEqual(empty.kind, .separateTime)
+        XCTAssertEqual(empty.details?.place, "Lager Nord")
+
+        var typed = TimeEntry(kind: .work, startSeconds: 8 * 3600, endSeconds: 12 * 3600)
+        typed.details = EntryDetails(place: "Kunde Süd")
+        typed.assign(job())
+        XCTAssertEqual(typed.details?.place, "Kunde Süd")
+    }
+
+    func testACategoryWithoutJobFlagLeavesThePlace() {
+        var entry = TimeEntry(kind: .work, startSeconds: 8 * 3600, endSeconds: 12 * 3600)
+        entry.assign(EntryCategory(name: "Schweiz", colorIndex: 0, countsAsWorkTime: false, defaultPlace: "x"))
+        XCTAssertNil(entry.details?.place.isEmpty == false ? entry.details?.place : nil)
+    }
+
+    func testOldStoredCategoriesDecodeAsNoJob() throws {
+        let json = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","name":"Schweiz","colorIndex":1,"countsAsWorkTime":false}"#
+        let category = try JSONDecoder().decode(EntryCategory.self, from: Data(json.utf8))
+        XCTAssertFalse(category.isJob)
+        XCTAssertNil(category.defaultPlace)
+        let stored = job()
+        XCTAssertEqual(try JSONDecoder().decode(EntryCategory.self, from: JSONEncoder().encode(stored)), stored)
+    }
+}

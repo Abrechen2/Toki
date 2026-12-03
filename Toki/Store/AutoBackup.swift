@@ -141,6 +141,20 @@ final class AutoBackup {
         }
     }
 
+    /// A withdrawn version leaves the archive too, and its name is free for the next version of that month.
+    func forget(_ statement: MonthStatement) {
+        let name = statement.fileName(extension: "pdf")
+        archivedNames.remove(name)
+        archiveErrors[name] = nil
+        defaults.set(archivedNames.sorted(), forKey: Self.archivedKey)
+        guard isEnabled, let folder = try? resolveFolder() else { return }
+        Task.detached(priority: .utility) {
+            let access = folder.startAccessingSecurityScopedResource()
+            defer { if access { folder.stopAccessingSecurityScopedResource() } }
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(Self.archiveFolder).appendingPathComponent(name))
+        }
+    }
+
     /// Archives every stored revision that is not in the folder yet, e.g. after a folder was chosen.
     func archiveMissing(_ settings: Settings) {
         guard isEnabled else { return }
@@ -155,7 +169,7 @@ final class AutoBackup {
     func archiveWarning(for statement: MonthStatement) -> String? {
         let name = statement.fileName(extension: "pdf")
         guard statement.rules.archiveStatements, !archivedNames.contains(name), !archiving.contains(name) else { return nil }
-        let reason = !isEnabled ? String(localized: "kein Sicherungsordner gewählt (Mehr → Automatische Sicherung)")
+        let reason = !isEnabled ? String(localized: "kein Sicherungsordner gewählt (Mehr → Daten und Sicherung)")
             : archiveErrors[name] ?? String(localized: "noch nicht geschrieben")
         return String(localized: "Nicht im Sicherungsordner abgelegt: \(reason). Die Version bleibt in Toki gespeichert.")
     }

@@ -23,7 +23,7 @@ final class MonthCloseUITests: XCTestCase {
         XCTAssertTrue(listRow.label.contains(pastDue ? "überfällig seit" : "fällig bis"), listRow.label)
         openClose(app)
 
-        app.buttons["createStatement"].tap()
+        app.keepStatement()
         let pdf = export.appendingPathComponent("Toki-Nachweis-\(Self.lastMonthKey)-v1.pdf")
         XCTAssertTrue(waitForFile(pdf), "statement PDF exported")
         let size = (try? FileManager.default.attributesOfItem(atPath: pdf.path)[.size] as? Int) ?? 0
@@ -71,9 +71,14 @@ final class MonthCloseUITests: XCTestCase {
         XCTAssertTrue(reveal(create, in: app))
         XCTAssertTrue(create.isEnabled)
         create.tap()
+        app.confirmKeepDialog()
         let version = app.staticTexts["statementVersion"]
         XCTAssertTrue(reveal(version, in: app))
         XCTAssertTrue(waitFor { version.label == "Version 2" }, version.label)
+        // The corrections sit in the folded history; the PDF shows none of them.
+        let history = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Verlauf'")).firstMatch
+        XCTAssertTrue(reveal(history, in: app), "history of versions")
+        history.tap()
         let corrections = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'correction-'"))
         XCTAssertTrue(reveal(corrections.firstMatch, in: app), "corrections against version 1")
@@ -86,7 +91,7 @@ final class MonthCloseUITests: XCTestCase {
         // No backup folder: the statement stays in the app, a warning says it is not archived.
         var app = launch([:])
         openClose(app)
-        app.buttons["createStatement"].tap()
+        app.keepStatement()
         XCTAssertTrue(app.staticTexts["statementVersion"].waitForExistence(timeout: 5))
         let warning = app.staticTexts["archiveWarning"]
         XCTAssertTrue(warning.waitForExistence(timeout: 5))
@@ -98,7 +103,7 @@ final class MonthCloseUITests: XCTestCase {
         try Data("x".utf8).write(to: backup.appendingPathComponent("Nachweise"))
         app = launch(["TOKI_BACKUP_FOLDER": backup.path])
         openClose(app)
-        app.buttons["createStatement"].tap()
+        app.keepStatement()
         XCTAssertTrue(app.staticTexts["statementVersion"].waitForExistence(timeout: 5))
         let failed = app.staticTexts["archiveWarning"]
         XCTAssertTrue(failed.waitForExistence(timeout: 10))
@@ -114,7 +119,7 @@ final class MonthCloseUITests: XCTestCase {
         try Data("other device".utf8).write(to: taken)
         app = launch(["TOKI_BACKUP_FOLDER": shared.path])
         openClose(app)
-        app.buttons["createStatement"].tap()
+        app.keepStatement()
         XCTAssertTrue(app.staticTexts["statementVersion"].waitForExistence(timeout: 5))
         let prefix = "Toki-Nachweis-\(Self.lastMonthKey)-v1-"
         let unique = waitFor(timeout: 15) {
@@ -156,7 +161,7 @@ final class MonthCloseUITests: XCTestCase {
         XCTAssertTrue(pending.waitForNonExistence(timeout: 5), "nothing left to confirm")
 
         XCTAssertTrue(reveal(app.buttons["createStatement"], in: app))
-        app.buttons["createStatement"].tap()
+        app.keepStatement()
         let view = app.buttons["viewStatement"]
         XCTAssertTrue(reveal(view, in: app))
         view.tap()
@@ -190,6 +195,33 @@ final class MonthCloseUITests: XCTestCase {
         app.launchEnvironment = environment.merging(["TOKI_COMPLIANCE_DEMO": "1"]) { first, _ in first }
         app.launch()
         return app
+    }
+
+    /// A kept version can be taken back until it is sent; then the month is open again and the next one is version 1.
+    func testWithdrawBeforeSendingButNotAfter() throws {
+        let backup = try folder("backup")
+        let app = launch(["TOKI_BACKUP_FOLDER": backup.path])
+        openClose(app)
+        // Before keeping: preview first, no stored version.
+        XCTAssertTrue(app.buttons["previewStatement"].exists)
+        XCTAssertFalse(app.staticTexts["statementVersion"].exists)
+        app.keepStatement()
+        XCTAssertTrue(app.staticTexts["statementVersion"].waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal(app.buttons["withdrawStatement"], in: app), "a version not yet sent can be taken back")
+        app.buttons["withdrawStatement"].tap()
+        let confirm = app.buttons.matching(identifier: "confirmWithdraw").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(app.buttons["createStatement"].waitForExistence(timeout: 5), "the month is open again")
+        XCTAssertFalse(app.staticTexts["statementVersion"].exists)
+
+        // Kept again, sent: no more withdrawing.
+        app.keepStatement()
+        XCTAssertEqual(app.staticTexts["statementVersion"].label, "Version 1", "the freed version number is used again")
+        XCTAssertTrue(reveal(app.buttons["markSent"], in: app))
+        app.buttons["markSent"].tap()
+        XCTAssertTrue(app.staticTexts["sentDate"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["withdrawStatement"].exists, "a sent version stays")
     }
 
     private func openClose(_ app: XCUIApplication) {

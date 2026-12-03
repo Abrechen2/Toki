@@ -34,10 +34,16 @@ final class AppStoreScreenshots: XCTestCase {
             tomorrow.tap()
             XCTAssertTrue(app.buttons["quickEnterTimes"].waitForExistence(timeout: 5))
             shot(app, "2-quick-entry")
+            app.buttons["quickEnterTimes"].tap()
+            XCTAssertTrue(app.buttons["blockSave"].waitForExistence(timeout: 5))
+            shot(app, "7-entry")
+            app.tapToolbar(language == "de" ? "Abbrechen" : "Cancel")
             cancel.tap()
         }
 
-        app.swipeDown() // show more of the filled past days around today
+        // Last month is fully filled; early in a month the current one shows only a few days.
+        let previousMonth = app.buttons[language == "de" ? "Vorheriger Monat" : "Previous month"]
+        if previousMonth.waitForExistence(timeout: 3), Calendar.current.component(.day, from: Date()) < 15 { previousMonth.tap() }
         shot(app, "1-month")
 
         tabs.element(boundBy: 1).tap()
@@ -53,9 +59,28 @@ final class AppStoreScreenshots: XCTestCase {
         shot(app, "5-overview")
 
         tabs.element(boundBy: 4).tap()
-        app.buttons["officeSettings"].tap()
+        app.openOfficeSettings()
         XCTAssertTrue(app.descendants(matching: .any)["officeMap"].waitForExistence(timeout: 10))
         sleep(3) // map tiles
         shot(app, "6-location")
+
+        app.terminate()
+        // Month close of the documentation mode (own demo data).
+        let close = XCUIApplication()
+        close.launchArguments = app.launchArguments
+        close.launchEnvironment = ["TOKI_DESIGN_DEMO": "1"]
+        close.launch()
+        close.tab(language == "de" ? "Mehr" : "More").tap()
+        XCTAssertTrue(close.buttons["automatic"].waitForExistence(timeout: 5))
+        shot(close, "9-more")
+        close.tab("Export").tap()
+        let monthFormatter = DateFormatter()
+        monthFormatter.dateFormat = "yyyy-MM"
+        let lastMonth = Calendar.current.date(byAdding: .month, value: -1, to: Date())!
+        let row = close.buttons["close-\(monthFormatter.string(from: lastMonth))"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.tap()
+        XCTAssertTrue(close.buttons["previewStatement"].waitForExistence(timeout: 5))
+        shot(close, "8-close")
     }
 }
