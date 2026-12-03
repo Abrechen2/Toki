@@ -79,10 +79,9 @@ final class MonthCloseUITests: XCTestCase {
         let history = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Verlauf'")).firstMatch
         XCTAssertTrue(reveal(history, in: app), "history of versions")
         history.tap()
-        let corrections = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'correction-'"))
-        XCTAssertTrue(reveal(corrections.firstMatch, in: app), "corrections against version 1")
-        XCTAssertEqual(corrections.count, 1)
+        // The folded list renders its rows lazily: scroll until the one correction (by its text) is there.
+        let correction = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'fehlt → Urlaub'")).firstMatch
+        XCTAssertTrue(reveal(correction, in: app), "corrections against version 1 in the history")
         XCTAssertTrue(waitForFile(export.appendingPathComponent("Toki-Nachweis-\(Self.lastMonthKey)-v2.pdf")))
         keep(export.appendingPathComponent("Toki-Nachweis-\(Self.lastMonthKey)-v2.pdf"), app: app, name: "month-close-v2")
     }

@@ -34,6 +34,7 @@ final class AutoBackupUITests: XCTestCase {
         XCTAssertEqual(days?.first?["date"] as? String, today)
 
         app.tab("Mehr").tap()
+        app.buttons["dataBackup"].tap()
         XCTAssertTrue(app.staticTexts["Letzte Sicherung"].waitForExistence(timeout: 5))
     }
 }

@@ -3,6 +3,14 @@ import XCTest
 /// Steps of the quick entry on an empty day, shared by several tests. Times and other kinds go
 /// through the one entry sheet ("quickEnterTimes").
 extension XCUIApplication {
+    /// Closes a time-picker popover by tapping the sheet title; the centre of the dismiss region
+    /// can be a control of the sheet below (a kind chip) and would change it.
+    func dismissPopover() {
+        let region = buttons["PopoverDismissRegion"]
+        guard region.waitForExistence(timeout: 3) else { return }
+        region.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.085)).tap()
+    }
+
     /// Mehr > Automatik > Automatisch per Ort (the Mehr tab must be open).
     func openOfficeSettings() {
         buttons["automatic"].tap()

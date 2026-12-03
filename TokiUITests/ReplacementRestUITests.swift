@@ -89,7 +89,7 @@ final class ReplacementRestUITests: XCTestCase {
         XCTAssertTrue(hour.waitForExistence(timeout: 5))
         hour.adjust(toPickerWheelValue: String(format: "%02d", time.0))
         app.pickerWheels.element(boundBy: 1).adjust(toPickerWheelValue: String(format: "%02d", time.1))
-        app.buttons["PopoverDismissRegion"].tap()
+        app.dismissPopover()
         XCTAssertTrue(app.buttons["blockSave"].waitForExistence(timeout: 5))
     }
 
