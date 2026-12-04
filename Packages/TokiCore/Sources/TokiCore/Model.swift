@@ -366,6 +366,8 @@ public struct Settings: Codable, Hashable, Sendable {
     public var statementDesign: StatementDesign
     /// Month list: show an entry's remark next to its times instead of the break.
     public var listRemarkInsteadOfBreak: Bool
+    /// How the employer treats 24 and 31 December; nil = ordinary workdays.
+    public var yearEndDays: YearEndDays?
 
     public init(jobName: String, initialOvertimeSeconds: Int, anchor: VacationAnchor,
                 entitlementPerYear: Double, schedule: WeekSchedule, holidayRegion: HolidayRegion,
@@ -395,6 +397,7 @@ public struct Settings: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case jobName, initialOvertimeSeconds, anchor, entitlementPerYear, schedule, holidayRegion, office, categories
         case compliance, scheduleChanges, holidayOptions, statements, presets, blocks, statementDesign, listRemarkInsteadOfBreak
+        case yearEndDays
     }
 
     /// Schedule of a day: the latest schedule change that started on or before it, else the base schedule.
@@ -421,6 +424,7 @@ public struct Settings: Codable, Hashable, Sendable {
         blocks = try c.decodeIfPresent(BlockSettings.self, forKey: .blocks) ?? BlockSettings()
         statementDesign = try c.decodeIfPresent(StatementDesign.self, forKey: .statementDesign) ?? StatementDesign()
         listRemarkInsteadOfBreak = try c.decodeIfPresent(Bool.self, forKey: .listRemarkInsteadOfBreak) ?? false
+        yearEndDays = try c.decodeIfPresent(YearEndDays.self, forKey: .yearEndDays)
     }
 
     /// Later fields are written only when set, so settings that never used them stay unchanged.
@@ -442,6 +446,7 @@ public struct Settings: Codable, Hashable, Sendable {
         if blocks != BlockSettings() { try c.encode(blocks, forKey: .blocks) }
         if statementDesign != StatementDesign() { try c.encode(statementDesign, forKey: .statementDesign) }
         if listRemarkInsteadOfBreak { try c.encode(true, forKey: .listRemarkInsteadOfBreak) }
+        try c.encodeIfPresent(yearEndDays, forKey: .yearEndDays)
     }
 
     public static let `default` = Settings(

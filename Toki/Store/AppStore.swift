@@ -53,7 +53,7 @@ final class AppStore {
     /// anything recorded (e.g. from an import) also gets the current target.
     func day(_ date: LocalDate) -> DayRecord {
         if let record = days[date], !record.isBlank { return record }
-        return DayRecord(date: date, targetSeconds: settings.schedule(on: date).targetSeconds(for: date), entries: [])
+        return DayRecord(date: date, targetSeconds: settings.plannedTarget(on: date), entries: [])
     }
 
     func days(in month: LocalDate) -> [DayRecord] {
@@ -231,12 +231,13 @@ final class AppStore {
     }
 
     /// Adds a vacation entry to each date (planner already excluded days with entries).
-    func bookVacation(_ dates: [LocalDate], note: String) {
+    func bookVacation(_ dates: [LocalDate], note: String, halfFirst: Bool = false, halfLast: Bool = false) {
         let before = days
         var records: [DayRecord] = []
-        for date in dates {
+        for (index, date) in dates.enumerated() {
             var record = day(date)
-            record.entries.append(TimeEntry(kind: .vacation, note: note))
+            let half = (index == 0 && halfFirst) || (index == dates.count - 1 && halfLast)
+            record.entries.append(TimeEntry(kind: .vacation, note: note, dayFraction: half ? 0.5 : nil))
             days[date] = record
             records.append(record)
         }
@@ -405,7 +406,8 @@ final class AppStore {
             return
         }
         let computed = LocationDay.entry(for: date, visits: visits, now: Date(), calendar: .current,
-                                         schedule: settings.schedule(on: date), region: settings.holidayRegion)
+                                         schedule: settings.schedule(on: date), region: settings.holidayRegion,
+                                         holidayOptions: settings.holidayOptions)
         var record = day(date)
         if record.entries.contains(where: { !$0.isUnconfirmedAutomatic }) {
             persist()

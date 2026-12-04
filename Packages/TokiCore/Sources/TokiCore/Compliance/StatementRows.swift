@@ -14,7 +14,7 @@ struct StatementRowBuilder {
 
     /// Nil for a free day without anything recorded and without a holiday.
     func row(stored: DayRecord?, date: LocalDate) -> StatementRow? {
-        let scheduled = settings.schedule(on: date).targetSeconds(for: date)
+        let scheduled = settings.plannedTarget(on: date)
         let day = stored.flatMap { $0.isBlank ? nil : $0 } ?? DayRecord(date: date, targetSeconds: scheduled, entries: [])
         let holiday = holidays[date]
         guard !day.isBlank || day.targetSeconds > 0 || holiday != nil else { return nil }

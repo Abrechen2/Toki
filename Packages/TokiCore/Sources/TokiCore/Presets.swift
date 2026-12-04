@@ -32,7 +32,7 @@ public enum Presets {
     public static func violations(of preset: WorkPreset, on date: LocalDate, settings: Settings, homeZone: TimeZone,
                                   now: Date) -> Set<FindingCode> {
         guard settings.compliance?.documents(date) == true else { return [] }
-        let preview = DayRecord(date: date, targetSeconds: settings.schedule(on: date).targetSeconds(for: date),
+        let preview = DayRecord(date: date, targetSeconds: settings.plannedTarget(on: date),
                                 entries: entries(of: preset, on: date, settings: settings, homeZone: homeZone, now: now))
         let statutory: Set<FindingCode> = [.maxDaily, .breakTotal, .continuousWork]
         return Set(ComplianceCheck.findings(for: date, days: [date: preview], settings: settings, homeZone: homeZone, now: now)
@@ -180,7 +180,7 @@ public enum Presets {
             let stored = days[date].flatMap { $0.isBlank ? nil : $0 }
             if let stored, !stored.entries.isEmpty { return nil }
             guard let chosen = preset(date) else { return nil }
-            let base = stored ?? DayRecord(date: date, targetSeconds: settings.schedule(on: date).targetSeconds(for: date),
+            let base = stored ?? DayRecord(date: date, targetSeconds: settings.plannedTarget(on: date),
                                            entries: [])
             let filled = apply(chosen, to: base, settings: settings, homeZone: homeZone, now: now)
             return filled.entries.isEmpty ? nil : filled

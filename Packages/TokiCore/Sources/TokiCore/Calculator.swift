@@ -222,6 +222,6 @@ public enum OvertimeAccount {
     }
 
     private static func blank(_ date: LocalDate, settings: Settings) -> DayRecord {
-        DayRecord(date: date, targetSeconds: settings.schedule(on: date).targetSeconds(for: date), entries: [])
+        DayRecord(date: date, targetSeconds: settings.plannedTarget(on: date), entries: [])
     }
 }
