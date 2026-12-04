@@ -1,10 +1,12 @@
 import Foundation
 
-/// German federal states for public holidays; `nationwide` uses only the national ones.
+/// Public holidays by region: the German federal states (`nationwide` = only the national ones), Austria
+/// (the 13 national holidays) and Switzerland (only the federal 1 August; the rest is cantonal, add it as
+/// own free days).
 public enum HolidayRegion: String, Codable, CaseIterable, Sendable {
     case nationwide, badenWuerttemberg, bavaria, berlin, brandenburg, bremen, hamburg, hesse,
          mecklenburgVorpommern, lowerSaxony, northRhineWestphalia, rhinelandPalatinate, saarland,
-         saxony, saxonyAnhalt, schleswigHolstein, thuringia
+         saxony, saxonyAnhalt, schleswigHolstein, thuringia, austria, switzerland
 
     public var germanName: String {
         switch self {
@@ -25,6 +27,8 @@ public enum HolidayRegion: String, Codable, CaseIterable, Sendable {
         case .saxonyAnhalt: return "Sachsen-Anhalt"
         case .schleswigHolstein: return "Schleswig-Holstein"
         case .thuringia: return "Thüringen"
+        case .austria: return "Österreich"
+        case .switzerland: return "Schweiz (nur 1. August)"
         }
     }
 }
@@ -35,18 +39,46 @@ public struct HolidayOptions: Codable, Hashable, Sendable {
     public var assumptionDay = true
     /// Augsburger Friedensfest (8 August, city of Augsburg only).
     public var augsburgPeaceFestival = false
+    /// Own free days: cantonal holidays, company holidays, bridge days.
+    public var extraDays: [CustomFreeDay] = []
 
-    public init(assumptionDay: Bool = true, augsburgPeaceFestival: Bool = false) {
+    public init(assumptionDay: Bool = true, augsburgPeaceFestival: Bool = false, extraDays: [CustomFreeDay] = []) {
         self.assumptionDay = assumptionDay
         self.augsburgPeaceFestival = augsburgPeaceFestival
+        self.extraDays = extraDays
     }
 
-    private enum CodingKeys: String, CodingKey { case assumptionDay, augsburgPeaceFestival }
+    private enum CodingKeys: String, CodingKey { case assumptionDay, augsburgPeaceFestival, extraDays }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         assumptionDay = try c.decodeIfPresent(Bool.self, forKey: .assumptionDay) ?? true
         augsburgPeaceFestival = try c.decodeIfPresent(Bool.self, forKey: .augsburgPeaceFestival) ?? false
+        extraDays = try c.decodeIfPresent([CustomFreeDay].self, forKey: .extraDays) ?? []
+    }
+}
+
+/// A free day the user adds: one date, or the same date every year from the given year on.
+public struct CustomFreeDay: Codable, Hashable, Sendable, Identifiable {
+    public var id: UUID
+    public var date: LocalDate
+    public var name: String
+    public var yearly: Bool
+
+    public init(id: UUID = UUID(), date: LocalDate, name: String, yearly: Bool = false) {
+        self.id = id
+        self.date = date
+        self.name = name
+        self.yearly = yearly
+    }
+
+    /// The date this day falls on in `year`, if it does.
+    func date(in year: Int) -> LocalDate? {
+        if !yearly { return date.year == year ? date : nil }
+        guard year >= date.year else { return nil }
+        // 29 February exists only in leap years.
+        if date.month == 2 && date.day == 29 && !(year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) { return nil }
+        return LocalDate(year, date.month, date.day)
     }
 }
 
@@ -59,7 +91,33 @@ public enum Holidays {
     /// Public holidays of `year` in `region`, keyed by date, valued by German name.
     /// Bavaria includes Mariä Himmelfahrt (valid in most Bavarian communities) unless `options` turn it off.
     public static func dates(year: Int, region: HolidayRegion, options: HolidayOptions) -> [LocalDate: String] {
+        var result = regional(year: year, region: region, options: options)
+        for extra in options.extraDays {
+            if let date = extra.date(in: year) { result[date] = extra.name.isEmpty ? "Freier Tag" : extra.name }
+        }
+        return result
+    }
+
+    private static func regional(year: Int, region: HolidayRegion, options: HolidayOptions) -> [LocalDate: String] {
         let easter = easterSunday(year)
+        if region == .switzerland { return [LocalDate(year, 8, 1): "Bundesfeiertag"] }
+        if region == .austria {
+            return [
+                LocalDate(year, 1, 1): "Neujahr",
+                LocalDate(year, 1, 6): "Heilige Drei Könige",
+                easter.adding(days: 1): "Ostermontag",
+                LocalDate(year, 5, 1): "Staatsfeiertag",
+                easter.adding(days: 39): "Christi Himmelfahrt",
+                easter.adding(days: 50): "Pfingstmontag",
+                easter.adding(days: 60): "Fronleichnam",
+                LocalDate(year, 8, 15): "Mariä Himmelfahrt",
+                LocalDate(year, 10, 26): "Nationalfeiertag",
+                LocalDate(year, 11, 1): "Allerheiligen",
+                LocalDate(year, 12, 8): "Mariä Empfängnis",
+                LocalDate(year, 12, 25): "Christtag",
+                LocalDate(year, 12, 26): "Stefanitag",
+            ]
+        }
         var result: [LocalDate: String] = [
             LocalDate(year, 1, 1): "Neujahr",
             easter.adding(days: -2): "Karfreitag",

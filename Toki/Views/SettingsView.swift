@@ -27,9 +27,16 @@ struct SettingsView: View {
                                        value: Hours.plain(binding(\.schedule).wrappedValue.weeklyTargetSeconds, clock: clock))
                     }
                     .accessibilityIdentifier("defaultValues")
-                    Picker("Bundesland (Feiertage)", selection: binding(\.holidayRegion)) {
+                    Picker("Land und Bundesland (Feiertage)", selection: binding(\.holidayRegion)) {
                         ForEach(HolidayRegion.allCases, id: \.self) { Text($0.germanName).tag($0) }
                     }
+                    NavigationLink {
+                        CustomFreeDaysView(days: Binding(get: { (draft ?? store.settings).holidayOptions.extraDays },
+                                                         set: { draft?.holidayOptions.extraDays = $0 }))
+                    } label: {
+                        LabeledContent("Eigene freie Tage", value: String((draft ?? store.settings).holidayOptions.extraDays.count))
+                    }
+                    .accessibilityIdentifier("freeDays")
                 }
                 yearEndSection
                 ComplianceSettingsSections(settings: settingsBinding, saved: opened ?? store.settings, days: store.sortedDays)

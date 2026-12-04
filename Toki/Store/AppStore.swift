@@ -406,7 +406,8 @@ final class AppStore {
             return
         }
         let computed = LocationDay.entry(for: date, visits: visits, now: Date(), calendar: .current,
-                                         schedule: settings.schedule(on: date), region: settings.holidayRegion)
+                                         schedule: settings.schedule(on: date), region: settings.holidayRegion,
+                                         holidayOptions: settings.holidayOptions)
         var record = day(date)
         if record.entries.contains(where: { !$0.isUnconfirmedAutomatic }) {
             persist()

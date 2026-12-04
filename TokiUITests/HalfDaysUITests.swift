@@ -30,4 +30,19 @@ final class HalfDaysUITests: XCTestCase {
         app.switches["firstDayHalf"].coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         XCTAssertEqual(app.switches["firstDayHalf"].value as? String, "1")
     }
+
+    func testOwnFreeDayCanBeAddedAndIsListed() {
+        let app = launch()
+        app.tab("Mehr").tap()
+        app.buttons["editJob"].tap()
+        XCTAssertTrue(app.scrollTo(app.buttons["freeDays"]), "own free days in the job settings")
+        app.buttons["freeDays"].tap()
+        app.buttons["addFreeDay"].tap()
+        let name = app.textFields["freeDayName"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Berchtoldstag")
+        app.buttons["saveFreeDay"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Berchtoldstag'")).firstMatch.waitForExistence(timeout: 5))
+    }
 }

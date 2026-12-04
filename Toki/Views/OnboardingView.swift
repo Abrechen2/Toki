@@ -63,7 +63,7 @@ struct OnboardingView: View {
                             Text("h").foregroundStyle(Theme.secondaryText)
                         }
                     }
-                    Picker("Bundesland (Feiertage)", selection: $region) {
+                    Picker("Land und Bundesland (Feiertage)", selection: $region) {
                         ForEach(HolidayRegion.allCases, id: \.self) { Text($0.germanName).tag($0) }
                     }
                 } header: {

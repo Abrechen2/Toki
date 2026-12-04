@@ -78,3 +78,50 @@ final class HalfDayTests: XCTestCase {
         XCTAssertEqual(back.yearEndDays, s.yearEndDays)
     }
 }
+
+/// Holidays for Austria, Switzerland and the user's own free days.
+final class RegionHolidayTests: XCTestCase {
+    func testAustriaHasThe13NationalHolidays2027() {
+        let days = Holidays.dates(year: 2027, region: .austria)
+        XCTAssertEqual(days.count, 13)
+        // Easter Sunday 2027 is 28 March.
+        XCTAssertEqual(days[LocalDate(2027, 3, 29)], "Ostermontag")
+        XCTAssertEqual(days[LocalDate(2027, 5, 6)], "Christi Himmelfahrt")
+        XCTAssertEqual(days[LocalDate(2027, 5, 17)], "Pfingstmontag")
+        XCTAssertEqual(days[LocalDate(2027, 5, 27)], "Fronleichnam")
+        XCTAssertEqual(days[LocalDate(2027, 10, 26)], "Nationalfeiertag")
+        XCTAssertEqual(days[LocalDate(2027, 12, 8)], "Mariä Empfängnis")
+        XCTAssertNil(days[LocalDate(2027, 3, 26)], "Karfreitag is not a general holiday in Austria")
+        XCTAssertNil(days[LocalDate(2027, 10, 3)], "no German unity day")
+    }
+
+    func testSwitzerlandHasOnlyTheFederalFirstOfAugust() {
+        let days = Holidays.dates(year: 2027, region: .switzerland)
+        XCTAssertEqual(days, [LocalDate(2027, 8, 1): "Bundesfeiertag"])
+    }
+
+    func testOwnFreeDaysOneOffAndYearly() {
+        var options = HolidayOptions()
+        options.extraDays = [
+            CustomFreeDay(date: LocalDate(2027, 1, 2), name: "Berchtoldstag", yearly: true),
+            CustomFreeDay(date: LocalDate(2027, 7, 15), name: "Betriebsausflug"),
+        ]
+        XCTAssertEqual(Holidays.dates(year: 2027, region: .switzerland, options: options)[LocalDate(2027, 1, 2)], "Berchtoldstag")
+        XCTAssertEqual(Holidays.dates(year: 2030, region: .switzerland, options: options)[LocalDate(2030, 1, 2)], "Berchtoldstag")
+        XCTAssertNil(Holidays.dates(year: 2026, region: .switzerland, options: options)[LocalDate(2026, 1, 2)], "not before its first year")
+        XCTAssertEqual(Holidays.dates(year: 2027, region: .switzerland, options: options)[LocalDate(2027, 7, 15)], "Betriebsausflug")
+        XCTAssertNil(Holidays.dates(year: 2028, region: .switzerland, options: options)[LocalDate(2028, 7, 15)], "one-off only that year")
+    }
+
+    func testLeapDayRecursOnlyInLeapYears() {
+        var options = HolidayOptions()
+        options.extraDays = [CustomFreeDay(date: LocalDate(2028, 2, 29), name: "Schalttag", yearly: true)]
+        XCTAssertNotNil(Holidays.dates(year: 2032, region: .nationwide, options: options)[LocalDate(2032, 2, 29)])
+        XCTAssertEqual(Holidays.dates(year: 2031, region: .nationwide, options: options).values.filter { $0 == "Schalttag" }.count, 0)
+    }
+
+    func testOldHolidayOptionsDecodeWithoutOwnDays() throws {
+        let old = #"{"assumptionDay":true,"augsburgPeaceFestival":false}"#
+        XCTAssertEqual(try JSONDecoder().decode(HolidayOptions.self, from: Data(old.utf8)).extraDays, [])
+    }
+}

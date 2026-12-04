@@ -22,7 +22,8 @@ public enum LocationDay {
     static let latestEnd = 22 * 3600
 
     public static func entry(for date: LocalDate, visits: [Visit], now: Date, calendar: Calendar,
-                             schedule: WeekSchedule, region: HolidayRegion) -> TimeEntry? {
+                             schedule: WeekSchedule, region: HolidayRegion,
+                             holidayOptions: HolidayOptions = HolidayOptions()) -> TimeEntry? {
         let dayVisits = visits.filter { LocalDate(date: $0.arrival, calendar: calendar) == date }
             .sorted { $0.arrival < $1.arrival }
         let open = dayVisits.last.flatMap { $0.departure == nil ? $0 : nil }
@@ -46,7 +47,7 @@ public enum LocationDay {
             if end - start > longDay { reasons.append(.longDay) }
         }
         if start < earliestStart || (end ?? 0) > latestEnd { reasons.append(.unusualTime) }
-        if schedule.targetSeconds(for: date) == 0 || Holidays.dates(year: date.year, region: region)[date] != nil {
+        if schedule.targetSeconds(for: date) == 0 || Holidays.dates(year: date.year, region: region, options: holidayOptions)[date] != nil {
             reasons.append(.nonWorkday)
         }
 

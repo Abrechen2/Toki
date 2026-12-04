@@ -8750,6 +8750,106 @@
           }
         }
       }
+    },
+    "Land und Bundesland (Feiertage)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Country and state (public holidays)"
+          }
+        }
+      }
+    },
+    "Eigene freie Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Own free days"
+          }
+        }
+      }
+    },
+    "Noch keine eigenen freien Tage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No own free days yet"
+          }
+        }
+      }
+    },
+    "jedes Jahr": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "every year"
+          }
+        }
+      }
+    },
+    "Freier Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free day"
+          }
+        }
+      }
+    },
+    "Freien Tag hinzufügen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add free day"
+          }
+        }
+      }
+    },
+    "Sie zählen wie Feiertage: kein Soll an diesem Tag. Für Feiertage deines Kantons, Betriebsferien oder Brückentage. Österreich und die Schweiz haben ihre eigenen Feiertage, bei der Schweiz sind nur der 1. August bundesweit, den Rest trägst du hier ein.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They count like public holidays: no target on that day. For the holidays of your canton, company holidays or bridge days. Austria and Switzerland have their own holidays; in Switzerland only 1 August is national, add the rest here."
+          }
+        }
+      }
+    },
+    "Name, z. B. Berchtoldstag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name, e.g. Berchtold's Day"
+          }
+        }
+      }
+    },
+    "Jedes Jahr": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every year"
+          }
+        }
+      }
+    },
+    "Jedes Jahr gilt ab dem Jahr des Datums, frühere Jahre bleiben unverändert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every year applies from the year of the date; earlier years stay unchanged."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

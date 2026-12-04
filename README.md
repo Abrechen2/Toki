@@ -148,6 +148,10 @@ working times and place names, never coordinates or raw location data.
   costs half* keeps the target and a vacation day taken costs 0.5. It applies
   only on workdays of the schedule and from the chosen date on; earlier years
   keep their numbers.
+- **Public holidays** come from the German state you pick, from Austria (the 13
+  national holidays) or from Switzerland (only the federal 1 August; the rest
+  is cantonal). *Own free days* (cantonal holidays, company holidays, bridge
+  days) count like public holidays, one-off or every year.
 
 These rules reproduce myTime's own totals for imported data before any credit is
 applied.
