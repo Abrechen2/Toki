@@ -391,6 +391,10 @@ struct EntrySheet: View {
             if EntryDraft.allowsHalfDay(entry.kind) {
                 Toggle("Halber Tag", isOn: Binding(get: { entry.dayFraction == 0.5 }, set: { entry.dayFraction = $0 ? 0.5 : nil }))
                     .accessibilityIdentifier("halfDay")
+                if entry.kind == .vacation {
+                    Text("Halbe Urlaubstage gelten, wenn du es mit deinem Arbeitgeber so vereinbart hast.")
+                        .font(.footnote).foregroundStyle(Theme.secondaryText)
+                }
             }
             if isNew { rangeRows }
             if entry.kind == .replacementRest, let restFor = entry.details?.restFor {

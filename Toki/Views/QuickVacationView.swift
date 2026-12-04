@@ -16,6 +16,8 @@ struct QuickVacationView: View {
     @State private var workdays = 5
     @State private var note = ""
     @State private var excluded: Set<LocalDate> = []
+    @State private var firstHalf = false
+    @State private var lastHalf = false
 
     init(start: LocalDate) {
         _start = State(initialValue: start)
@@ -29,6 +31,15 @@ struct QuickVacationView: View {
             return VacationPlanner.plan(from: start, to: end, settings: store.settings, existing: store.days)
         case .count:
             return VacationPlanner.plan(from: start, workdays: workdays, settings: store.settings, existing: store.days)
+        }
+    }
+
+    /// Vacation days the booking takes off the account: half for a half first or last day, and the
+    /// year-end rule's half for 24 and 31 December.
+    private func cost(of dates: [LocalDate]) -> Double {
+        dates.enumerated().reduce(0.0) { total, item in
+            let isHalf = (item.offset == 0 && firstHalf) || (item.offset == dates.count - 1 && lastHalf)
+            return total + (isHalf ? 0.5 : 1) * store.settings.vacationFactor(on: item.element)
         }
     }
 
@@ -57,6 +68,8 @@ struct QuickVacationView: View {
                             LabeledContent("Urlaubstage", value: "\(workdays)")
                         }
                     }
+                    Toggle("Erster Tag nur halb", isOn: $firstHalf).accessibilityIdentifier("firstDayHalf")
+                    Toggle("Letzter Tag nur halb", isOn: $lastHalf).accessibilityIdentifier("lastDayHalf")
                     TextField("Notiz, z. B. Reiseziel", text: $note)
                 }
 
@@ -71,7 +84,7 @@ struct QuickVacationView: View {
                     Text("Vorschau")
                 } footer: {
                     if let last = dates.last {
-                        Text("Resturlaub nach dem \(last.display): \(HoursFormat.days(store.vacationBalance(on: last) - Double(dates.count))) Tage")
+                        Text("Resturlaub nach dem \(last.display): \(HoursFormat.days(store.vacationBalance(on: last) - cost(of: dates))) Tage")
                     }
                 }
             }
@@ -84,8 +97,9 @@ struct QuickVacationView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("\(dates.count) Tage eintragen") {
-                        store.bookVacation(dates, note: note.trimmingCharacters(in: .whitespaces))
-                        store.showToast(String(localized: "\(dates.count) Urlaubstage eingetragen"))
+                        store.bookVacation(dates, note: note.trimmingCharacters(in: .whitespaces),
+                                           halfFirst: firstHalf, halfLast: lastHalf)
+                        store.showToast(String(localized: "\(HoursFormat.days(cost(of: dates))) Urlaubstage eingetragen"))
                         dismiss()
                     }
                     .disabled(dates.isEmpty)

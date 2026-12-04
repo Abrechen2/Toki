@@ -31,6 +31,7 @@ struct SettingsView: View {
                         ForEach(HolidayRegion.allCases, id: \.self) { Text($0.germanName).tag($0) }
                     }
                 }
+                yearEndSection
                 ComplianceSettingsSections(settings: settingsBinding, saved: opened ?? store.settings, days: store.sortedDays)
                 Section {
                     LabeledContent("Anfängliche Überstunden") {
@@ -88,6 +89,33 @@ struct SettingsView: View {
         // Leaving with the back button must not lose changes, e.g. new default values.
         .onChange(of: draft) { _, new in
             if let new, new != store.settings { store.saveSettings(new) }
+        }
+    }
+
+    /// 24 and 31 December: what the employer agreed; off (ordinary workdays) unless set.
+    private var yearEndSection: some View {
+        let rule = Binding<YearEndRule>(
+            get: { draft?.yearEndDays?.rule ?? .workday },
+            set: { new in
+                if new == .workday { draft?.yearEndDays = nil }
+                else { draft?.yearEndDays = YearEndDays(rule: new, from: draft?.yearEndDays?.from ?? .today()) }
+            })
+        return Section {
+            Picker("24. und 31. Dezember", selection: rule) {
+                Text("Normale Arbeitstage").tag(YearEndRule.workday)
+                Text("Halber Tag frei").tag(YearEndRule.halfDayOff)
+                Text("Urlaub kostet halb").tag(YearEndRule.halfVacationCost)
+            }
+            .accessibilityIdentifier("yearEndRule")
+            if let from = draft?.yearEndDays?.from {
+                DatePicker("Gilt ab", selection: LocalDate.binding(Binding(get: { from }, set: { draft?.yearEndDays?.from = $0 })),
+                           displayedComponents: .date)
+                    .accessibilityIdentifier("yearEndFrom")
+            }
+        } header: {
+            Text("Jahresende")
+        } footer: {
+            Text("Beide Tage sind keine Feiertage. Wie dein Arbeitgeber sie behandelt, steht im Vertrag, Tarifvertrag oder in einer Betriebsvereinbarung. „Halber Tag frei“ halbiert das Soll und ein genommener Urlaubstag kostet einen halben. „Urlaub kostet halb“ lässt das Soll und zieht für einen Urlaubstag nur einen halben ab. Es gilt nur an Arbeitstagen und ab dem Datum, frühere Jahre bleiben unverändert.")
         }
     }
 

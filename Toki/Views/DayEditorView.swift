@@ -193,12 +193,16 @@ struct DayEditorView: View {
             Toggle(creditDays == 1 ? String(localized: "Urlaubstag-Gutschrift (+1 Tag)")
                    : String(localized: "Urlaubstag-Gutschrift (+\(HoursFormat.days(creditDays)) Tage)"), isOn: $creditOn)
             if creditOn {
+                Stepper(value: $creditDays, in: 0.5...10, step: 0.5) {
+                    LabeledContent("Tage", value: HoursFormat.days(creditDays))
+                }
+                .accessibilityIdentifier("creditDays")
                 TextField("Grund (Pflicht), z. B. Wochenend-Einsatz", text: $creditNote)
             }
         } header: {
             Text("Gutschrift")
         } footer: {
-            Text("Für Tage, an denen du einen ganzen Urlaubstag zusätzlich bekommst. Erfasste Stunden bleiben sichtbar, zählen aber nicht als Überstunden.")
+            Text("Für Tage, an denen du Urlaubstage zusätzlich bekommst, ganze oder halbe. Erfasste Stunden bleiben sichtbar, zählen aber nicht als Überstunden.")
         }
     }
 

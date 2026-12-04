@@ -25,7 +25,8 @@ public struct VacationLedger {
     public func balance(on date: LocalDate) -> Double {
         var value = settings.anchor.value + settings.entitlementPerYear * Double(newYears(through: date))
         for day in days where day.date <= date {
-            value += Calculator.creditDays(day) - Calculator.vacationDays(day) + Calculator.correctionDays(day)
+            value += Calculator.creditDays(day) - Calculator.vacationDays(day) * settings.vacationFactor(on: day.date)
+                + Calculator.correctionDays(day)
         }
         return value
     }
@@ -51,7 +52,10 @@ public struct VacationLedger {
         }
         for day in days where day.date <= end {
             for entry in day.entries where entry.kind == .vacation {
-                events.append((day.date, 1, -(entry.dayFraction ?? 1), .vacation, entry.note))
+                let factor = settings.vacationFactor(on: day.date)
+                let note = factor == 1 ? entry.note
+                    : [entry.note, "\(day.date.day).\(day.date.month). zählt halb"].filter { !$0.isEmpty }.joined(separator: " · ")
+                events.append((day.date, 1, -(entry.dayFraction ?? 1) * factor, .vacation, note))
             }
             if let credit = day.credit {
                 events.append((day.date, 2, credit.days, .credit, credit.note))

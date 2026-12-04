@@ -8640,6 +8640,116 @@
           }
         }
       }
+    },
+    "24. und 31. Dezember": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 and 31 December"
+          }
+        }
+      }
+    },
+    "Normale Arbeitstage": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordinary workdays"
+          }
+        }
+      }
+    },
+    "Halber Tag frei": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Half day off"
+          }
+        }
+      }
+    },
+    "Urlaub kostet halb": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vacation costs half"
+          }
+        }
+      }
+    },
+    "Jahresende": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year end"
+          }
+        }
+      }
+    },
+    "Beide Tage sind keine Feiertage. Wie dein Arbeitgeber sie behandelt, steht im Vertrag, Tarifvertrag oder in einer Betriebsvereinbarung. „Halber Tag frei“ halbiert das Soll und ein genommener Urlaubstag kostet einen halben. „Urlaub kostet halb“ lässt das Soll und zieht für einen Urlaubstag nur einen halben ab. Es gilt nur an Arbeitstagen und ab dem Datum, frühere Jahre bleiben unverändert.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neither day is a public holiday. How your employer treats them is set in the contract, a collective agreement or a works agreement. \"Half day off\" halves the target, and a vacation day taken costs half. \"Vacation costs half\" keeps the target and takes only half a day off for a vacation day. It applies on workdays only and from the date; earlier years stay unchanged."
+          }
+        }
+      }
+    },
+    "Erster Tag nur halb": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First day only half"
+          }
+        }
+      }
+    },
+    "Letzter Tag nur halb": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last day only half"
+          }
+        }
+      }
+    },
+    "Halbe Urlaubstage gelten, wenn du es mit deinem Arbeitgeber so vereinbart hast.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Half vacation days apply if you agreed it that way with your employer."
+          }
+        }
+      }
+    },
+    "Für Tage, an denen du Urlaubstage zusätzlich bekommst, ganze oder halbe. Erfasste Stunden bleiben sichtbar, zählen aber nicht als Überstunden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For days that earn you extra vacation days, whole or half. Recorded hours stay visible but do not count as overtime."
+          }
+        }
+      }
+    },
+    "%@ Urlaubstage eingetragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vacation days booked"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

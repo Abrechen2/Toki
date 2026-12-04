@@ -76,6 +76,7 @@ public enum StatementReport {
         let revision = previous.map { $0.month == first ? $0.revision + 1 : 1 } ?? 1
         let taken = days.filter { $0.date >= first && $0.date <= last }.reduce(0.0) { total, day in
             total + day.entries.filter { $0.kind == .vacation }.reduce(0.0) { $0 + ($1.dayFraction ?? 1) }
+                * settings.vacationFactor(on: day.date)
         }
         var result = MonthStatement(
             month: first, revision: revision, createdAt: now, closingBalanceSeconds: closing,
