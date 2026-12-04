@@ -117,6 +117,9 @@ If archiving is on, each version is stored permanently in the folder
   are **not** checked by the app.
 - Toki is not legal advice. The default settings are not an agreement; set
   them as agreed with your employer.
+- The checks follow the **German** Working Time Act as of December 2026. They
+  are hints; no warranty is given for later changes in the law. Rules for other
+  countries (Austria, Switzerland) are not built in yet.
 
 ### Privacy
 

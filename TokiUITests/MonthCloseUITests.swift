@@ -91,7 +91,7 @@ final class MonthCloseUITests: XCTestCase {
         var app = launch([:])
         openClose(app)
         app.keepStatement()
-        XCTAssertTrue(app.staticTexts["statementVersion"].waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal(app.staticTexts["statementVersion"], in: app))
         let warning = app.staticTexts["archiveWarning"]
         XCTAssertTrue(warning.waitForExistence(timeout: 5))
         XCTAssertTrue(warning.label.hasPrefix("Nicht im Sicherungsordner abgelegt"), warning.label)
@@ -103,7 +103,7 @@ final class MonthCloseUITests: XCTestCase {
         app = launch(["TOKI_BACKUP_FOLDER": backup.path])
         openClose(app)
         app.keepStatement()
-        XCTAssertTrue(app.staticTexts["statementVersion"].waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal(app.staticTexts["statementVersion"], in: app))
         let failed = app.staticTexts["archiveWarning"]
         XCTAssertTrue(failed.waitForExistence(timeout: 10))
         XCTAssertTrue(failed.label.hasPrefix("Nicht im Sicherungsordner abgelegt"), failed.label)
@@ -119,7 +119,7 @@ final class MonthCloseUITests: XCTestCase {
         app = launch(["TOKI_BACKUP_FOLDER": shared.path])
         openClose(app)
         app.keepStatement()
-        XCTAssertTrue(app.staticTexts["statementVersion"].waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal(app.staticTexts["statementVersion"], in: app))
         let prefix = "Toki-Nachweis-\(Self.lastMonthKey)-v1-"
         let unique = waitFor(timeout: 15) {
             ((try? FileManager.default.contentsOfDirectory(atPath: archive.path)) ?? []).contains { $0.hasPrefix(prefix) }
@@ -205,7 +205,7 @@ final class MonthCloseUITests: XCTestCase {
         XCTAssertTrue(app.buttons["previewStatement"].exists)
         XCTAssertFalse(app.staticTexts["statementVersion"].exists)
         app.keepStatement()
-        XCTAssertTrue(app.staticTexts["statementVersion"].waitForExistence(timeout: 5))
+        XCTAssertTrue(reveal(app.staticTexts["statementVersion"], in: app))
         XCTAssertTrue(reveal(app.buttons["withdrawStatement"], in: app), "a version not yet sent can be taken back")
         app.buttons["withdrawStatement"].tap()
         let confirm = app.buttons.matching(identifier: "confirmWithdraw").firstMatch
