@@ -29,7 +29,10 @@ struct ComplianceRulesView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("statutoryLimits")
             } footer: {
-                Text("Fest, nicht einstellbar.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Fest, nicht einstellbar.")
+                    Text(LegalNotice.text).accessibilityIdentifier("legalNotice")
+                }
             }
             closeSection
             Section {

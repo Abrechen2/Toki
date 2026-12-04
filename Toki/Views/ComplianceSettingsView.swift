@@ -24,6 +24,7 @@ struct ComplianceSettingsSections: View {
             Text("Arbeitszeitnachweis")
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
+                Text(LegalNotice.text).accessibilityIdentifier("legalNoticeSwitch")
                 if settings.switchOffRemovesDocumentation {
                     Text("Aus: Der Nachweis wird komplett entfernt. Alle Tage zählen wieder wie vor dem Einschalten.")
                 } else {

@@ -8630,6 +8630,16 @@
           }
         }
       }
+    },
+    "Die Prüfungen folgen dem deutschen Arbeitszeitgesetz (ArbZG), Stand Dezember 2026. Sie sind Hinweise und keine Rechtsberatung. Für spätere Gesetzesänderungen wird keine Gewähr übernommen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The checks follow the German Working Hours Act (ArbZG) as of December 2026. They are hints, not legal advice. No warranty is given for later changes in the law."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

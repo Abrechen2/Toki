@@ -75,7 +75,7 @@ struct MonthCloseCheck: View {
     let statement: MonthStatement
 
     var body: some View {
-        Section("Prüfung ArbZG") {
+        Section {
             let violations = statement.violations
             if !violations.isEmpty {
                 row(violations.count == 1 ? String(localized: "1 Verstoß") : String(localized: "\(violations.count) Verstöße"),
@@ -88,6 +88,10 @@ struct MonthCloseCheck: View {
                     Severity.warning.badgeFill, Severity.warning.badgeText)
             }
             row(String(localized: "ok"), String(localized: "Ruhezeiten, Pausen an \(statement.okWorkdays) Arbeitstagen"), Theme.positiveText, Theme.positiveBackground)
+        } header: {
+            Text("Prüfung ArbZG")
+        } footer: {
+            Text(LegalNotice.text)
         }
     }
 

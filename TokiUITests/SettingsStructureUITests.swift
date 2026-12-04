@@ -47,4 +47,15 @@ final class SettingsStructureUITests: XCTestCase {
         XCTAssertTrue(app.buttons["statementDesign"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["templates"].exists)
     }
+
+    func testLegalBasisIsStatedWhereTheModeIsExplained() {
+        let app = launch(compliance: true)
+        app.buttons["editJob"].tap()
+        XCTAssertTrue(app.scrollTo(app.staticTexts["legalNoticeSwitch"]), "notice at the switch")
+        XCTAssertTrue(app.staticTexts["legalNoticeSwitch"].label.contains("Arbeitszeitgesetz"))
+        XCTAssertTrue(app.scrollTo(app.buttons["complianceRules"]))
+        app.buttons["complianceRules"].tap()
+        XCTAssertTrue(app.scrollTo(app.staticTexts["legalNotice"]), "notice under the statutory limits")
+        XCTAssertTrue(app.staticTexts["legalNotice"].label.contains("keine Gewähr"))
+    }
 }
