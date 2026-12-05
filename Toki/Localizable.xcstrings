@@ -8850,6 +8850,26 @@
           }
         }
       }
+    },
+    "%@ Tage eintragen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Book %@ days"
+          }
+        }
+      }
+    },
+    "Nur halber Tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only half a day"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -13,7 +13,8 @@ struct QuickVacationView: View {
     @State private var start: LocalDate
     @State private var end: LocalDate
     @State private var mode: Mode = .until
-    @State private var workdays = 5
+    /// Number of vacation days in "Anzahl Tage": in half-day steps, a half day is the last booked day.
+    @State private var amount = 5.0
     @State private var note = ""
     @State private var excluded: Set<LocalDate> = []
     @State private var firstHalf = false
@@ -30,15 +31,19 @@ struct QuickVacationView: View {
         case .until:
             return VacationPlanner.plan(from: start, to: end, settings: store.settings, existing: store.days)
         case .count:
-            return VacationPlanner.plan(from: start, workdays: workdays, settings: store.settings, existing: store.days)
+            return VacationPlanner.plan(from: start, workdays: Int(amount.rounded(.up)), settings: store.settings,
+                                        existing: store.days)
         }
     }
+
+    /// The last day is half: by the switch (until a date) or by a fractional amount (number of days).
+    private var endsHalf: Bool { mode == .until ? lastHalf : amount.truncatingRemainder(dividingBy: 1) != 0 }
 
     /// Vacation days the booking takes off the account: half for a half first or last day, and the
     /// year-end rule's half for 24 and 31 December.
     private func cost(of dates: [LocalDate]) -> Double {
         dates.enumerated().reduce(0.0) { total, item in
-            let isHalf = (item.offset == 0 && firstHalf) || (item.offset == dates.count - 1 && lastHalf)
+            let isHalf = (item.offset == 0 && firstHalf) || (item.offset == dates.count - 1 && endsHalf)
             return total + (isHalf ? 0.5 : 1) * store.settings.vacationFactor(on: item.element)
         }
     }
@@ -64,12 +69,19 @@ struct QuickVacationView: View {
                         DatePicker("Letzter Tag", selection: LocalDate.binding($end), in: start.date()...,
                                    displayedComponents: .date)
                     case .count:
-                        Stepper(value: $workdays, in: 1...60) {
-                            LabeledContent("Urlaubstage", value: "\(workdays)")
+                        Stepper(value: $amount, in: 0.5...60, step: 0.5) {
+                            LabeledContent("Urlaubstage", value: HoursFormat.days(amount))
+                        }
+                        .accessibilityIdentifier("vacationAmount")
+                    }
+                    if dates.count == 1 {
+                        Toggle("Nur halber Tag", isOn: $firstHalf).accessibilityIdentifier("firstDayHalf")
+                    } else {
+                        Toggle("Erster Tag nur halb", isOn: $firstHalf).accessibilityIdentifier("firstDayHalf")
+                        if mode == .until {
+                            Toggle("Letzter Tag nur halb", isOn: $lastHalf).accessibilityIdentifier("lastDayHalf")
                         }
                     }
-                    Toggle("Erster Tag nur halb", isOn: $firstHalf).accessibilityIdentifier("firstDayHalf")
-                    Toggle("Letzter Tag nur halb", isOn: $lastHalf).accessibilityIdentifier("lastDayHalf")
                     TextField("Notiz, z. B. Reiseziel", text: $note)
                 }
 
@@ -96,9 +108,9 @@ struct QuickVacationView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("\(dates.count) Tage eintragen") {
+                    Button(String(localized: "\(HoursFormat.days(cost(of: dates))) Tage eintragen")) {
                         store.bookVacation(dates, note: note.trimmingCharacters(in: .whitespaces),
-                                           halfFirst: firstHalf, halfLast: lastHalf)
+                                           halfFirst: firstHalf, halfLast: endsHalf)
                         store.showToast(String(localized: "\(HoursFormat.days(cost(of: dates))) Urlaubstage eingetragen"))
                         dismiss()
                     }
