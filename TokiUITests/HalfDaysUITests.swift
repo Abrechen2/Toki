@@ -45,4 +45,21 @@ final class HalfDaysUITests: XCTestCase {
         app.buttons["saveFreeDay"].tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Berchtoldstag'")).firstMatch.waitForExistence(timeout: 5))
     }
+
+    /// One half day can be booked: "Anzahl Tage" in half steps, and a single day gets "Nur halber Tag".
+    func testASingleHalfDayCanBeBooked() {
+        let app = launch()
+        app.tab("Urlaub").tap()
+        app.buttons["quickVacation"].tap()
+        app.buttons["Anzahl Tage"].tap()
+        let amount = app.steppers["vacationAmount"]
+        XCTAssertTrue(amount.waitForExistence(timeout: 5))
+        for _ in 0..<9 { amount.buttons.element(boundBy: 0).tap() } // 5 -> 0,5
+        let book = app.buttons["bookVacation"]
+        XCTAssertEqual(book.label, "0,5 Tage eintragen")
+        XCTAssertTrue(app.switches["firstDayHalf"].exists, "one day: the switch says \"Nur halber Tag\"")
+        XCTAssertFalse(app.switches["lastDayHalf"].exists)
+        book.tap()
+        XCTAssertTrue(app.staticTexts["−0,5 d"].waitForExistence(timeout: 5), "half a day taken off the account")
+    }
 }
